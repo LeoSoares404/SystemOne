@@ -24,6 +24,10 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 10 | Arquivos | Storage de objetos privado (pasta local em dev; S3/R2/Azure em produção), acesso por link temporário | não pesar o banco; LGPD |
 | 11 | Usuário x Funcionário | Usuário faz login (Dono/Administrativo); Funcionário não acessa o sistema | vendedor não usa o sistema |
 | 12 | Comissão | No cadastro do vendedor: tipo (fixo/percentual) + valor; copiada (snapshot) para a venda e editável nela | Castelo: R$250 fixo; outra loja: 5% |
+| 14 | Login | E-mail + senha (hash com `PasswordHasher` do ASP.NET Identity) | padrão; e-mail serve para recuperar senha |
+| 15 | Sessão | JWT guardado em cookie HttpOnly + SameSite=Strict, com a claim `loja_id` | o JavaScript não consegue ler o token (proteção contra XSS) |
+| 16 | Força bruta | Limite de 5 tentativas de login por minuto por IP | |
+| 17 | Identidade visual | Placa Mercosul como marca; azul da placa + grafite | ligada ao universo de revenda de veículos |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas

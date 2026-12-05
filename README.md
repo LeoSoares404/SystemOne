@@ -46,4 +46,11 @@ docs/
    ```bash
    dotnet run --project src/SystemOne.Api
    ```
-   E acesse http://localhost:5171/health
+   Acesse **http://localhost:5171** (tela de login).
+
+   Na primeira execução em desenvolvimento, o sistema cria uma loja de teste:
+   - E-mail: `dono@castelo.dev`
+   - Senha: `Castelo@123`
+
+## Front-end
+Fica em `src/SystemOne.Api/wwwroot` (HTML + Bootstrap + JavaScript) e é servido pela própria API.

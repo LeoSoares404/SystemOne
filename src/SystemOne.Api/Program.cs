@@ -1,4 +1,12 @@
+using System.Security.Claims;
+using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.Tokens;
+using SystemOne.Api.Auth;
 using SystemOne.Api.Tenancy;
+using SystemOne.Domain.Usuarios;
 using SystemOne.Infrastructure;
 using SystemOne.Infrastructure.Tenancy;
 
@@ -15,15 +23,77 @@ builder.Services.AddScoped<ILojaAtual, LojaAtualDoUsuario>();
 // Banco de dados (PostgreSQL + EF Core).
 builder.Services.AddInfrastructure(builder.Configuration);
 
+// ----- Autenticação (JWT dentro de cookie HttpOnly) -----
+var jwt = builder.Configuration.GetSection(JwtOptions.Secao).Get<JwtOptions>() ?? new JwtOptions();
+if (jwt.Chave.Length < 32)
+    throw new InvalidOperationException("Configure 'Jwt:Chave' com pelo menos 32 caracteres.");
+
+builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Secao));
+builder.Services.AddSingleton<TokenService>();
+builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false; // mantém os nomes das claims como foram gravadas
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Emissor,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audiencia,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Chave)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1),
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role
+        };
+
+        // O token não vem no header "Authorization", vem no cookie.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = ctx =>
+            {
+                if (ctx.Request.Cookies.TryGetValue(Program.CookieAuth, out var token))
+                    ctx.Token = token;
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// ----- Proteção contra força bruta no login: 5 tentativas por minuto por IP -----
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(Program.PoliticaLogin, ctx =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            ctx.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
+});
+
 var app = builder.Build();
 
 // ===== Pipeline =====
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();   // documento da API em /openapi/v1.json
+    await DadosIniciaisDev.AplicarAsync(app.Services);
+}
+else
+{
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
+// Front-end (HTML/JS/CSS) servido pela própria API a partir da pasta wwwroot.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
@@ -31,3 +101,9 @@ app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok", horario = DateTime.UtcNow }));
 
 app.Run();
+
+public partial class Program
+{
+    public const string CookieAuth = "systemone_auth";
+    public const string PoliticaLogin = "login";
+}
