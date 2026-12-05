@@ -1,0 +1,7 @@
+@SystemOne.Api_HostAddress = http://localhost:5171
+
+### Verifica se a API está no ar
+GET {{SystemOne.Api_HostAddress}}/health
+Accept: application/json
+
+###

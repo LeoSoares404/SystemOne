@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SystemOne.Api/SystemOne.Api.csproj" />
+    <Project Path="src/SystemOne.Domain/SystemOne.Domain.csproj" />
+    <Project Path="src/SystemOne.Infrastructure/SystemOne.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SystemOne.Tests/SystemOne.Tests.csproj" />
+  </Folder>
+</Solution>

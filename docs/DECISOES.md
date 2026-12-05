@@ -1,0 +1,41 @@
+# SystemOne: Registro de decisões
+
+Sistema de gestão (ERP vertical / DMS) para revendas de veículos, entregue como SaaS.
+Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
+
+## Por que o cliente trocaria
+- O CarSales é caro → multi-tenant reduz o custo por cliente
+- É feio → UI moderna é diferencial
+- Falta financeiro integrado → venda gera contas a pagar/receber automaticamente
+
+## Decisões técnicas
+
+| # | Tema | Decisão | Motivo |
+|---|------|---------|--------|
+| 1 | Tipo de sistema | Web, SaaS | atualização única, acesso de qualquer lugar, receita recorrente |
+| 2 | Arquitetura | Multi-tenant com banco compartilhado + `LojaId` | barato, cliente novo em minutos |
+| 3 | Back-end | C# / ASP.NET Core Web API (.NET 10 LTS) | |
+| 4 | Banco | PostgreSQL + Entity Framework Core | |
+| 5 | Front-end | HTML + JavaScript + Bootstrap (por enquanto) | evoluir depois |
+| 6 | Ids | `Guid` versão 7 | não dá pra adivinhar (LGPD) e mantém o índice ordenado |
+| 7 | Isolamento entre lojas | Global Query Filter no EF + `LojaId` preenchido pelo servidor, nunca pelo front | evita o bug "esqueci de filtrar" |
+| 8 | Exclusão | Soft delete (`Excluido`, `ExcluidoEm`) | histórico e auditoria |
+| 9 | Anexos | Tabela `Arquivo` + tabelas de vínculo (`ClienteDocumento`, `VeiculoArquivo`, `VendaArquivo`) | um serviço de upload pra tudo, com FKs reais |
+| 10 | Arquivos | Storage de objetos privado (pasta local em dev; S3/R2/Azure em produção), acesso por link temporário | não pesar o banco; LGPD |
+| 11 | Usuário x Funcionário | Usuário faz login (Dono/Administrativo); Funcionário não acessa o sistema | vendedor não usa o sistema |
+| 12 | Comissão | No cadastro do vendedor: tipo (fixo/percentual) + valor; copiada (snapshot) para a venda e editável nela | Castelo: R$250 fixo; outra loja: 5% |
+| 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
+
+## Regras de negócio levantadas
+- Venda: cliente cadastrado antes; despesas por venda (IPVA, licenciamento...) com quem paga; múltiplas formas de pagamento, inclusive **um ou mais veículos na troca** e financiamento (com retorno da financeira).
+- Veículo da troca entra no estoque com o valor de avaliação como custo.
+- Contrato gerado automaticamente a partir dos modelos da loja.
+- Documento com foto do cliente (RG/CNH) anexado ao cadastro, mantendo histórico.
+
+## Pendências
+- [ ] Funcionário: precisa de PIS, CTPS, dados bancários?
+- [ ] Um dono pode ter mais de uma loja com o mesmo login? (hoje: 1 usuário = 1 loja)
+- [ ] Modelos de contrato (PDF) da Castelo
+- [ ] Castelo trabalha com consignado?
+- [ ] Como o valor do carro da troca é definido
+- [ ] Prints do CarSales
