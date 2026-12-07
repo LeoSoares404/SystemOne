@@ -75,7 +75,7 @@ function coletar() {
       if (el.checked) dados[el.name] = el.value;
     } else if (el.type === "checkbox") {
       dados[el.name] = el.checked;
-    } else if (el.type === "number") {
+    } else if (el.type === "number" || el.dataset.tipo === "numero") {
       dados[el.name] = el.value === "" ? null : Number(el.value);
     } else {
       dados[el.name] = el.value.trim() === "" ? null : el.value.trim();
@@ -169,9 +169,54 @@ function recalcular() {
     e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
   }));
 
+$("renavam").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); });
+
+// ---------------------------------------------------------
+// Validação antes de enviar (mensagens em português, campo a campo)
+// ---------------------------------------------------------
+function rotuloDo(el) {
+  const label = form.querySelector(`label[for="${el.id}"]`);
+  return label ? label.textContent.replace("*", "").trim() : el.name;
+}
+
+function mensagemDoCampo(el) {
+  const v = el.validity;
+  if (v.valueMissing) return `Preencha o campo "${rotuloDo(el)}".`;
+  if (v.patternMismatch && el.dataset.erro) return el.dataset.erro;
+  if (v.rangeOverflow) return `${rotuloDo(el)}: o valor máximo é ${el.id.startsWith("ano") || el.id === "ipvaAno" ? el.max : formato.numero(Number(el.max))}.`;
+  if (v.rangeUnderflow) return `${rotuloDo(el)}: o valor mínimo é ${el.id.startsWith("ano") || el.id === "ipvaAno" ? el.min : formato.numero(Number(el.min))}.`;
+  if (v.badInput || v.stepMismatch) return `${rotuloDo(el)}: valor inválido.`;
+  return `${rotuloDo(el)}: confira o valor.`;
+}
+
+/** Marca os campos com problema e devolve as mensagens. */
+function validarFormulario() {
+  const erros = [];
+  for (const el of form.elements) {
+    if (!el.name || el.closest("#opcionais") || el.closest(".d-none")) continue;
+    el.classList.toggle("is-invalid", !el.checkValidity());
+    if (!el.checkValidity()) erros.push({ el, msg: mensagemDoCampo(el) });
+  }
+
+  const ano = Number($("anoFabricacao").value), mod = Number($("anoModelo").value);
+  if (ano && mod && (mod < ano || mod > ano + 1)) {
+    $("anoModelo").classList.add("is-invalid");
+    erros.push({ el: $("anoModelo"), msg: "O ano do modelo deve ser igual ao de fabricação ou o ano seguinte." });
+  }
+  return erros;
+}
+
+// Tira o vermelho do campo assim que a pessoa corrige
+form.addEventListener("input", (e) => {
+  if (e.target.classList.contains("is-invalid") && e.target.checkValidity()) e.target.classList.remove("is-invalid");
+});
+
 // Ano modelo sugerido = ano de fabricação
-$("anoFabricacao").addEventListener("change", () => {
-  if (!$("anoModelo").value) $("anoModelo").value = $("anoFabricacao").value;
+// (acompanha a digitação até a pessoa mexer no ano do modelo por conta própria)
+let anoModeloEditado = false;
+$("anoModelo").addEventListener("input", () => { anoModeloEditado = true; });
+$("anoFabricacao").addEventListener("input", () => {
+  if (!anoModeloEditado) $("anoModelo").value = $("anoFabricacao").value;
 });
 
 // ---------------------------------------------------------
@@ -281,12 +326,12 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const dados = coletar();
 
-  const faltando = [];
-  if (!dados.marca) faltando.push("marca");
-  if (!dados.modelo) faltando.push("modelo");
-  if (!dados.anoFabricacao) faltando.push("ano de fabricação");
-  if (!dados.anoModelo) faltando.push("ano do modelo");
-  if (faltando.length) return mostrarErro(`Preencha: ${faltando.join(", ")}.`);
+  const erros = validarFormulario();
+  if (erros.length) {
+    mostrarErro(erros.map((e) => e.msg).join(" "));
+    erros[0].el.focus();
+    return;
+  }
 
   const botao = $("btn-salvar");
   botao.disabled = true;
@@ -445,6 +490,7 @@ layout.iniciar().then(async () => {
 
   veiculoAtual = r.dados;
   preencher(veiculoAtual);
+  anoModeloEditado = true;
   $("despesa-data").value = formato.hojeIso();
   atualizarCabecalho();
 });

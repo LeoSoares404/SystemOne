@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using SystemOne.Api.Auth;
+using SystemOne.Api.Comum;
 using SystemOne.Api.Controllers;
 using SystemOne.Api.Tenancy;
 using SystemOne.Domain.Usuarios;
@@ -17,7 +18,9 @@ var builder = WebApplication.CreateBuilder(args);
 // ===== Serviços =====
 builder.Services.AddControllers()
     // Enums trafegam como texto no JSON ("Consignado" em vez de 2).
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    // Erros de validação com mensagens em português, sem detalhes técnicos.
+    .ConfigureApiBehaviorOptions(o => o.InvalidModelStateResponseFactory = RespostaDeValidacao.Criar);
 builder.Services.AddOpenApi();
 
 // Multi-tenant: a loja da requisição vem do usuário logado.
