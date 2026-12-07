@@ -5,12 +5,14 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
+using SystemOne.Api.Arquivos;
 using SystemOne.Api.Auth;
 using SystemOne.Api.Comum;
 using SystemOne.Api.Controllers;
 using SystemOne.Api.Tenancy;
 using SystemOne.Domain.Usuarios;
 using SystemOne.Infrastructure;
+using SystemOne.Infrastructure.Arquivos;
 using SystemOne.Infrastructure.Tenancy;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -71,6 +73,14 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
+// ----- Arquivos (documentos, fotos) -----
+// Em desenvolvimento ficam na pasta "dados-arquivos" do projeto da API (fora do Git e fora do wwwroot,
+// então não são públicos). Em produção, outra implementação de IArmazenamentoArquivos (storage na nuvem).
+var pastaArquivos = builder.Configuration["Arquivos:PastaLocal"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "dados-arquivos");
+builder.Services.AddSingleton<IArmazenamentoArquivos>(new ArmazenamentoLocal(pastaArquivos));
+builder.Services.AddScoped<ArquivoService>();
 
 // ----- Tabela FIPE (consulta externa com cache) -----
 builder.Services.AddMemoryCache();

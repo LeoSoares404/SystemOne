@@ -20,6 +20,14 @@ const api = {
   },
 
   post(url, corpo) { return this.requisitar("POST", url, corpo); },
+
+  /** Envia arquivo(s) como formulário multipart. O navegador monta o cabeçalho sozinho. */
+  async enviarFormulario(url, formData) {
+    const resposta = await fetch(url, { method: "POST", credentials: "same-origin", body: formData });
+    const tipo = resposta.headers.get("content-type") || "";
+    const dados = tipo.includes("json") ? await resposta.json() : null;
+    return { ok: resposta.ok, status: resposta.status, dados };
+  },
   get(url) { return this.requisitar("GET", url); },
 
   /** Pega a mensagem de erro que a API mandou, seja qual for o formato. */

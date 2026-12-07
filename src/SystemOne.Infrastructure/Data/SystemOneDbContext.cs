@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
+using SystemOne.Domain.Arquivos;
 using SystemOne.Domain.Comum;
 using SystemOne.Domain.Lojas;
 using SystemOne.Domain.Usuarios;
@@ -23,6 +24,8 @@ public class SystemOneDbContext : DbContext
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<VeiculoDespesa> VeiculoDespesas => Set<VeiculoDespesa>();
     public DbSet<VeiculoHistorico> VeiculoHistoricos => Set<VeiculoHistorico>();
+    public DbSet<VeiculoArquivo> VeiculoArquivos => Set<VeiculoArquivo>();
+    public DbSet<Arquivo> Arquivos => Set<Arquivo>();
 
     /// <summary>
     /// Usado pelo filtro global. O EF Core reavalia esta propriedade a cada consulta,

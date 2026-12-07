@@ -33,6 +33,8 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 20 | Datas de negócio | `DateOnly` (sem hora/fuso); "hoje" calculado no fuso de MS | evita erro de dia depois das 20h |
 | 21 | Histórico do veículo | Gerado automaticamente a cada alteração relevante, com usuário | rastreabilidade sem digitação |
 | 22 | Lucro do consignado | % de comissão da loja sobre o preço de venda, menos despesas pagas pela loja | o carro não é da loja |
+| 23 | Arquivos | `ArquivoService` único; tipo detectado pelos bytes do arquivo (PDF, JPG, PNG, WEBP), até 15 MB; guardados em `dados-arquivos/` (fora do Git e do wwwroot) e servidos só pela API com login | segurança e LGPD |
+| 24 | Situação do veículo | Não é editada no cadastro; muda pelo fluxo de negociação/venda | cadastrar ≠ negociar |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas

@@ -6,8 +6,9 @@ namespace SystemOne.Api.Veiculos;
 /// <summary>Dados que o formulário envia ao criar ou editar um veículo.</summary>
 public class VeiculoForm
 {
+    // A situação (disponível, em negociação, vendido) NÃO é editada no cadastro:
+    // ela muda pelo fluxo de negociação/venda.
     public OperacaoVeiculo Operacao { get; set; } = OperacaoVeiculo.Proprio;
-    public StatusVeiculo Status { get; set; } = StatusVeiculo.Disponivel;
     public TipoVeiculo Tipo { get; set; } = TipoVeiculo.Automovel;
 
     [Required(ErrorMessage = "Informe a marca.")]
@@ -50,8 +51,6 @@ public class VeiculoForm
     [Range(0, 100, ErrorMessage = "A comissão da loja deve ficar entre 0% e 100%.")] public decimal? ComissaoLojaPercentual { get; set; }
 
     public DateOnly? DataEntrada { get; set; }
-    public DateOnly? DataNegociacao { get; set; }
-    public DateOnly? DataVenda { get; set; }
 
     [Range(1950, 2100)] public int? IpvaAno { get; set; }
     [Range(0, 9_999_999)] public decimal? IpvaValor { get; set; }
@@ -120,10 +119,23 @@ public record DespesaResponse(
 
 public record HistoricoResponse(DateTime Data, string Descricao, string? UsuarioNome);
 
+public record ArquivoVeiculoResponse(
+    Guid Id,
+    TipoArquivoVeiculo Tipo,
+    string? Descricao,
+    string NomeOriginal,
+    string TipoConteudo,
+    long TamanhoBytes,
+    DateTime EnviadoEm,
+    string? EnviadoPorNome);
+
 /// <summary>Veículo completo para a tela de edição: os campos do formulário + números calculados.</summary>
 public class VeiculoDetalheResponse : VeiculoForm
 {
     public Guid Id { get; set; }
+    public StatusVeiculo Status { get; set; }
+    public DateOnly? DataNegociacao { get; set; }
+    public DateOnly? DataVenda { get; set; }
     public string AnoFormatado { get; set; } = "";
     public decimal TotalDespesasLoja { get; set; }
     public decimal TotalDespesasProprietario { get; set; }
@@ -133,4 +145,5 @@ public class VeiculoDetalheResponse : VeiculoForm
     public int DiasEmEstoque { get; set; }
     public List<DespesaResponse> Despesas { get; set; } = [];
     public List<HistoricoResponse> Historico { get; set; } = [];
+    public List<ArquivoVeiculoResponse> Arquivos { get; set; } = [];
 }

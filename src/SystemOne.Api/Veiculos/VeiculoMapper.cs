@@ -11,7 +11,6 @@ public static class VeiculoMapper
     public static void Aplicar(VeiculoForm f, Veiculo v, DateOnly hoje)
     {
         v.Operacao = f.Operacao;
-        v.Status = f.Status;
         v.Tipo = f.Tipo;
         v.Marca = f.Marca;
         v.Modelo = f.Modelo;
@@ -39,8 +38,6 @@ public static class VeiculoMapper
         v.PrecoVendaComTroca = f.PrecoVendaComTroca;
         v.ComissaoLojaPercentual = f.Operacao == OperacaoVeiculo.Consignado ? f.ComissaoLojaPercentual : null;
         v.DataEntrada = f.DataEntrada ?? (v.DataEntrada == default ? hoje : v.DataEntrada);
-        v.DataNegociacao = f.DataNegociacao;
-        v.DataVenda = f.DataVenda;
         v.IpvaAno = f.IpvaAno;
         v.IpvaValor = f.IpvaValor;
         v.LicenciamentoValor = f.LicenciamentoValor;
@@ -134,6 +131,24 @@ public static class VeiculoMapper
             .OrderByDescending(h => h.Data)
             .Select(h => new HistoricoResponse(h.Data, h.Descricao, h.UsuarioNome))
             .ToList(),
+        Arquivos = v.Arquivos
+            .Where(a => !a.Excluido)
+            .OrderBy(a => a.Tipo).ThenByDescending(a => a.CriadoEm)
+            .Select(a => new ArquivoVeiculoResponse(
+                a.Id, a.Tipo, a.Descricao, a.Arquivo.NomeOriginal, a.Arquivo.TipoConteudo,
+                a.Arquivo.TamanhoBytes, a.CriadoEm, a.Arquivo.EnviadoPorNome))
+            .ToList(),
+    };
+
+    public static string Nome(TipoArquivoVeiculo t) => t switch
+    {
+        TipoArquivoVeiculo.Crlv => "CRLV",
+        TipoArquivoVeiculo.Atpv => "CRV / ATPV",
+        TipoArquivoVeiculo.LaudoVistoria => "Laudo de vistoria",
+        TipoArquivoVeiculo.NotaFiscal => "Nota fiscal",
+        TipoArquivoVeiculo.Procuracao => "Procuração",
+        TipoArquivoVeiculo.Foto => "Foto",
+        _ => "Outro documento"
     };
 
     /// <summary>"Fotografia" dos campos que interessam ao histórico, já formatados.</summary>

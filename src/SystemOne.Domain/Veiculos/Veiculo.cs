@@ -91,6 +91,7 @@ public class Veiculo : EntidadeDaLoja
     // ===== Relacionamentos =====
     public List<VeiculoDespesa> Despesas { get; set; } = [];
     public List<VeiculoHistorico> Historico { get; set; } = [];
+    public List<VeiculoArquivo> Arquivos { get; set; } = [];
 
     // ===== Regras =====
 

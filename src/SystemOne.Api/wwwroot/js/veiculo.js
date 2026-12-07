@@ -111,11 +111,6 @@ function atualizarOperacao() {
   document.querySelectorAll(".so-proprio").forEach((e) => e.classList.toggle("d-none", consignado));
   document.querySelectorAll(".so-consignado").forEach((e) => e.classList.toggle("d-none", !consignado));
 
-  const devolvido = form.querySelector(".so-consignado-opcao");
-  devolvido.hidden = !consignado;
-  devolvido.disabled = !consignado;
-  if (!consignado && $("status").value === "Devolvido") $("status").value = "Disponivel";
-
   $("rotulo-custo").textContent = consignado ? "Custo para a loja" : "Custo do carro";
   recalcular();
 }
@@ -242,6 +237,7 @@ function atualizarCabecalho() {
 
   renderDespesas();
   renderHistorico();
+  renderArquivos();
   recalcular();
 }
 
@@ -320,6 +316,148 @@ $("lista-despesas").addEventListener("click", async (e) => {
 });
 
 // ---------------------------------------------------------
+// Documentos do veículo
+// ---------------------------------------------------------
+const TIPOS_ACEITOS = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+const TAMANHO_MAXIMO = 15 * 1024 * 1024;
+const NOMES_ARQUIVO = {
+  Crlv: "CRLV", Atpv: "CRV / ATPV", LaudoVistoria: "Laudo de vistoria", NotaFiscal: "Nota fiscal",
+  Procuracao: "Procuração", Foto: "Foto", Outro: "Outro documento",
+};
+let pendentes = []; // no cadastro novo, os arquivos esperam o veículo ser salvo
+
+function tamanho(bytes) {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+}
+
+function iconeArquivo(tipoConteudo) {
+  return tipoConteudo === "application/pdf" ? "bi-file-earmark-pdf" : "bi-file-earmark-image";
+}
+
+function renderArquivos() {
+  const lista = $("lista-arquivos");
+  const enviados = veiculoAtual?.arquivos ?? [];
+
+  const htmlEnviados = enviados.map((a) => `
+    <li>
+      <i class="bi ${iconeArquivo(a.tipoConteudo)} lista-arquivos__icone" aria-hidden="true"></i>
+      <div class="lista-arquivos__info">
+        <a href="/api/veiculos/${veiculoId}/arquivos/${a.id}" target="_blank" rel="noopener" class="fw-semibold">
+          ${NOMES_ARQUIVO[a.tipo] || a.tipo}</a>
+        <div class="small text-secondary text-truncate">
+          ${formato.escapar(a.nomeOriginal)} · ${tamanho(a.tamanhoBytes)} · ${formato.dataHora(a.enviadoEm)}
+        </div>
+      </div>
+      <a class="btn btn-link btn-sm p-0" href="/api/veiculos/${veiculoId}/arquivos/${a.id}?baixar=true"
+         aria-label="Baixar ${formato.escapar(a.nomeOriginal)}"><i class="bi bi-download" aria-hidden="true"></i></a>
+      <button type="button" class="btn btn-link btn-sm text-danger p-0" data-remover-arquivo="${a.id}"
+              aria-label="Remover ${formato.escapar(a.nomeOriginal)}">Remover</button>
+    </li>`);
+
+  const htmlPendentes = pendentes.map((p, i) => `
+    <li class="lista-arquivos__pendente">
+      <i class="bi ${iconeArquivo(p.arquivo.type)} lista-arquivos__icone" aria-hidden="true"></i>
+      <div class="lista-arquivos__info">
+        <span class="fw-semibold">${NOMES_ARQUIVO[p.tipo]}</span>
+        <div class="small text-secondary text-truncate">
+          ${formato.escapar(p.arquivo.name)} · ${tamanho(p.arquivo.size)} · enviado ao salvar o veículo
+        </div>
+      </div>
+      <button type="button" class="btn btn-link btn-sm text-danger p-0" data-remover-pendente="${i}">Tirar</button>
+    </li>`);
+
+  const itens = [...htmlEnviados, ...htmlPendentes];
+  lista.innerHTML = itens.length ? itens.join("") : '<li class="text-secondary small lista-arquivos__vazio">Nenhum documento anexado.</li>';
+}
+
+/** Confere tipo e tamanho antes de enviar; devolve a mensagem de erro ou null. */
+function problemaNoArquivo(arquivo) {
+  if (!TIPOS_ACEITOS.includes(arquivo.type)) return `"${arquivo.name}": formato não aceito (use PDF, JPG, PNG ou WEBP).`;
+  if (arquivo.size > TAMANHO_MAXIMO) return `"${arquivo.name}": passa de 15 MB.`;
+  return null;
+}
+
+async function enviarUm(arquivo, tipo) {
+  const dados = new FormData();
+  dados.append("arquivo", arquivo);
+  dados.append("tipo", tipo);
+  const r = await api.enviarFormulario(`/api/veiculos/${veiculoId}/arquivos`, dados);
+  if (r.ok) veiculoAtual = r.dados;
+  return r;
+}
+
+async function receberArquivos(lista) {
+  const tipo = $("arquivo-tipo").value;
+  const erros = [];
+
+  for (const arquivo of lista) {
+    const problema = problemaNoArquivo(arquivo);
+    if (problema) { erros.push(problema); continue; }
+
+    if (!veiculoId) {
+      pendentes.push({ arquivo, tipo });
+      continue;
+    }
+
+    $("area-envio").classList.add("envio--enviando");
+    const r = await enviarUm(arquivo, tipo);
+    $("area-envio").classList.remove("envio--enviando");
+    if (!r.ok) erros.push(`"${arquivo.name}": ${api.mensagemDeErro(r, "não foi possível enviar.")}`);
+  }
+
+  if (veiculoId) atualizarCabecalho(); else renderArquivos();
+  if (erros.length) mostrarErro(erros.join(" "));
+  else if (veiculoId) mostrarSucesso(lista.length > 1 ? "Documentos enviados." : "Documento enviado.");
+}
+
+/** Depois de cadastrar um veículo novo, envia o que ficou na fila. Devolve as falhas. */
+async function enviarPendentes() {
+  const falhas = [];
+  for (const p of pendentes) {
+    const r = await enviarUm(p.arquivo, p.tipo);
+    if (!r.ok) falhas.push(`"${p.arquivo.name}" (${api.mensagemDeErro(r, "erro no envio")}).`);
+  }
+  pendentes = [];
+  atualizarCabecalho();
+  return falhas;
+}
+
+$("arquivo-input").addEventListener("change", (e) => {
+  receberArquivos([...e.target.files]);
+  e.target.value = ""; // permite escolher o mesmo arquivo de novo
+});
+
+// Arrastar e soltar
+const areaEnvio = $("area-envio");
+["dragenter", "dragover"].forEach((ev) => areaEnvio.addEventListener(ev, (e) => {
+  e.preventDefault();
+  areaEnvio.classList.add("envio--arrastando");
+}));
+["dragleave", "drop"].forEach((ev) => areaEnvio.addEventListener(ev, (e) => {
+  e.preventDefault();
+  areaEnvio.classList.remove("envio--arrastando");
+}));
+areaEnvio.addEventListener("drop", (e) => receberArquivos([...e.dataTransfer.files]));
+
+$("lista-arquivos").addEventListener("click", async (e) => {
+  const pendente = e.target.closest("[data-remover-pendente]");
+  if (pendente) {
+    pendentes.splice(Number(pendente.dataset.removerPendente), 1);
+    renderArquivos();
+    return;
+  }
+
+  const botao = e.target.closest("[data-remover-arquivo]");
+  if (!botao || !confirm("Remover este documento do veículo?")) return;
+
+  const r = await api.requisitar("DELETE", `/api/veiculos/${veiculoId}/arquivos/${botao.dataset.removerArquivo}`);
+  if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível remover o documento."));
+  veiculoAtual = r.dados;
+  atualizarCabecalho();
+  mostrarSucesso("Documento removido.");
+});
+
+// ---------------------------------------------------------
 // Salvar e excluir
 // ---------------------------------------------------------
 form.addEventListener("submit", async (e) => {
@@ -349,7 +487,15 @@ form.addEventListener("submit", async (e) => {
 
     preencher(veiculoAtual);
     atualizarCabecalho();
-    mostrarSucesso(novo ? "Veículo cadastrado. Agora você já pode lançar as despesas." : "Alterações salvas.");
+
+    let avisoArquivos = "";
+    if (novo && pendentes.length) {
+      const falhas = await enviarPendentes();
+      avisoArquivos = falhas.length
+        ? ` Atenção: ${falhas.length} documento(s) não foram enviados: ${falhas.join(" ")}`
+        : " Documentos enviados.";
+    }
+    mostrarSucesso(novo ? `Veículo cadastrado.${avisoArquivos}` : "Alterações salvas.");
     window.scrollTo({ top: 0, behavior: "smooth" });
   } catch {
     mostrarErro("Sem conexão com o servidor. Tente de novo.");
@@ -474,6 +620,7 @@ $("fipe-ano").addEventListener("change", async () => {
 layout.iniciar().then(async () => {
   if (!veiculoId) {
     renderOpcionais();
+    renderArquivos();
     $("dataEntrada").value = formato.hojeIso();
     $("despesa-data").value = formato.hojeIso();
     atualizarOperacao();

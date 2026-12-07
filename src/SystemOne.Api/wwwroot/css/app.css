@@ -428,3 +428,30 @@ a.menu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 @media (max-width: 575.98px) {
   .tabela-estoque td, .tabela-estoque th { padding: .6rem .55rem; }
 }
+
+/* ---------- Documentos ---------- */
+.lista-arquivos { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+.lista-arquivos li {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem .75rem;
+  border: 1px solid #e3e7ee;
+  border-radius: 8px;
+}
+.lista-arquivos li.lista-arquivos__vazio { border: 0; padding: 0; }
+.lista-arquivos__pendente { border-style: dashed !important; background: #fafbfd; }
+.lista-arquivos__icone { font-size: 1.5rem; color: var(--azul-placa); }
+.lista-arquivos__info { flex: 1; min-width: 0; }
+
+.envio {
+  border: 2px dashed #c4ccd8;
+  border-radius: 10px;
+  padding: .9rem 1rem;
+  transition: background-color .15s, border-color .15s;
+}
+.envio--arrastando { border-color: var(--azul-placa); background: #f0f4ff; }
+.envio--enviando { opacity: .6; pointer-events: none; }
+.envio__botao { cursor: pointer; }
+input[type="file"]:focus-visible + .envio__botao,
+.envio__botao:focus-within { outline: 3px solid var(--amarelo-faixa); outline-offset: 2px; }

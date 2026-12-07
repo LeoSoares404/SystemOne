@@ -207,35 +207,53 @@
           </div>
         </section>
 
-        <!-- ===== Situação ===== -->
+        <!-- ===== Entrada ===== -->
         <section class="bloco">
-          <h2 class="bloco__titulo">Situação</h2>
+          <h2 class="bloco__titulo">Entrada</h2>
           <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label" for="status">Situação</label>
-              <select class="form-select" id="status" name="status">
-                <option value="Disponivel">Disponível</option>
-                <option value="Reservado">Em negociação</option>
-                <option value="Vendido">Vendido</option>
-                <option value="Devolvido" class="so-consignado-opcao">Devolvido ao proprietário</option>
-              </select>
-            </div>
             <div class="col-6 col-md-4">
-              <label class="form-label" for="dataEntrada">Entrada</label>
+              <label class="form-label" for="dataEntrada">Data de entrada</label>
               <input class="form-control" id="dataEntrada" name="dataEntrada" type="date">
             </div>
             <div class="col-6 col-md-4">
               <label class="form-label" for="localizacao">Onde está</label>
               <input class="form-control" id="localizacao" name="localizacao" maxlength="80" placeholder="ex.: Pátio, Funilaria">
             </div>
-            <div class="col-6 col-md-4">
-              <label class="form-label" for="dataNegociacao">Início da negociação</label>
-              <input class="form-control" id="dataNegociacao" name="dataNegociacao" type="date">
+          </div>
+        </section>
+
+        <!-- ===== Documentos ===== -->
+        <section class="bloco" id="bloco-documentos" aria-labelledby="titulo-documentos">
+          <h2 class="bloco__titulo" id="titulo-documentos">Documentos do veículo</h2>
+
+          <ul class="lista-arquivos" id="lista-arquivos"></ul>
+
+          <div class="envio" id="area-envio">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-5 col-md-4">
+                <label class="form-label" for="arquivo-tipo">O que é</label>
+                <select class="form-select" id="arquivo-tipo">
+                  <option value="Crlv">CRLV</option>
+                  <option value="Atpv">CRV / ATPV</option>
+                  <option value="LaudoVistoria">Laudo de vistoria</option>
+                  <option value="NotaFiscal">Nota fiscal</option>
+                  <option value="Procuracao">Procuração</option>
+                  <option value="Foto">Foto</option>
+                  <option value="Outro">Outro documento</option>
+                </select>
+              </div>
+              <div class="col-sm-7 col-md-8">
+                <label class="btn btn-outline-primary w-100 envio__botao" for="arquivo-input">
+                  <i class="bi bi-paperclip me-1" aria-hidden="true"></i>Escolher arquivo ou tirar foto
+                </label>
+                <input type="file" id="arquivo-input" class="visually-hidden"
+                       accept="application/pdf,image/jpeg,image/png,image/webp" multiple>
+              </div>
             </div>
-            <div class="col-6 col-md-4">
-              <label class="form-label" for="dataVenda">Data da venda</label>
-              <input class="form-control" id="dataVenda" name="dataVenda" type="date">
-            </div>
+            <p class="small text-secondary mt-2 mb-0">
+              PDF, JPG, PNG ou WEBP de até 15 MB. Também dá pra arrastar o arquivo até aqui.
+              No celular, a opção de câmera aparece ao escolher o arquivo.
+            </p>
           </div>
         </section>
 

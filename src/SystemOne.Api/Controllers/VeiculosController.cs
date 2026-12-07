@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
+using SystemOne.Api.Arquivos;
 using SystemOne.Api.Comum;
 using SystemOne.Api.Veiculos;
 using SystemOne.Domain.Veiculos;
@@ -14,7 +16,7 @@ namespace SystemOne.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/veiculos")]
-public partial class VeiculosController(SystemOneDbContext db) : ControllerBase
+public partial class VeiculosController(SystemOneDbContext db, ArquivoService arquivos) : ControllerBase
 {
     // Placa antiga (ABC1234) ou Mercosul (ABC1D23), já sem hífen e em maiúsculas.
     [GeneratedRegex("^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$")]
@@ -199,12 +201,84 @@ public partial class VeiculosController(SystemOneDbContext db) : ControllerBase
         return VeiculoMapper.ParaDetalhe((await CarregarCompleto(id))!, Relogio.Hoje());
     }
 
+    // ===================== DOCUMENTOS / ARQUIVOS =====================
+
+    /// <summary>Envia um documento do veículo (CRLV, ATPV, laudo, foto...). Formulário multipart.</summary>
+    [HttpPost("{id:guid}/arquivos")]
+    [RequestSizeLimit(16 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 16 * 1024 * 1024)]
+    public async Task<ActionResult<VeiculoDetalheResponse>> EnviarArquivo(
+        Guid id, IFormFile arquivo, [FromForm] TipoArquivoVeiculo tipo, [FromForm] string? descricao)
+    {
+        if (!await db.Veiculos.AnyAsync(v => v.Id == id)) return NotFound();
+
+        var resultado = await arquivos.ReceberAsync(arquivo, User);
+        if (resultado.Erro is not null)
+            return BadRequest(new { mensagem = resultado.Erro });
+
+        db.VeiculoArquivos.Add(new VeiculoArquivo
+        {
+            VeiculoId = id,
+            ArquivoId = resultado.Arquivo!.Id,
+            Arquivo = resultado.Arquivo,
+            Tipo = tipo,
+            Descricao = string.IsNullOrWhiteSpace(descricao) ? null : descricao.Trim()[..Math.Min(descricao.Trim().Length, 150)]
+        });
+        RegistrarHistorico(id, $"Documento enviado: {VeiculoMapper.Nome(tipo)} ({resultado.Arquivo.NomeOriginal}).");
+
+        await db.SaveChangesAsync();
+        return VeiculoMapper.ParaDetalhe((await CarregarCompleto(id))!, Relogio.Hoje());
+    }
+
+    /// <summary>Abre o documento no navegador (ou baixa, com ?baixar=true).</summary>
+    [HttpGet("{id:guid}/arquivos/{vinculoId:guid}")]
+    public async Task<IActionResult> AbrirArquivo(Guid id, Guid vinculoId, bool baixar = false)
+    {
+        var vinculo = await db.VeiculoArquivos
+            .Include(a => a.Arquivo)
+            .FirstOrDefaultAsync(a => a.Id == vinculoId && a.VeiculoId == id);
+        if (vinculo is null) return NotFound();
+
+        var conteudo = await arquivos.AbrirAsync(vinculo.Arquivo);
+        if (conteudo is null) return NotFound();
+
+        // O navegador não deve "adivinhar" o tipo: usamos o que detectamos no envio.
+        Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
+        Response.Headers[HeaderNames.CacheControl] = "private, no-store";
+
+        if (baixar)
+            return File(conteudo, vinculo.Arquivo.TipoConteudo, vinculo.Arquivo.NomeOriginal);
+
+        var disposicao = new ContentDispositionHeaderValue("inline");
+        disposicao.SetHttpFileName(vinculo.Arquivo.NomeOriginal);
+        Response.Headers[HeaderNames.ContentDisposition] = disposicao.ToString();
+        return File(conteudo, vinculo.Arquivo.TipoConteudo);
+    }
+
+    [HttpDelete("{id:guid}/arquivos/{vinculoId:guid}")]
+    public async Task<ActionResult<VeiculoDetalheResponse>> RemoverArquivo(Guid id, Guid vinculoId)
+    {
+        var vinculo = await db.VeiculoArquivos
+            .Include(a => a.Arquivo)
+            .FirstOrDefaultAsync(a => a.Id == vinculoId && a.VeiculoId == id);
+        if (vinculo is null) return NotFound();
+
+        // Soft delete: some da tela, mas o arquivo continua guardado (histórico / LGPD).
+        db.VeiculoArquivos.Remove(vinculo);
+        db.Arquivos.Remove(vinculo.Arquivo);
+        RegistrarHistorico(id, $"Documento removido: {VeiculoMapper.Nome(vinculo.Tipo)} ({vinculo.Arquivo.NomeOriginal}).");
+
+        await db.SaveChangesAsync();
+        return VeiculoMapper.ParaDetalhe((await CarregarCompleto(id))!, Relogio.Hoje());
+    }
+
     // ===================== AUXILIARES =====================
 
     private Task<Veiculo?> CarregarCompleto(Guid id) =>
         db.Veiculos
             .Include(v => v.Despesas)
             .Include(v => v.Historico)
+            .Include(v => v.Arquivos).ThenInclude(a => a.Arquivo)
             .AsSplitQuery()
             .FirstOrDefaultAsync(v => v.Id == id);
 
