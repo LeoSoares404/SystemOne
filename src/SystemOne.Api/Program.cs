@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using SystemOne.Api.Auth;
+using SystemOne.Api.Controllers;
 using SystemOne.Api.Tenancy;
 using SystemOne.Domain.Usuarios;
 using SystemOne.Infrastructure;
@@ -13,7 +15,9 @@ using SystemOne.Infrastructure.Tenancy;
 var builder = WebApplication.CreateBuilder(args);
 
 // ===== Serviços =====
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Enums trafegam como texto no JSON ("Consignado" em vez de 2).
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
 // Multi-tenant: a loja da requisição vem do usuário logado.
@@ -64,6 +68,14 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+
+// ----- Tabela FIPE (consulta externa com cache) -----
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient(FipeController.NomeHttpClient, http =>
+{
+    http.BaseAddress = new Uri("https://parallelum.com.br/fipe/api/v1/");
+    http.Timeout = TimeSpan.FromSeconds(10);
+});
 
 // ----- Proteção contra força bruta no login: 5 tentativas por minuto por IP -----
 builder.Services.AddRateLimiter(options =>

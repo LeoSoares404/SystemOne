@@ -1,0 +1,248 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SystemOne.Api.Comum;
+using SystemOne.Api.Veiculos;
+using SystemOne.Domain.Veiculos;
+using SystemOne.Infrastructure.Data;
+
+namespace SystemOne.Api.Controllers;
+
+[ApiController]
+[Authorize]
+[Route("api/veiculos")]
+public partial class VeiculosController(SystemOneDbContext db) : ControllerBase
+{
+    // Placa antiga (ABC1234) ou Mercosul (ABC1D23), já sem hífen e em maiúsculas.
+    [GeneratedRegex("^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$")]
+    private static partial Regex PlacaValida();
+
+    // ===================== LISTAGEM =====================
+
+    /// <param name="busca">Procura em placa, chassi, marca, modelo e proprietário anterior.</param>
+    /// <param name="status">Filtra por status. Sem filtro: mostra os que estão na loja (disponível e em negociação).</param>
+    /// <param name="operacao">Próprio ou Consignado.</param>
+    /// <param name="todos">true = inclui vendidos e devolvidos.</param>
+    [HttpGet]
+    public async Task<ActionResult<VeiculoListaResponse>> Listar(
+        string? busca, StatusVeiculo? status, OperacaoVeiculo? operacao, bool todos = false)
+    {
+        var query = db.Veiculos.AsNoTracking().AsQueryable();
+
+        if (status is not null)
+            query = query.Where(v => v.Status == status);
+        else if (!todos)
+            query = query.Where(v => v.Status == StatusVeiculo.Disponivel || v.Status == StatusVeiculo.Reservado);
+
+        if (operacao is not null)
+            query = query.Where(v => v.Operacao == operacao);
+
+        if (!string.IsNullOrWhiteSpace(busca))
+        {
+            var termo = busca.Trim();
+            var codigo = new string(termo.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+            var padrao = $"%{termo}%";
+
+            query = query.Where(v =>
+                (codigo.Length > 0 && v.Placa != null && v.Placa.Contains(codigo)) ||
+                (codigo.Length > 0 && v.Chassi != null && v.Chassi.Contains(codigo)) ||
+                EF.Functions.ILike(v.Marca, padrao) ||
+                EF.Functions.ILike(v.Modelo, padrao) ||
+                (v.ProprietarioAnteriorNome != null && EF.Functions.ILike(v.ProprietarioAnteriorNome, padrao)));
+        }
+
+        // Busca os carros já com a soma das despesas da loja (uma consulta só no banco).
+        var linhas = await query
+            .OrderByDescending(v => v.DataEntrada)
+            .ThenBy(v => v.Modelo)
+            .Select(v => new
+            {
+                Veiculo = v,
+                DespesasLoja = v.Despesas
+                    .Where(d => d.Pagador == PagadorDespesa.Loja)
+                    .Sum(d => (decimal?)d.Valor) ?? 0
+            })
+            .ToListAsync();
+
+        var hoje = Relogio.Hoje();
+        var itens = linhas.Select(l =>
+        {
+            var v = l.Veiculo;
+            var custo = (v.Operacao == OperacaoVeiculo.Proprio ? v.PrecoCompra ?? 0 : 0) + l.DespesasLoja;
+            decimal? lucro = v.PrecoVenda is not { } venda ? null
+                : v.Operacao == OperacaoVeiculo.Consignado ? venda * (v.ComissaoLojaPercentual ?? 0) / 100m - l.DespesasLoja
+                : v.PrecoCompra is null ? null
+                : venda - custo;
+
+            return new VeiculoListaItem(
+                v.Id, v.Operacao, v.Status, v.Tipo, v.Marca, v.Modelo, v.AnoFormatado, v.Placa, v.Cor, v.Km,
+                v.PrecoVenda, custo, lucro, v.DiasEmEstoque(hoje), v.DataEntrada);
+        }).ToList();
+
+        return new VeiculoListaResponse(
+            itens,
+            itens.Count,
+            itens.Sum(i => i.PrecoVenda ?? 0),
+            itens.Sum(i => i.CustoTotal));
+    }
+
+    // ===================== DETALHE =====================
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<VeiculoDetalheResponse>> Obter(Guid id)
+    {
+        var veiculo = await CarregarCompleto(id);
+        if (veiculo is null) return NotFound();
+        return VeiculoMapper.ParaDetalhe(veiculo, Relogio.Hoje());
+    }
+
+    // ===================== CRIAR =====================
+
+    [HttpPost]
+    public async Task<ActionResult<VeiculoDetalheResponse>> Criar(VeiculoForm form)
+    {
+        var veiculo = new Veiculo { Marca = form.Marca, Modelo = form.Modelo };
+        VeiculoMapper.Aplicar(form, veiculo, Relogio.Hoje());
+
+        if (!await Validar(veiculo, idAtual: null))
+            return ValidationProblem(ModelState);
+
+        db.Veiculos.Add(veiculo);
+        RegistrarHistorico(veiculo.Id, $"Veículo cadastrado ({VeiculoMapper.Nome(veiculo.Operacao)}).");
+        await db.SaveChangesAsync();
+
+        var criado = await CarregarCompleto(veiculo.Id);
+        return CreatedAtAction(nameof(Obter), new { id = veiculo.Id }, VeiculoMapper.ParaDetalhe(criado!, Relogio.Hoje()));
+    }
+
+    // ===================== EDITAR =====================
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<VeiculoDetalheResponse>> Editar(Guid id, VeiculoForm form)
+    {
+        var veiculo = await db.Veiculos.FirstOrDefaultAsync(v => v.Id == id);
+        if (veiculo is null) return NotFound();
+
+        var antes = VeiculoMapper.Fotografar(veiculo);
+        VeiculoMapper.Aplicar(form, veiculo, Relogio.Hoje());
+
+        if (!await Validar(veiculo, idAtual: id))
+            return ValidationProblem(ModelState);
+
+        var mudancas = VeiculoMapper.Diferencas(antes, VeiculoMapper.Fotografar(veiculo));
+        foreach (var mudanca in mudancas)
+            RegistrarHistorico(id, mudanca);
+
+        await db.SaveChangesAsync();
+        return VeiculoMapper.ParaDetalhe((await CarregarCompleto(id))!, Relogio.Hoje());
+    }
+
+    // ===================== EXCLUIR =====================
+
+    /// <summary>Soft delete: some da listagem, mas continua no banco.</summary>
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Excluir(Guid id)
+    {
+        var veiculo = await db.Veiculos.FirstOrDefaultAsync(v => v.Id == id);
+        if (veiculo is null) return NotFound();
+
+        if (veiculo.Status == StatusVeiculo.Vendido)
+            return Problem("Veículo vendido não pode ser excluído.", statusCode: StatusCodes.Status409Conflict);
+
+        RegistrarHistorico(id, "Veículo excluído.");
+        db.Veiculos.Remove(veiculo);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // ===================== DESPESAS =====================
+
+    [HttpPost("{id:guid}/despesas")]
+    public async Task<ActionResult<VeiculoDetalheResponse>> AdicionarDespesa(Guid id, DespesaForm form)
+    {
+        if (!await db.Veiculos.AnyAsync(v => v.Id == id)) return NotFound();
+
+        var despesa = new VeiculoDespesa
+        {
+            VeiculoId = id,
+            Data = form.Data ?? Relogio.Hoje(),
+            Categoria = form.Categoria,
+            Descricao = form.Descricao.Trim(),
+            Valor = Math.Round(form.Valor, 2),
+            Pagador = form.Pagador
+        };
+        db.VeiculoDespesas.Add(despesa);
+
+        var pagador = despesa.Pagador == PagadorDespesa.Loja ? "loja" : "proprietário";
+        RegistrarHistorico(id,
+            $"Despesa adicionada: {VeiculoMapper.Nome(despesa.Categoria)} - {despesa.Descricao} " +
+            $"({VeiculoMapper.Dinheiro(despesa.Valor)}, paga pelo {pagador}).");
+
+        await db.SaveChangesAsync();
+        return VeiculoMapper.ParaDetalhe((await CarregarCompleto(id))!, Relogio.Hoje());
+    }
+
+    [HttpDelete("{id:guid}/despesas/{despesaId:guid}")]
+    public async Task<ActionResult<VeiculoDetalheResponse>> RemoverDespesa(Guid id, Guid despesaId)
+    {
+        var despesa = await db.VeiculoDespesas.FirstOrDefaultAsync(d => d.Id == despesaId && d.VeiculoId == id);
+        if (despesa is null) return NotFound();
+
+        db.VeiculoDespesas.Remove(despesa);
+        RegistrarHistorico(id,
+            $"Despesa removida: {despesa.Descricao} ({VeiculoMapper.Dinheiro(despesa.Valor)}).");
+
+        await db.SaveChangesAsync();
+        return VeiculoMapper.ParaDetalhe((await CarregarCompleto(id))!, Relogio.Hoje());
+    }
+
+    // ===================== AUXILIARES =====================
+
+    private Task<Veiculo?> CarregarCompleto(Guid id) =>
+        db.Veiculos
+            .Include(v => v.Despesas)
+            .Include(v => v.Historico)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(v => v.Id == id);
+
+    private async Task<bool> Validar(Veiculo v, Guid? idAtual)
+    {
+        if (v.AnoModelo < v.AnoFabricacao || v.AnoModelo > v.AnoFabricacao + 1)
+            ModelState.AddModelError(nameof(v.AnoModelo), "O ano do modelo deve ser igual ao de fabricação ou o ano seguinte.");
+
+        if (v.Placa is not null && !PlacaValida().IsMatch(v.Placa))
+            ModelState.AddModelError(nameof(v.Placa), "Placa inválida. Use o formato ABC1234 ou ABC1D23.");
+
+        if (v.Chassi is not null && v.Chassi.Length != 17)
+            ModelState.AddModelError(nameof(v.Chassi), "O chassi deve ter 17 caracteres.");
+
+        if (v.Renavam is not null && v.Renavam.Length is < 9 or > 11)
+            ModelState.AddModelError(nameof(v.Renavam), "Renavam inválido.");
+
+        if (v.Status == StatusVeiculo.Devolvido && v.Operacao != OperacaoVeiculo.Consignado)
+            ModelState.AddModelError(nameof(v.Status), "Somente veículo consignado pode ser devolvido.");
+
+        if (v.Placa is not null &&
+            await db.Veiculos.AnyAsync(x => x.Placa == v.Placa && x.Id != idAtual))
+            ModelState.AddModelError(nameof(v.Placa), $"Já existe um veículo com a placa {v.Placa} no estoque.");
+
+        return ModelState.IsValid;
+    }
+
+    private void RegistrarHistorico(Guid veiculoId, string descricao)
+    {
+        Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var usuarioId);
+
+        db.VeiculoHistoricos.Add(new VeiculoHistorico
+        {
+            VeiculoId = veiculoId,
+            Data = DateTime.UtcNow,
+            Descricao = descricao,
+            UsuarioId = usuarioId == Guid.Empty ? null : usuarioId,
+            UsuarioNome = User.FindFirst(ClaimTypes.Name)?.Value
+        });
+    }
+}

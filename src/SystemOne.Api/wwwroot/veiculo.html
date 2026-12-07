@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Veículo · SystemOne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-app" data-pagina="estoque">
+
+  <main id="conteudo" class="conteudo conteudo--largo">
+    <a href="estoque.html" class="voltar"><i class="bi bi-arrow-left" aria-hidden="true"></i> Estoque</a>
+
+    <div class="cabecalho">
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <span class="placa-chip placa-chip--grande d-none" id="titulo-placa"></span>
+        <h1 class="conteudo__titulo mb-0" id="titulo">Cadastrar veículo</h1>
+      </div>
+      <span id="titulo-status"></span>
+    </div>
+
+    <div id="alerta" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
+    <div id="sucesso" class="alert alert-success d-none" role="status"></div>
+
+    <div class="ficha">
+      <form id="form-veiculo" class="ficha__form" novalidate>
+
+        <!-- ===== Veículo ===== -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Veículo</h2>
+
+          <div class="row g-3">
+            <div class="col-12">
+              <span class="form-label d-block">Operação</span>
+              <div class="btn-group" role="radiogroup" aria-label="Operação">
+                <input type="radio" class="btn-check" name="operacao" id="op-proprio" value="Proprio" checked>
+                <label class="btn btn-outline-primary" for="op-proprio">Próprio</label>
+                <input type="radio" class="btn-check" name="operacao" id="op-consignado" value="Consignado">
+                <label class="btn btn-outline-primary" for="op-consignado">Consignado</label>
+              </div>
+            </div>
+
+            <!-- Assistente FIPE -->
+            <div class="col-12">
+              <details class="fipe" id="fipe">
+                <summary><i class="bi bi-magic me-1" aria-hidden="true"></i>Preencher pela tabela FIPE</summary>
+                <div class="row g-2 mt-1">
+                  <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="fipe-tipo">Tipo</label>
+                    <select id="fipe-tipo" class="form-select">
+                      <option value="carros">Carros e utilitários</option>
+                      <option value="motos">Motos</option>
+                      <option value="caminhoes">Caminhões</option>
+                    </select>
+                  </div>
+                  <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="fipe-marca">Marca</label>
+                    <select id="fipe-marca" class="form-select" disabled><option>Carregando…</option></select>
+                  </div>
+                  <div class="col-sm-6 col-lg-4">
+                    <label class="form-label" for="fipe-modelo">Modelo</label>
+                    <select id="fipe-modelo" class="form-select" disabled><option value="">Escolha a marca</option></select>
+                  </div>
+                  <div class="col-sm-6 col-lg-2">
+                    <label class="form-label" for="fipe-ano">Ano</label>
+                    <select id="fipe-ano" class="form-select" disabled><option value="">—</option></select>
+                  </div>
+                </div>
+                <p class="small text-secondary mt-2 mb-0" id="fipe-info">
+                  Escolha marca, modelo e ano: marca, modelo, ano, combustível e valor FIPE são preenchidos sozinhos.
+                </p>
+              </details>
+            </div>
+
+            <div class="col-md-3">
+              <label class="form-label" for="tipo">Tipo</label>
+              <select class="form-select" id="tipo" name="tipo">
+                <option value="Automovel">Automóvel</option>
+                <option value="Caminhonete">Caminhonete</option>
+                <option value="Motocicleta">Motocicleta</option>
+                <option value="Caminhao">Caminhão</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="marca">Marca <span class="obrigatorio">*</span></label>
+              <input class="form-control" id="marca" name="marca" required maxlength="60" list="lista-marcas">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="modelo">Modelo <span class="obrigatorio">*</span></label>
+              <input class="form-control" id="modelo" name="modelo" required maxlength="150"
+                     placeholder="ex.: Onix Hatch LT 1.0 8V Flex 5p Mec.">
+            </div>
+
+            <div class="col-6 col-md-2">
+              <label class="form-label" for="anoFabricacao">Ano fab. <span class="obrigatorio">*</span></label>
+              <input class="form-control" id="anoFabricacao" name="anoFabricacao" type="number" required min="1950" max="2100">
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label" for="anoModelo">Ano mod. <span class="obrigatorio">*</span></label>
+              <input class="form-control" id="anoModelo" name="anoModelo" type="number" required min="1950" max="2100">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="combustivel">Combustível</label>
+              <select class="form-select" id="combustivel" name="combustivel">
+                <option value="">—</option>
+                <option value="Flex">Flex</option>
+                <option value="Gasolina">Gasolina</option>
+                <option value="Etanol">Etanol</option>
+                <option value="Diesel">Diesel</option>
+                <option value="Gnv">GNV</option>
+                <option value="Hibrido">Híbrido</option>
+                <option value="Eletrico">Elétrico</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label" for="cambio">Câmbio</label>
+              <select class="form-select" id="cambio" name="cambio">
+                <option value="">—</option>
+                <option value="Manual">Manual</option>
+                <option value="Automatico">Automático</option>
+                <option value="Automatizado">Automatizado</option>
+                <option value="Cvt">CVT</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="carroceria">Carroceria</label>
+              <input class="form-control" id="carroceria" name="carroceria" maxlength="40" list="lista-carrocerias">
+            </div>
+
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="cor">Cor</label>
+              <input class="form-control" id="cor" name="cor" maxlength="40" list="lista-cores">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="km">Km</label>
+              <input class="form-control" id="km" name="km" type="number" min="0" step="1">
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label" for="portas">Portas</label>
+              <input class="form-control" id="portas" name="portas" type="number" min="0" max="9">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="placa">Placa</label>
+              <input class="form-control text-uppercase" id="placa" name="placa" maxlength="8" placeholder="ABC1D23"
+                     autocomplete="off">
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label" for="chassi">Chassi</label>
+              <input class="form-control text-uppercase" id="chassi" name="chassi" maxlength="20" autocomplete="off">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="renavam">Renavam</label>
+              <input class="form-control" id="renavam" name="renavam" maxlength="14" inputmode="numeric" autocomplete="off">
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Valores ===== -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Valores</h2>
+          <div class="row g-3">
+            <div class="col-md-4 so-proprio">
+              <label class="form-label" for="precoCompra">Preço de compra</label>
+              <div class="input-group"><span class="input-group-text">R$</span>
+                <input class="form-control" id="precoCompra" name="precoCompra" type="number" min="0" step="0.01"></div>
+            </div>
+            <div class="col-md-4 so-consignado">
+              <label class="form-label" for="comissaoLojaPercentual">Comissão da loja</label>
+              <div class="input-group">
+                <input class="form-control" id="comissaoLojaPercentual" name="comissaoLojaPercentual" type="number" min="0" max="100" step="0.01">
+                <span class="input-group-text">%</span></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="precoVenda">Preço de venda</label>
+              <div class="input-group"><span class="input-group-text">R$</span>
+                <input class="form-control" id="precoVenda" name="precoVenda" type="number" min="0" step="0.01"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="precoVendaComTroca">Preço com troca</label>
+              <div class="input-group"><span class="input-group-text">R$</span>
+                <input class="form-control" id="precoVendaComTroca" name="precoVendaComTroca" type="number" min="0" step="0.01"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="valorFipe">Valor FIPE</label>
+              <div class="input-group"><span class="input-group-text">R$</span>
+                <input class="form-control" id="valorFipe" name="valorFipe" type="number" min="0" step="0.01"></div>
+              <div class="form-text" id="fipe-referencia-texto"></div>
+              <input type="hidden" id="fipeCodigo" name="fipeCodigo">
+              <input type="hidden" id="fipeReferencia" name="fipeReferencia">
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Situação ===== -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Situação</h2>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="status">Situação</label>
+              <select class="form-select" id="status" name="status">
+                <option value="Disponivel">Disponível</option>
+                <option value="Reservado">Em negociação</option>
+                <option value="Vendido">Vendido</option>
+                <option value="Devolvido" class="so-consignado-opcao">Devolvido ao proprietário</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="dataEntrada">Entrada</label>
+              <input class="form-control" id="dataEntrada" name="dataEntrada" type="date">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="localizacao">Onde está</label>
+              <input class="form-control" id="localizacao" name="localizacao" maxlength="80" placeholder="ex.: Pátio, Funilaria">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="dataNegociacao">Início da negociação</label>
+              <input class="form-control" id="dataNegociacao" name="dataNegociacao" type="date">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="dataVenda">Data da venda</label>
+              <input class="form-control" id="dataVenda" name="dataVenda" type="date">
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Opcionais ===== -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Opcionais e características</h2>
+          <fieldset>
+            <legend class="form-label fs-6">Opcionais</legend>
+            <div class="opcionais" id="opcionais"></div>
+            <div class="input-group mt-2 opcional-novo">
+              <input class="form-control" id="opcional-novo" placeholder="Outro opcional" maxlength="60" aria-label="Outro opcional">
+              <button class="btn btn-outline-secondary" type="button" id="btn-opcional">Adicionar</button>
+            </div>
+          </fieldset>
+          <fieldset class="mt-3">
+            <legend class="form-label fs-6">Características</legend>
+            <div class="caracteristicas">
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="unicoDono" name="unicoDono"><label class="form-check-label" for="unicoDono">Único dono</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="revisoesEmConcessionaria" name="revisoesEmConcessionaria"><label class="form-check-label" for="revisoesEmConcessionaria">Revisões em concessionária</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="garantiaFabrica" name="garantiaFabrica"><label class="form-check-label" for="garantiaFabrica">Garantia de fábrica</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="blindado" name="blindado"><label class="form-check-label" for="blindado">Blindado</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="adaptado" name="adaptado"><label class="form-check-label" for="adaptado">Adaptado (PcD)</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="alienado" name="alienado"><label class="form-check-label" for="alienado">Alienado (financiamento ativo)</label></div>
+            </div>
+          </fieldset>
+        </section>
+
+        <!-- ===== Documentação (recolhível) ===== -->
+        <details class="bloco bloco--recolhivel" id="bloco-documentacao">
+          <summary class="bloco__titulo">Documentação, IPVA e proprietário anterior</summary>
+          <div class="row g-3 mt-1">
+            <div class="col-md-6">
+              <label class="form-label" for="proprietarioAnteriorNome">Proprietário anterior</label>
+              <input class="form-control" id="proprietarioAnteriorNome" name="proprietarioAnteriorNome" maxlength="150">
+            </div>
+            <div class="col-md-6 d-flex flex-column justify-content-end gap-1">
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="documentoEmOutroNome" name="documentoEmOutroNome"><label class="form-check-label" for="documentoEmOutroNome">Documento está em nome de outra pessoa</label></div>
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="documentoTransferidoParaLoja" name="documentoTransferidoParaLoja"><label class="form-check-label" for="documentoTransferidoParaLoja">Documento já transferido para a loja</label></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="numeroCrv">Nº do CRV</label>
+              <input class="form-control" id="numeroCrv" name="numeroCrv" maxlength="20">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="codigoSegurancaCrv">Código de segurança do CRV</label>
+              <input class="form-control" id="codigoSegurancaCrv" name="codigoSegurancaCrv" maxlength="20">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="numeroMotor">Nº do motor</label>
+              <input class="form-control" id="numeroMotor" name="numeroMotor" maxlength="40">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="ipvaAno">Ano do IPVA</label>
+              <input class="form-control" id="ipvaAno" name="ipvaAno" type="number" min="1950" max="2100">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="ipvaValor">Valor do IPVA</label>
+              <input class="form-control" id="ipvaValor" name="ipvaValor" type="number" min="0" step="0.01">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="licenciamentoValor">Licenciamento</label>
+              <input class="form-control" id="licenciamentoValor" name="licenciamentoValor" type="number" min="0" step="0.01">
+            </div>
+            <div class="col-6 col-md-3 d-flex align-items-end">
+              <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="ipvaPago" name="ipvaPago"><label class="form-check-label" for="ipvaPago">IPVA pago</label></div>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="potencia">Potência</label>
+              <input class="form-control" id="potencia" name="potencia" maxlength="20" placeholder="ex.: 116 cv">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="cilindradas">Cilindradas</label>
+              <input class="form-control" id="cilindradas" name="cilindradas" maxlength="20" placeholder="ex.: 1.0">
+            </div>
+          </div>
+        </details>
+
+        <!-- ===== Observações (recolhível) ===== -->
+        <details class="bloco bloco--recolhivel" id="bloco-observacoes">
+          <summary class="bloco__titulo">Observações</summary>
+          <div class="row g-3 mt-1">
+            <div class="col-md-6">
+              <label class="form-label" for="observacaoAnuncio">Texto para anúncios</label>
+              <textarea class="form-control" id="observacaoAnuncio" name="observacaoAnuncio" rows="4" maxlength="4000"></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="observacaoInterna">Observações internas</label>
+              <textarea class="form-control" id="observacaoInterna" name="observacaoInterna" rows="4" maxlength="4000"></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="observacaoDocumentacao">Sobre a documentação</label>
+              <textarea class="form-control" id="observacaoDocumentacao" name="observacaoDocumentacao" rows="3" maxlength="4000"></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="observacaoCompra">Sobre a compra</label>
+              <textarea class="form-control" id="observacaoCompra" name="observacaoCompra" rows="3" maxlength="4000"></textarea>
+            </div>
+          </div>
+        </details>
+
+        <div class="barra-acoes">
+          <button type="button" class="btn btn-outline-danger d-none" id="btn-excluir">Excluir</button>
+          <a href="estoque.html" class="btn btn-outline-secondary ms-auto">Cancelar</a>
+          <button type="submit" class="btn btn-primary" id="btn-salvar">Salvar veículo</button>
+        </div>
+      </form>
+
+      <!-- ===== Painel lateral: números do carro ===== -->
+      <aside class="ficha__lado">
+        <section class="numeros" aria-labelledby="numeros-titulo">
+          <h2 class="bloco__titulo" id="numeros-titulo">Resultado previsto</h2>
+          <dl>
+            <div><dt id="rotulo-custo">Custo do carro</dt><dd id="n-custo">—</dd></div>
+            <div><dt>Despesas da loja</dt><dd id="n-despesas">—</dd></div>
+            <div class="numeros__destaque"><dt>Lucro previsto</dt><dd id="n-lucro">—</dd></div>
+            <div><dt>Margem</dt><dd id="n-margem">—</dd></div>
+            <div><dt>Preço x FIPE</dt><dd id="n-fipe">—</dd></div>
+            <div><dt>No pátio</dt><dd id="n-dias">—</dd></div>
+          </dl>
+          <p class="small text-secondary mb-0" id="numeros-nota">Atualiza enquanto você digita os preços.</p>
+        </section>
+
+        <!-- Despesas (só depois de salvar) -->
+        <section class="bloco d-none" id="bloco-despesas">
+          <h2 class="bloco__titulo">Despesas</h2>
+          <ul class="lista-despesas" id="lista-despesas"></ul>
+          <form id="form-despesa" class="row g-2 mt-1" novalidate>
+            <div class="col-6">
+              <label class="form-label small" for="despesa-categoria">Tipo</label>
+              <select class="form-select form-select-sm" id="despesa-categoria">
+                <option value="Mecanica">Mecânica</option>
+                <option value="Funilaria">Funilaria</option>
+                <option value="Pintura">Pintura</option>
+                <option value="Pneus">Pneus</option>
+                <option value="Documentacao">Documentação</option>
+                <option value="Lavagem">Lavagem</option>
+                <option value="Vistoria">Vistoria</option>
+                <option value="Combustivel">Combustível</option>
+                <option value="Outros" selected>Outros</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small" for="despesa-valor">Valor (R$)</label>
+              <input class="form-control form-control-sm" id="despesa-valor" type="number" min="0.01" step="0.01" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small" for="despesa-descricao">Descrição</label>
+              <input class="form-control form-control-sm" id="despesa-descricao" maxlength="200" required placeholder="ex.: Troca de pastilhas">
+            </div>
+            <div class="col-6">
+              <label class="form-label small" for="despesa-data">Data</label>
+              <input class="form-control form-control-sm" id="despesa-data" type="date">
+            </div>
+            <div class="col-6">
+              <label class="form-label small" for="despesa-pagador">Quem paga</label>
+              <select class="form-select form-select-sm" id="despesa-pagador">
+                <option value="Loja">Loja</option>
+                <option value="Proprietario">Proprietário</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-sm btn-outline-primary w-100">Adicionar despesa</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Histórico (só depois de salvar) -->
+        <section class="bloco d-none" id="bloco-historico">
+          <h2 class="bloco__titulo">Histórico</h2>
+          <ol class="historico" id="lista-historico"></ol>
+        </section>
+      </aside>
+    </div>
+
+    <datalist id="lista-marcas">
+      <option value="CHEVROLET"><option value="FIAT"><option value="VOLKSWAGEN"><option value="FORD">
+      <option value="TOYOTA"><option value="HONDA"><option value="HYUNDAI"><option value="RENAULT">
+      <option value="JEEP"><option value="NISSAN"><option value="PEUGEOT"><option value="CITROËN">
+      <option value="MITSUBISHI"><option value="CAOA CHERY"><option value="BYD"><option value="YAMAHA">
+    </datalist>
+    <datalist id="lista-carrocerias">
+      <option value="Hatch"><option value="Sedã"><option value="SUV"><option value="Picape">
+      <option value="Minivan"><option value="Perua"><option value="Cupê"><option value="Furgão">
+    </datalist>
+    <datalist id="lista-cores">
+      <option value="Branco"><option value="Prata"><option value="Preto"><option value="Cinza">
+      <option value="Vermelho"><option value="Azul"><option value="Marrom"><option value="Bege">
+      <option value="Verde"><option value="Amarelo">
+    </datalist>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/veiculo.js"></script>
+</body>
+</html>

@@ -239,3 +239,192 @@ a.menu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .lateral { transition: none; }
 }
+
+/* =========================================================
+   Componentes das telas de cadastro
+   ========================================================= */
+.conteudo--largo { max-width: 1400px; }
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-bottom: .75rem;
+  color: #5a6170;
+  text-decoration: none;
+}
+.voltar:hover { color: var(--azul-placa); }
+
+.obrigatorio { color: #b42318; }
+
+/* ---------- Placa em miniatura (listagem e título) ---------- */
+.placa-chip {
+  display: inline-block;
+  min-width: 6.2rem;
+  padding: .05rem .4rem .1rem;
+  border: 2px solid var(--grafite);
+  border-top: 5px solid var(--azul-placa);
+  border-radius: 5px;
+  background: var(--branco-placa);
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: .06em;
+  text-align: center;
+  line-height: 1.2;
+  color: var(--grafite);
+  white-space: nowrap;
+}
+.placa-chip--grande { font-size: 1.5rem; min-width: 8.5rem; border-top-width: 7px; }
+
+/* ---------- Etiquetas de situação ---------- */
+.etiqueta {
+  display: inline-block;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  font-size: .82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.etiqueta--disponivel { background: #dff3e6; color: #17603a; }
+.etiqueta--reservado  { background: #fff1c7; color: #7a5300; }
+.etiqueta--vendido    { background: #dde5f8; color: var(--azul-placa); }
+.etiqueta--devolvido  { background: #ececec; color: #4b5160; }
+
+/* ---------- Estoque ---------- */
+.filtros {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+.filtros__busca { position: relative; }
+.filtros__busca i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: #6b7280; }
+.filtros__busca input { padding-left: 2.3rem; }
+@media (min-width: 768px) {
+  .filtros { grid-template-columns: minmax(0, 1fr) 200px 220px; }
+}
+
+.resumo-estoque {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 2rem;
+  margin-bottom: .75rem;
+  color: #4b5160;
+}
+.resumo-estoque strong { color: var(--grafite); }
+
+.tabela-cartao {
+  background: #fff;
+  border: 1px solid #d6dbe3;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.tabela-estoque { --bs-table-bg: transparent; }
+.tabela-estoque th {
+  font-weight: 600;
+  font-size: .88rem;
+  color: #5a6170;
+  background: #f6f7f9;
+  white-space: nowrap;
+}
+.tabela-estoque td, .tabela-estoque th { padding: .7rem .9rem; vertical-align: middle; }
+.tabela-estoque tbody tr[data-id] { cursor: pointer; }
+.tabela-estoque tbody tr[data-id]:hover td { background: #f3f6fb; }
+.tabela-estoque tbody tr[data-id]:focus-visible { outline-offset: -3px; }
+.tabela-estoque .vazio { text-align: center; padding: 3rem 1rem; color: #5a6170; }
+.dias-alerta { color: #9a5b00; font-weight: 600; }
+
+/* ---------- Ficha do veículo ---------- */
+.ficha {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 1200px) {
+  .ficha { grid-template-columns: minmax(0, 1fr) 340px; }
+  .ficha__lado { position: sticky; top: 4.5rem; }
+}
+.ficha__form, .ficha__lado { display: grid; gap: 1.25rem; min-width: 0; }
+
+.bloco {
+  background: #fff;
+  border: 1px solid #d6dbe3;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+.bloco__titulo { font-size: 1.1rem; font-weight: 600; margin: 0 0 1rem; }
+.bloco--recolhivel > summary { cursor: pointer; margin: 0; list-style-position: inside; }
+.bloco--recolhivel[open] > summary { margin-bottom: .25rem; }
+
+.fipe {
+  border: 1px dashed #9fb0d6;
+  border-radius: 8px;
+  padding: .75rem 1rem;
+  background: #f5f8ff;
+}
+.fipe > summary { cursor: pointer; color: var(--azul-placa); font-weight: 600; }
+
+.opcionais { display: flex; flex-wrap: wrap; gap: .4rem; }
+.opcional {
+  display: inline-block;
+  padding: .3rem .75rem;
+  border: 1px solid #c4ccd8;
+  border-radius: 999px;
+  font-size: .9rem;
+  cursor: pointer;
+  user-select: none;
+  background: #fff;
+}
+.btn-check:checked + .opcional { background: var(--azul-placa); border-color: var(--azul-placa); color: #fff; }
+.btn-check:focus-visible + .opcional { outline: 3px solid var(--amarelo-faixa); outline-offset: 2px; }
+.opcional-novo { max-width: 360px; }
+
+.caracteristicas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .35rem 1rem; }
+
+.barra-acoes {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  background: rgba(255, 255, 255, .96);
+  border: 1px solid #d6dbe3;
+  border-radius: 10px;
+  z-index: 5;
+}
+
+/* Números do carro */
+.numeros {
+  background: var(--grafite);
+  color: #fff;
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+.numeros dl { margin: 0 0 .75rem; display: grid; gap: .5rem; }
+.numeros dl > div { display: flex; justify-content: space-between; gap: 1rem; }
+.numeros dt { font-weight: 400; color: rgba(255, 255, 255, .72); }
+.numeros dd { margin: 0; font-weight: 600; text-align: right; }
+.numeros__destaque { padding: .5rem 0; border-top: 1px solid rgba(255, 255, 255, .15); border-bottom: 1px solid rgba(255, 255, 255, .15); }
+.numeros__destaque dd { font-family: "Barlow Condensed", sans-serif; font-size: 1.6rem; line-height: 1; }
+.numeros .text-danger { color: #ff9b8f !important; }
+.numeros .text-secondary { color: rgba(255, 255, 255, .6) !important; }
+
+.lista-despesas, .historico { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.lista-despesas li { display: flex; justify-content: space-between; gap: .75rem; padding-bottom: .6rem; border-bottom: 1px solid #edf0f4; }
+.historico { max-height: 360px; overflow-y: auto; }
+.historico li { padding-left: .75rem; border-left: 3px solid #d6dbe3; }
+
+@media (max-width: 575.98px) {
+  .tabela-estoque td, .tabela-estoque th { padding: .6rem .55rem; }
+}

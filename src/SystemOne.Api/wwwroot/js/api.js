@@ -28,6 +28,7 @@ const api = {
     if (resultado.status === 429) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
     if (d?.mensagem) return d.mensagem;
     if (d?.errors) return Object.values(d.errors).flat().join(" ");
+    if (d?.detail) return d.detail;
     return padrao;
   },
 };

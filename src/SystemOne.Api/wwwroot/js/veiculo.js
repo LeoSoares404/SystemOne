@@ -1,0 +1,450 @@
+// =========================================================
+// Cadastro / edição de veículo
+// =========================================================
+const OPCIONAIS_PADRAO = [
+  "Ar-condicionado", "Direção hidráulica", "Direção elétrica", "Vidros elétricos", "Travas elétricas",
+  "Alarme", "Airbag", "Freios ABS", "Multimídia", "Bluetooth", "Câmera de ré", "Sensor de estacionamento",
+  "Computador de bordo", "Piloto automático", "Rodas de liga leve", "Bancos de couro", "Teto solar",
+  "Faróis de neblina", "Chave presencial",
+];
+
+const params = new URLSearchParams(window.location.search);
+let veiculoId = params.get("id");
+let veiculoAtual = null; // dados vindos da API (com despesas e histórico)
+
+const form = document.getElementById("form-veiculo");
+const alerta = document.getElementById("alerta");
+const sucesso = document.getElementById("sucesso");
+const $ = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------
+// Mensagens
+// ---------------------------------------------------------
+function mostrarErro(texto) {
+  sucesso.classList.add("d-none");
+  alerta.textContent = texto;
+  alerta.classList.remove("d-none");
+  alerta.focus();
+}
+function mostrarSucesso(texto) {
+  alerta.classList.add("d-none");
+  sucesso.textContent = texto;
+  sucesso.classList.remove("d-none");
+  clearTimeout(mostrarSucesso.t);
+  mostrarSucesso.t = setTimeout(() => sucesso.classList.add("d-none"), 4000);
+}
+
+// ---------------------------------------------------------
+// Opcionais
+// ---------------------------------------------------------
+function renderOpcionais(selecionados = []) {
+  const extras = selecionados.filter((o) => !OPCIONAIS_PADRAO.some((p) => p.toLowerCase() === o.toLowerCase()));
+  const todos = [...OPCIONAIS_PADRAO, ...extras];
+  const marcados = new Set(selecionados.map((o) => o.toLowerCase()));
+
+  $("opcionais").innerHTML = todos.map((nome, i) => `
+    <input type="checkbox" class="btn-check" id="opc-${i}" value="${formato.escapar(nome)}"
+           ${marcados.has(nome.toLowerCase()) ? "checked" : ""}>
+    <label class="opcional" for="opc-${i}">${formato.escapar(nome)}</label>`).join("");
+}
+
+function opcionaisMarcados() {
+  return [...$("opcionais").querySelectorAll("input:checked")].map((i) => i.value);
+}
+
+$("btn-opcional").addEventListener("click", () => {
+  const novo = $("opcional-novo").value.trim();
+  if (!novo) return;
+  renderOpcionais([...opcionaisMarcados(), novo]);
+  $("opcional-novo").value = "";
+  $("opcional-novo").focus();
+});
+$("opcional-novo").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); $("btn-opcional").click(); }
+});
+
+// ---------------------------------------------------------
+// Ler e preencher o formulário
+// ---------------------------------------------------------
+function coletar() {
+  const dados = {};
+  for (const el of form.elements) {
+    if (!el.name || el.closest("#opcionais")) continue;
+
+    if (el.type === "radio") {
+      if (el.checked) dados[el.name] = el.value;
+    } else if (el.type === "checkbox") {
+      dados[el.name] = el.checked;
+    } else if (el.type === "number") {
+      dados[el.name] = el.value === "" ? null : Number(el.value);
+    } else {
+      dados[el.name] = el.value.trim() === "" ? null : el.value.trim();
+    }
+  }
+  dados.opcionais = opcionaisMarcados();
+  return dados;
+}
+
+function preencher(v) {
+  for (const el of form.elements) {
+    if (!el.name || el.closest("#opcionais")) continue;
+    const valor = v[el.name];
+
+    if (el.type === "radio") el.checked = el.value === valor;
+    else if (el.type === "checkbox") el.checked = !!valor;
+    else el.value = valor ?? "";
+  }
+  renderOpcionais(v.opcionais || []);
+  atualizarOperacao();
+  mostrarReferenciaFipe();
+}
+
+// ---------------------------------------------------------
+// Próprio x consignado
+// ---------------------------------------------------------
+function operacao() {
+  return form.querySelector('input[name="operacao"]:checked').value;
+}
+
+function atualizarOperacao() {
+  const consignado = operacao() === "Consignado";
+  document.querySelectorAll(".so-proprio").forEach((e) => e.classList.toggle("d-none", consignado));
+  document.querySelectorAll(".so-consignado").forEach((e) => e.classList.toggle("d-none", !consignado));
+
+  const devolvido = form.querySelector(".so-consignado-opcao");
+  devolvido.hidden = !consignado;
+  devolvido.disabled = !consignado;
+  if (!consignado && $("status").value === "Devolvido") $("status").value = "Disponivel";
+
+  $("rotulo-custo").textContent = consignado ? "Custo para a loja" : "Custo do carro";
+  recalcular();
+}
+form.querySelectorAll('input[name="operacao"]').forEach((r) => r.addEventListener("change", atualizarOperacao));
+
+// ---------------------------------------------------------
+// Números ao vivo (mesma regra do servidor)
+// ---------------------------------------------------------
+function recalcular() {
+  const n = (id) => ($(id).value === "" ? null : Number($(id).value));
+  const consignado = operacao() === "Consignado";
+  const despesasLoja = veiculoAtual?.totalDespesasLoja ?? 0;
+  const compra = n("precoCompra");
+  const venda = n("precoVenda");
+  const fipe = n("valorFipe");
+
+  const custo = (consignado ? 0 : compra ?? 0) + despesasLoja;
+  let lucro = null;
+  if (venda !== null) {
+    if (consignado) lucro = venda * ((n("comissaoLojaPercentual") ?? 0) / 100) - despesasLoja;
+    else if (compra !== null) lucro = venda - custo;
+  }
+  const margem = lucro !== null && venda > 0 ? Math.round((lucro / venda) * 10000) / 100 : null;
+
+  $("n-custo").textContent = formato.dinheiro(custo);
+  $("n-despesas").textContent = formato.dinheiro(despesasLoja);
+
+  const elLucro = $("n-lucro");
+  elLucro.textContent = formato.dinheiro(lucro);
+  elLucro.classList.toggle("text-danger", lucro !== null && lucro < 0);
+
+  $("n-margem").textContent = formato.percentual(margem);
+
+  if (venda !== null && fipe) {
+    const dif = Math.round(((venda - fipe) / fipe) * 1000) / 10;
+    $("n-fipe").textContent = dif === 0 ? "igual à FIPE" : `${formato.numero(Math.abs(dif))}% ${dif > 0 ? "acima" : "abaixo"}`;
+  } else {
+    $("n-fipe").textContent = "—";
+  }
+
+  $("n-dias").textContent = veiculoAtual
+    ? `${veiculoAtual.diasEmEstoque} ${veiculoAtual.diasEmEstoque === 1 ? "dia" : "dias"}`
+    : "—";
+}
+["precoCompra", "precoVenda", "comissaoLojaPercentual", "valorFipe"].forEach((id) =>
+  $(id).addEventListener("input", recalcular));
+
+// Placa/chassi: maiúsculas, só letras e números
+["placa", "chassi"].forEach((id) =>
+  $(id).addEventListener("input", (e) => {
+    e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }));
+
+// Ano modelo sugerido = ano de fabricação
+$("anoFabricacao").addEventListener("change", () => {
+  if (!$("anoModelo").value) $("anoModelo").value = $("anoFabricacao").value;
+});
+
+// ---------------------------------------------------------
+// Cabeçalho, despesas e histórico
+// ---------------------------------------------------------
+function atualizarCabecalho() {
+  const v = veiculoAtual;
+  if (!v) return;
+
+  document.title = `${v.marca} ${v.modelo} · SystemOne`;
+  $("titulo").textContent = `${v.marca} ${v.modelo} ${v.anoFormatado}`;
+  const chip = $("titulo-placa");
+  chip.textContent = formato.placa(v.placa);
+  chip.classList.toggle("d-none", !v.placa);
+  $("titulo-status").innerHTML =
+    `<span class="etiqueta etiqueta--${v.status.toLowerCase()}">${formato.nomes.status[v.status]}</span>`;
+
+  $("btn-excluir").classList.toggle("d-none", v.status === "Vendido");
+  $("btn-salvar").textContent = "Salvar alterações";
+  $("bloco-despesas").classList.remove("d-none");
+  $("bloco-historico").classList.remove("d-none");
+  $("numeros-nota").textContent = "Inclui as despesas lançadas ao lado.";
+
+  renderDespesas();
+  renderHistorico();
+  recalcular();
+}
+
+function renderDespesas() {
+  const lista = $("lista-despesas");
+  const despesas = veiculoAtual?.despesas ?? [];
+
+  if (despesas.length === 0) {
+    lista.innerHTML = '<li class="text-secondary small">Nenhuma despesa lançada.</li>';
+    return;
+  }
+
+  lista.innerHTML = despesas.map((d) => `
+    <li>
+      <div>
+        <div class="fw-semibold">${formato.escapar(d.descricao)}</div>
+        <div class="small text-secondary">
+          ${formato.nomes.categoriaDespesa[d.categoria]} · ${formato.data(d.data)}
+          ${d.pagador === "Proprietario" ? " · paga pelo proprietário" : ""}
+        </div>
+      </div>
+      <div class="text-end">
+        <div class="text-nowrap">${formato.dinheiro(d.valor)}</div>
+        <button type="button" class="btn btn-link btn-sm text-danger p-0" data-remover="${d.id}"
+                aria-label="Remover despesa ${formato.escapar(d.descricao)}">Remover</button>
+      </div>
+    </li>`).join("");
+}
+
+function renderHistorico() {
+  const itens = veiculoAtual?.historico ?? [];
+  $("lista-historico").innerHTML = itens.length === 0
+    ? '<li class="text-secondary small">Sem registros.</li>'
+    : itens.map((h) => `
+        <li>
+          <div>${formato.escapar(h.descricao)}</div>
+          <div class="small text-secondary">${formato.dataHora(h.data)}${h.usuarioNome ? ` · ${formato.escapar(h.usuarioNome)}` : ""}</div>
+        </li>`).join("");
+}
+
+$("form-despesa").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const valor = Number($("despesa-valor").value);
+  const descricao = $("despesa-descricao").value.trim();
+  if (!descricao || !(valor > 0)) {
+    mostrarErro("Informe a descrição e um valor maior que zero para a despesa.");
+    return;
+  }
+
+  const r = await api.post(`/api/veiculos/${veiculoId}/despesas`, {
+    categoria: $("despesa-categoria").value,
+    descricao,
+    valor,
+    data: $("despesa-data").value || null,
+    pagador: $("despesa-pagador").value,
+  });
+  if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível lançar a despesa."));
+
+  veiculoAtual = r.dados;
+  $("despesa-valor").value = "";
+  $("despesa-descricao").value = "";
+  atualizarCabecalho();
+  mostrarSucesso("Despesa lançada.");
+});
+
+$("lista-despesas").addEventListener("click", async (e) => {
+  const botao = e.target.closest("[data-remover]");
+  if (!botao) return;
+  if (!confirm("Remover esta despesa?")) return;
+
+  const r = await api.requisitar("DELETE", `/api/veiculos/${veiculoId}/despesas/${botao.dataset.remover}`);
+  if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível remover a despesa."));
+  veiculoAtual = r.dados;
+  atualizarCabecalho();
+  mostrarSucesso("Despesa removida.");
+});
+
+// ---------------------------------------------------------
+// Salvar e excluir
+// ---------------------------------------------------------
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const dados = coletar();
+
+  const faltando = [];
+  if (!dados.marca) faltando.push("marca");
+  if (!dados.modelo) faltando.push("modelo");
+  if (!dados.anoFabricacao) faltando.push("ano de fabricação");
+  if (!dados.anoModelo) faltando.push("ano do modelo");
+  if (faltando.length) return mostrarErro(`Preencha: ${faltando.join(", ")}.`);
+
+  const botao = $("btn-salvar");
+  botao.disabled = true;
+  try {
+    const r = veiculoId
+      ? await api.requisitar("PUT", `/api/veiculos/${veiculoId}`, dados)
+      : await api.post("/api/veiculos", dados);
+
+    if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível salvar o veículo."));
+
+    const novo = !veiculoId;
+    veiculoAtual = r.dados;
+    veiculoId = r.dados.id;
+    if (novo) history.replaceState(null, "", `veiculo.html?id=${veiculoId}`);
+
+    preencher(veiculoAtual);
+    atualizarCabecalho();
+    mostrarSucesso(novo ? "Veículo cadastrado. Agora você já pode lançar as despesas." : "Alterações salvas.");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch {
+    mostrarErro("Sem conexão com o servidor. Tente de novo.");
+  } finally {
+    botao.disabled = false;
+  }
+});
+
+$("btn-excluir").addEventListener("click", async () => {
+  if (!confirm("Excluir este veículo do estoque? Ele deixa de aparecer nas listagens.")) return;
+  const r = await api.requisitar("DELETE", `/api/veiculos/${veiculoId}`);
+  if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível excluir o veículo."));
+  window.location.replace("estoque.html");
+});
+
+// ---------------------------------------------------------
+// Assistente FIPE
+// ---------------------------------------------------------
+const fipe = {
+  carregouMarcas: false,
+
+  async consultar(caminho) {
+    const r = await api.get(`/api/fipe/${caminho}`);
+    if (!r.ok) throw new Error(api.mensagemDeErro(r, "Tabela FIPE indisponível agora."));
+    return r.dados;
+  },
+
+  preencherSelect(select, itens, vazio) {
+    select.innerHTML = `<option value="">${vazio}</option>` +
+      itens.map((i) => `<option value="${formato.escapar(String(i.codigo))}">${formato.escapar(i.nome)}</option>`).join("");
+    select.disabled = itens.length === 0;
+  },
+
+  info(texto, erro = false) {
+    const p = $("fipe-info");
+    p.textContent = texto;
+    p.classList.toggle("text-danger", erro);
+    p.classList.toggle("text-secondary", !erro);
+  },
+
+  async carregarMarcas() {
+    const tipo = $("fipe-tipo").value;
+    $("fipe-marca").disabled = true;
+    this.preencherSelect($("fipe-modelo"), [], "Escolha a marca");
+    this.preencherSelect($("fipe-ano"), [], "—");
+    try {
+      const marcas = await this.consultar(`${tipo}/marcas`);
+      this.preencherSelect($("fipe-marca"), marcas, "Escolha…");
+      this.carregouMarcas = true;
+    } catch (erro) {
+      this.info(erro.message, true);
+    }
+  },
+
+  async aplicar() {
+    const tipo = $("fipe-tipo").value;
+    const caminho = `${tipo}/marcas/${$("fipe-marca").value}/modelos/${$("fipe-modelo").value}/anos/${$("fipe-ano").value}`;
+    const d = await this.consultar(caminho);
+
+    $("marca").value = (d.Marca || "").toUpperCase();
+    $("modelo").value = d.Modelo || "";
+    // Na FIPE, ano 32000 significa "zero km".
+    const ano = d.AnoModelo === 32000 ? new Date().getFullYear() : d.AnoModelo;
+    $("anoModelo").value = ano;
+    if (!$("anoFabricacao").value) $("anoFabricacao").value = ano;
+
+    const combustivel = { Gasolina: "Gasolina", "Álcool": "Etanol", Diesel: "Diesel", "Elétrico": "Eletrico", "Híbrido": "Hibrido", Flex: "Flex" }[d.Combustivel];
+    if (combustivel && !$("combustivel").value) $("combustivel").value = combustivel;
+
+    $("tipo").value = tipo === "motos" ? "Motocicleta" : tipo === "caminhoes" ? "Caminhao" : $("tipo").value;
+
+    const valor = Number(String(d.Valor || "").replace(/[^\d,]/g, "").replace(",", "."));
+    if (valor) $("valorFipe").value = valor.toFixed(2);
+    $("fipeCodigo").value = d.CodigoFipe || "";
+    $("fipeReferencia").value = (d.MesReferencia || "").trim();
+
+    mostrarReferenciaFipe();
+    recalcular();
+    this.info(`Preenchido: ${d.Marca} ${d.Modelo} ${d.AnoModelo === 32000 ? "0 km" : d.AnoModelo}. Confira e ajuste se precisar.`);
+  },
+};
+
+function mostrarReferenciaFipe() {
+  const ref = $("fipeReferencia").value;
+  const cod = $("fipeCodigo").value;
+  $("fipe-referencia-texto").textContent = ref ? `Tabela de ${ref}${cod ? ` · código ${cod}` : ""}` : "";
+}
+
+$("fipe").addEventListener("toggle", () => {
+  if ($("fipe").open && !fipe.carregouMarcas) fipe.carregarMarcas();
+});
+$("fipe-tipo").addEventListener("change", () => fipe.carregarMarcas());
+
+$("fipe-marca").addEventListener("change", async () => {
+  fipe.preencherSelect($("fipe-ano"), [], "—");
+  if (!$("fipe-marca").value) return fipe.preencherSelect($("fipe-modelo"), [], "Escolha a marca");
+  $("fipe-modelo").disabled = true;
+  try {
+    const r = await fipe.consultar(`${$("fipe-tipo").value}/marcas/${$("fipe-marca").value}/modelos`);
+    fipe.preencherSelect($("fipe-modelo"), r.modelos || [], "Escolha…");
+  } catch (erro) { fipe.info(erro.message, true); }
+});
+
+$("fipe-modelo").addEventListener("change", async () => {
+  if (!$("fipe-modelo").value) return fipe.preencherSelect($("fipe-ano"), [], "—");
+  $("fipe-ano").disabled = true;
+  try {
+    const anos = await fipe.consultar(
+      `${$("fipe-tipo").value}/marcas/${$("fipe-marca").value}/modelos/${$("fipe-modelo").value}/anos`);
+    fipe.preencherSelect($("fipe-ano"), anos.map((a) => ({ ...a, nome: a.nome.replace(/^32000/, "0 km") })), "Ano");
+  } catch (erro) { fipe.info(erro.message, true); }
+});
+
+$("fipe-ano").addEventListener("change", async () => {
+  if (!$("fipe-ano").value) return;
+  try { await fipe.aplicar(); } catch (erro) { fipe.info(erro.message, true); }
+});
+
+// ---------------------------------------------------------
+// Início
+// ---------------------------------------------------------
+layout.iniciar().then(async () => {
+  if (!veiculoId) {
+    renderOpcionais();
+    $("dataEntrada").value = formato.hojeIso();
+    $("despesa-data").value = formato.hojeIso();
+    atualizarOperacao();
+    $("fipe").open = true; // no cadastro novo, já sugere a FIPE
+    return;
+  }
+
+  const r = await api.get(`/api/veiculos/${veiculoId}`);
+  if (!r.ok) {
+    mostrarErro(r.status === 404 ? "Veículo não encontrado." : api.mensagemDeErro(r, "Não foi possível abrir o veículo."));
+    form.querySelectorAll("input, select, textarea, button").forEach((el) => (el.disabled = true));
+    return;
+  }
+
+  veiculoAtual = r.dados;
+  preencher(veiculoAtual);
+  $("despesa-data").value = formato.hojeIso();
+  atualizarCabecalho();
+});

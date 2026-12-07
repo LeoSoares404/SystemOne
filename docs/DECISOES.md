@@ -28,6 +28,11 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 15 | Sessão | JWT guardado em cookie HttpOnly + SameSite=Strict, com a claim `loja_id` | o JavaScript não consegue ler o token (proteção contra XSS) |
 | 16 | Força bruta | Limite de 5 tentativas de login por minuto por IP | |
 | 17 | Identidade visual | Placa Mercosul como marca; azul da placa + grafite | ligada ao universo de revenda de veículos |
+| 18 | Estoque | Uma tela organizada em blocos (essencial aberto, documentação/observações recolhíveis) em vez de 9 abas | cadastro mais rápido que o CarSales |
+| 19 | FIPE | Consulta pela API pública parallelum, passando pela nossa API com cache de 12h | limite de consultas; trocar de fornecedor sem mexer no front |
+| 20 | Datas de negócio | `DateOnly` (sem hora/fuso); "hoje" calculado no fuso de MS | evita erro de dia depois das 20h |
+| 21 | Histórico do veículo | Gerado automaticamente a cada alteração relevante, com usuário | rastreabilidade sem digitação |
+| 22 | Lucro do consignado | % de comissão da loja sobre o preço de venda, menos despesas pagas pela loja | o carro não é da loja |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
@@ -40,6 +45,8 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - [ ] Funcionário: precisa de PIS, CTPS, dados bancários?
 - [ ] Um dono pode ter mais de uma loja com o mesmo login? (hoje: 1 usuário = 1 loja)
 - [ ] Modelos de contrato (PDF) da Castelo
-- [ ] Castelo trabalha com consignado?
+- [x] Castelo trabalha com consignado (sim)
+- [ ] Castelo emite NF-e pelo CarSales? (Leo vai confirmar) — se sim, fase própria com serviço de emissão
+- Fora por enquanto: investidor, multas, custo de pátio
 - [ ] Como o valor do carro da troca é definido
 - [ ] Prints do CarSales
