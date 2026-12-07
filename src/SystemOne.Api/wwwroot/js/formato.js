@@ -29,9 +29,29 @@ const formato = (() => {
       const [a, m, d] = iso.slice(0, 10).split("-");
       return `${d}/${m}/${a}`;
     },
+    /** Data de um instante (ex.: criadoEm) no fuso do navegador: "07/12/2026" */
+    diaDe: (iso) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—"),
     dataHora: (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"),
     /** Placa no padrão visual: ABC1D23 → ABC1D23, ABC1234 → ABC-1234 */
     placa: (p) => (!p ? "" : /^[A-Z]{3}[0-9]{4}$/.test(p) ? `${p.slice(0, 3)}-${p.slice(3)}` : p),
+    /** CPF/CNPJ formatado: 52998224725 → 529.982.247-25 */
+    documento: (d) => {
+      const n = String(d ?? "").replace(/\D/g, "");
+      if (n.length === 11) return n.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+      if (n.length === 14) return n.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+      return n;
+    },
+    /** Telefone: 67999998888 → (67) 99999-8888 */
+    telefone: (t) => {
+      const n = String(t ?? "").replace(/\D/g, "");
+      if (n.length === 11) return n.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
+      if (n.length === 10) return n.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
+      return n;
+    },
+    cep: (c) => {
+      const n = String(c ?? "").replace(/\D/g, "");
+      return n.length === 8 ? `${n.slice(0, 5)}-${n.slice(5)}` : n;
+    },
     hojeIso: () => {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

@@ -35,6 +35,10 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 22 | Lucro do consignado | % de comissão da loja sobre o preço de venda, menos despesas pagas pela loja | o carro não é da loja |
 | 23 | Arquivos | `ArquivoService` único; tipo detectado pelos bytes do arquivo (PDF, JPG, PNG, WEBP), até 15 MB; guardados em `dados-arquivos/` (fora do Git e do wwwroot) e servidos só pela API com login | segurança e LGPD |
 | 24 | Situação do veículo | Não é editada no cadastro; muda pelo fluxo de negociação/venda | cadastrar ≠ negociar |
+| 25 | Cliente | Cadastro básico (PF/PJ, contato, endereço) + ficha de financiamento opcional guardada em coluna JSON | rápido no dia a dia; completo quando vai financiar |
+| 26 | CPF/CNPJ | Validados pelos dígitos verificadores (front e API), únicos por loja, guardados só com números | evita duplicidade e erro de digitação |
+| 27 | Endereço | Busca pelo CEP no ViaCEP direto do navegador | gratuito, sem passar pela nossa API |
+| 28 | Documentos | Componente `documentos.js` único para veículo e cliente | mesmo comportamento em todo o sistema |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
@@ -50,5 +54,6 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - [x] Castelo trabalha com consignado (sim)
 - [ ] Castelo emite NF-e pelo CarSales? (Leo vai confirmar) — se sim, fase própria com serviço de emissão
 - Fora por enquanto: investidor, multas, custo de pátio
+- [ ] Consulta por placa (fornecedor pago, ex.: consultadeplaca.net) — Leo vai criar a conta e a chave
 - [ ] Como o valor do carro da troca é definido
 - [ ] Prints do CarSales

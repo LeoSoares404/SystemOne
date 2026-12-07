@@ -455,3 +455,11 @@ a.menu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .envio__botao { cursor: pointer; }
 input[type="file"]:focus-visible + .envio__botao,
 .envio__botao:focus-within { outline: 3px solid var(--amarelo-faixa); outline-offset: 2px; }
+
+/* ---------- Clientes ---------- */
+.filtros--simples { grid-template-columns: 1fr; max-width: 640px; }
+.subtitulo { font-size: 1rem; font-weight: 600; margin: 1.25rem 0 .5rem; color: #4b5160; }
+.referencias { display: grid; gap: .5rem; }
+.referencia { padding: .5rem; background: #f7f8fa; border-radius: 8px; margin: 0; }
+.paginacao { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.link-whatsapp { color: #128c4a; }

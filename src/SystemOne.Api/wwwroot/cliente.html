@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cliente · SystemOne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-app" data-pagina="clientes">
+
+  <main id="conteudo" class="conteudo conteudo--largo">
+    <a href="clientes.html" class="voltar"><i class="bi bi-arrow-left" aria-hidden="true"></i> Clientes</a>
+
+    <div class="cabecalho">
+      <h1 class="conteudo__titulo mb-0" id="titulo">Cadastrar cliente</h1>
+      <span class="text-secondary" id="titulo-info"></span>
+    </div>
+
+    <div id="alerta" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
+    <div id="sucesso" class="alert alert-success d-none" role="status"></div>
+
+    <div class="ficha">
+      <form id="form-cliente" class="ficha__form" novalidate>
+
+        <!-- ===== Identificação ===== -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Identificação</h2>
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="btn-group" role="radiogroup" aria-label="Tipo de pessoa">
+                <input type="radio" class="btn-check" name="tipoPessoa" id="pf" value="Fisica" checked>
+                <label class="btn btn-outline-primary" for="pf">Pessoa física</label>
+                <input type="radio" class="btn-check" name="tipoPessoa" id="pj" value="Juridica">
+                <label class="btn btn-outline-primary" for="pj">Pessoa jurídica</label>
+              </div>
+            </div>
+
+            <div class="col-md-8">
+              <label class="form-label" for="nome"><span class="so-pf">Nome completo</span><span class="so-pj">Razão social</span> <span class="obrigatorio">*</span></label>
+              <input class="form-control" id="nome" name="nome" required maxlength="150" autocomplete="off">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="cpfCnpj"><span class="so-pf">CPF</span><span class="so-pj">CNPJ</span></label>
+              <input class="form-control" id="cpfCnpj" name="cpfCnpj" inputmode="numeric" maxlength="18" autocomplete="off">
+            </div>
+
+            <!-- Pessoa jurídica -->
+            <div class="col-md-8 so-pj">
+              <label class="form-label" for="nomeFantasia">Nome fantasia</label>
+              <input class="form-control" id="nomeFantasia" name="nomeFantasia" maxlength="150">
+            </div>
+            <div class="col-md-4 so-pj">
+              <label class="form-label" for="inscricaoEstadual">Inscrição estadual</label>
+              <input class="form-control" id="inscricaoEstadual" name="inscricaoEstadual" maxlength="20">
+            </div>
+
+            <!-- Pessoa física -->
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="rg">RG</label>
+              <input class="form-control" id="rg" name="rg" maxlength="20">
+            </div>
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="rgOrgaoEmissor">Órgão emissor</label>
+              <input class="form-control" id="rgOrgaoEmissor" name="rgOrgaoEmissor" maxlength="20" placeholder="ex.: SSP/MS">
+            </div>
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="rgDataEmissao">Emissão do RG</label>
+              <input class="form-control" id="rgDataEmissao" name="rgDataEmissao" type="date">
+            </div>
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="dataNascimento">Nascimento</label>
+              <input class="form-control" id="dataNascimento" name="dataNascimento" type="date">
+            </div>
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="estadoCivil">Estado civil</label>
+              <select class="form-select" id="estadoCivil" name="estadoCivil">
+                <option value="">—</option>
+                <option value="Solteiro">Solteiro(a)</option>
+                <option value="Casado">Casado(a)</option>
+                <option value="UniaoEstavel">União estável</option>
+                <option value="Divorciado">Divorciado(a)</option>
+                <option value="Separado">Separado(a)</option>
+                <option value="Viuvo">Viúvo(a)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="sexo">Sexo</label>
+              <select class="form-select" id="sexo" name="sexo">
+                <option value="">—</option>
+                <option value="Feminino">Feminino</option>
+                <option value="Masculino">Masculino</option>
+                <option value="NaoInformado">Prefere não informar</option>
+              </select>
+            </div>
+            <div class="col-md-4 so-pf">
+              <label class="form-label" for="profissao">Profissão</label>
+              <input class="form-control" id="profissao" name="profissao" maxlength="80">
+            </div>
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="cnhNumero">Nº da CNH</label>
+              <input class="form-control" id="cnhNumero" name="cnhNumero" maxlength="20" inputmode="numeric">
+            </div>
+            <div class="col-6 col-md-4 so-pf">
+              <label class="form-label" for="cnhCategoria">Categoria</label>
+              <input class="form-control text-uppercase" id="cnhCategoria" name="cnhCategoria" maxlength="5" placeholder="ex.: AB">
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Contato ===== -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Contato</h2>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="celular">Celular / WhatsApp</label>
+              <input class="form-control" id="celular" name="celular" type="tel" data-mascara="telefone" maxlength="15">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="telefoneFixo">Telefone fixo</label>
+              <input class="form-control" id="telefoneFixo" name="telefoneFixo" type="tel" data-mascara="telefone" maxlength="15">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="telefoneComercial">Telefone comercial</label>
+              <input class="form-control" id="telefoneComercial" name="telefoneComercial" type="tel" data-mascara="telefone" maxlength="15">
+            </div>
+            <div class="col-md-8">
+              <label class="form-label" for="email">E-mail</label>
+              <input class="form-control" id="email" name="email" type="email" maxlength="150"
+                     data-erro="E-mail inválido.">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="chavePix">Chave PIX</label>
+              <input class="form-control" id="chavePix" name="chavePix" maxlength="100">
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Endereço ===== -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Endereço</h2>
+          <div class="row g-3">
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="cep">CEP</label>
+              <input class="form-control" id="cep" name="endereco.cep" inputmode="numeric" maxlength="9" data-mascara="cep">
+              <div class="form-text" id="cep-info">Preenche o endereço sozinho.</div>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label" for="logradouro">Rua / avenida</label>
+              <input class="form-control" id="logradouro" name="endereco.logradouro" maxlength="200">
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label" for="numero">Número</label>
+              <input class="form-control" id="numero" name="endereco.numero" maxlength="20">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="complemento">Complemento</label>
+              <input class="form-control" id="complemento" name="endereco.complemento" maxlength="100">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="bairro">Bairro</label>
+              <input class="form-control" id="bairro" name="endereco.bairro" maxlength="100">
+            </div>
+            <div class="col-8 col-md-3">
+              <label class="form-label" for="cidade">Cidade</label>
+              <input class="form-control" id="cidade" name="endereco.cidade" maxlength="100">
+            </div>
+            <div class="col-4 col-md-2">
+              <label class="form-label" for="uf">UF</label>
+              <input class="form-control text-uppercase" id="uf" name="endereco.uf" maxlength="2"
+                     pattern="[A-Za-z]{2}" data-erro="UF deve ter 2 letras.">
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Filiação (PF) ===== -->
+        <details class="bloco bloco--recolhivel so-pf">
+          <summary class="bloco__titulo">Filiação e naturalidade</summary>
+          <div class="row g-3 mt-1">
+            <div class="col-md-6">
+              <label class="form-label" for="nomeMae">Nome da mãe</label>
+              <input class="form-control" id="nomeMae" name="nomeMae" maxlength="150">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="nomePai">Nome do pai</label>
+              <input class="form-control" id="nomePai" name="nomePai" maxlength="150">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="nacionalidade">Nacionalidade</label>
+              <input class="form-control" id="nacionalidade" name="nacionalidade" maxlength="40" placeholder="Brasileira">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="naturalidade">Naturalidade</label>
+              <input class="form-control" id="naturalidade" name="naturalidade" maxlength="80" placeholder="Cidade / UF onde nasceu">
+            </div>
+          </div>
+        </details>
+
+        <!-- ===== Ficha de financiamento ===== -->
+        <details class="bloco bloco--recolhivel" id="bloco-ficha">
+          <summary class="bloco__titulo">Ficha de financiamento <span class="fw-normal text-secondary fs-6">(só se o cliente for financiar)</span></summary>
+
+          <h3 class="subtitulo">Trabalho e renda</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="empresaTrabalho">Empresa onde trabalha</label>
+              <input class="form-control" id="empresaTrabalho" name="ficha.empresaTrabalho" maxlength="150">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="empresaCnpj">CNPJ da empresa</label>
+              <input class="form-control" id="empresaCnpj" name="ficha.empresaCnpj" inputmode="numeric" maxlength="18" data-mascara="cnpj">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="empresaTelefone">Telefone da empresa</label>
+              <input class="form-control" id="empresaTelefone" name="ficha.empresaTelefone" type="tel" data-mascara="telefone" maxlength="15">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="cargo">Cargo</label>
+              <input class="form-control" id="cargo" name="ficha.cargo" maxlength="80">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="dataAdmissao">Admissão</label>
+              <input class="form-control" id="dataAdmissao" name="ficha.dataAdmissao" type="date">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="rendaMensal">Renda mensal (R$)</label>
+              <input class="form-control" id="rendaMensal" name="ficha.rendaMensal" type="number" min="0" max="99999999" step="0.01">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="outrasRendas">Outras rendas (R$)</label>
+              <input class="form-control" id="outrasRendas" name="ficha.outrasRendas" type="number" min="0" max="99999999" step="0.01">
+            </div>
+            <div class="col-6 col-md-8">
+              <label class="form-label" for="outrasRendasOrigem">De onde vêm as outras rendas</label>
+              <input class="form-control" id="outrasRendasOrigem" name="ficha.outrasRendasOrigem" maxlength="150">
+            </div>
+          </div>
+
+          <h3 class="subtitulo">Residência</h3>
+          <div class="row g-3">
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="tipoResidencia">Residência</label>
+              <select class="form-select" id="tipoResidencia" name="ficha.tipoResidencia">
+                <option value="">—</option>
+                <option value="Propria">Própria</option>
+                <option value="Alugada">Alugada</option>
+                <option value="Financiada">Financiada</option>
+                <option value="Familiar">Mora com a família</option>
+                <option value="Funcional">Funcional</option>
+                <option value="Outra">Outra</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="tempoResidencia">Mora há quanto tempo</label>
+              <input class="form-control" id="tempoResidencia" name="ficha.tempoResidencia" maxlength="40" placeholder="ex.: 5 anos">
+            </div>
+          </div>
+
+          <h3 class="subtitulo">Cônjuge</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label" for="conjugeNome">Nome</label>
+              <input class="form-control" id="conjugeNome" name="ficha.conjuge.nome" maxlength="150">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="conjugeCpf">CPF</label>
+              <input class="form-control" id="conjugeCpf" name="ficha.conjuge.cpf" inputmode="numeric" maxlength="14" data-mascara="cpf">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="conjugeNascimento">Nascimento</label>
+              <input class="form-control" id="conjugeNascimento" name="ficha.conjuge.dataNascimento" type="date">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="conjugeCelular">Celular</label>
+              <input class="form-control" id="conjugeCelular" name="ficha.conjuge.celular" type="tel" data-mascara="telefone" maxlength="15">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="conjugeEmpresa">Empresa onde trabalha</label>
+              <input class="form-control" id="conjugeEmpresa" name="ficha.conjuge.empresaTrabalho" maxlength="150">
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label" for="conjugeRenda">Renda (R$)</label>
+              <input class="form-control" id="conjugeRenda" name="ficha.conjuge.renda" type="number" min="0" max="99999999" step="0.01">
+            </div>
+          </div>
+
+          <h3 class="subtitulo">Referências</h3>
+          <div id="referencias" class="referencias"></div>
+          <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="btn-referencia">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Adicionar referência
+          </button>
+        </details>
+
+        <!-- ===== Observações ===== -->
+        <details class="bloco bloco--recolhivel">
+          <summary class="bloco__titulo">Observações</summary>
+          <textarea class="form-control mt-2" id="observacoes" name="observacoes" rows="4" maxlength="4000"
+                    aria-label="Observações"></textarea>
+        </details>
+
+        <div class="barra-acoes">
+          <button type="button" class="btn btn-outline-danger d-none" id="btn-excluir">Excluir</button>
+          <a href="clientes.html" class="btn btn-outline-secondary ms-auto">Cancelar</a>
+          <button type="submit" class="btn btn-primary" id="btn-salvar">Salvar cliente</button>
+        </div>
+      </form>
+
+      <!-- ===== Lado: documentos ===== -->
+      <aside class="ficha__lado">
+        <section class="bloco" aria-labelledby="titulo-documentos">
+          <h2 class="bloco__titulo" id="titulo-documentos">Documentos</h2>
+          <ul class="lista-arquivos" id="lista-arquivos"></ul>
+          <div class="envio" id="area-envio">
+            <label class="form-label" for="arquivo-tipo">O que é</label>
+            <select class="form-select mb-2" id="arquivo-tipo">
+              <option value="Cnh">CNH</option>
+              <option value="Rg">RG</option>
+              <option value="ComprovanteResidencia">Comprovante de residência</option>
+              <option value="ComprovanteRenda">Comprovante de renda</option>
+              <option value="ContratoSocial">Contrato social (empresa)</option>
+              <option value="Outro">Outro documento</option>
+            </select>
+            <label class="btn btn-outline-primary w-100 envio__botao" for="arquivo-input">
+              <i class="bi bi-paperclip me-1" aria-hidden="true"></i>Escolher arquivo ou tirar foto
+            </label>
+            <input type="file" id="arquivo-input" class="visually-hidden"
+                   accept="application/pdf,image/jpeg,image/png,image/webp" multiple>
+            <p class="small text-secondary mt-2 mb-0">
+              PDF ou foto de até 15 MB. Documento novo não apaga o antigo: fica o histórico.
+            </p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <template id="modelo-referencia">
+    <div class="referencia row g-2 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label small">Tipo</label>
+        <select class="form-select form-select-sm" data-campo="tipo">
+          <option value="Pessoal">Pessoal</option>
+          <option value="Comercial">Comercial</option>
+        </select>
+      </div>
+      <div class="col-sm-5">
+        <label class="form-label small">Nome</label>
+        <input class="form-control form-control-sm" data-campo="nome" maxlength="150">
+      </div>
+      <div class="col-9 col-sm-3">
+        <label class="form-label small">Telefone</label>
+        <input class="form-control form-control-sm" data-campo="telefone" type="tel" data-mascara="telefone" maxlength="15">
+      </div>
+      <div class="col-3 col-sm-1">
+        <button type="button" class="btn btn-sm btn-outline-danger w-100" data-remover-referencia aria-label="Remover referência">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </template>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/documentos.js"></script>
+  <script src="js/cliente.js"></script>
+</body>
+</html>

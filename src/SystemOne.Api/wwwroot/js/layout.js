@@ -15,7 +15,7 @@ const layout = (() => {
     { id: "painel",        texto: "Painel",        href: "painel.html",        icone: "speedometer2", pronto: true },
     { id: "estoque",       texto: "Estoque",       href: "estoque.html",       icone: "car-front",    pronto: true },
     { id: "vendas",        texto: "Vendas",        href: "vendas.html",        icone: "receipt",      pronto: false },
-    { id: "clientes",      texto: "Clientes",      href: "clientes.html",      icone: "people",       pronto: false },
+    { id: "clientes",      texto: "Clientes",      href: "clientes.html",      icone: "people",       pronto: true },
     { id: "funcionarios",  texto: "Funcionários",  href: "funcionarios.html",  icone: "person-badge", pronto: false },
     { id: "financeiro",    texto: "Financeiro",    href: "financeiro.html",    icone: "cash-coin",    pronto: false },
     { id: "configuracoes", texto: "Configurações", href: "configuracoes.html", icone: "gear",         pronto: false, perfis: ["Dono"] },
