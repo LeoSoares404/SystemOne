@@ -23,6 +23,62 @@ namespace SystemOne.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("SystemOne.Domain.Arquivos.Arquivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Caminho")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EnviadoPorNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid?>("EnviadoPorUsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Excluido")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NomeOriginal")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("TamanhoBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TipoConteudo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Caminho")
+                        .IsUnique();
+
+                    b.HasIndex("LojaId");
+
+                    b.ToTable("Arquivos", (string)null);
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Lojas.Loja", b =>
                 {
                     b.Property<Guid>("Id")
@@ -351,6 +407,53 @@ namespace SystemOne.Infrastructure.Data.Migrations
                     b.ToTable("Veiculos", (string)null);
                 });
 
+            modelBuilder.Entity("SystemOne.Domain.Veiculos.VeiculoArquivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArquivoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("Excluido")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("VeiculoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArquivoId");
+
+                    b.HasIndex("LojaId");
+
+                    b.HasIndex("VeiculoId");
+
+                    b.ToTable("VeiculoArquivos", (string)null);
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Veiculos.VeiculoDespesa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -454,6 +557,15 @@ namespace SystemOne.Infrastructure.Data.Migrations
                     b.ToTable("VeiculoHistoricos", (string)null);
                 });
 
+            modelBuilder.Entity("SystemOne.Domain.Arquivos.Arquivo", b =>
+                {
+                    b.HasOne("SystemOne.Domain.Lojas.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Lojas.Loja", b =>
                 {
                     b.OwnsOne("SystemOne.Domain.Comum.Endereco", "Endereco", b1 =>
@@ -519,6 +631,23 @@ namespace SystemOne.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SystemOne.Domain.Veiculos.VeiculoArquivo", b =>
+                {
+                    b.HasOne("SystemOne.Domain.Arquivos.Arquivo", "Arquivo")
+                        .WithMany()
+                        .HasForeignKey("ArquivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SystemOne.Domain.Veiculos.Veiculo", null)
+                        .WithMany("Arquivos")
+                        .HasForeignKey("VeiculoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Arquivo");
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Veiculos.VeiculoDespesa", b =>
                 {
                     b.HasOne("SystemOne.Domain.Veiculos.Veiculo", null)
@@ -539,6 +668,8 @@ namespace SystemOne.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("SystemOne.Domain.Veiculos.Veiculo", b =>
                 {
+                    b.Navigation("Arquivos");
+
                     b.Navigation("Despesas");
 
                     b.Navigation("Historico");
