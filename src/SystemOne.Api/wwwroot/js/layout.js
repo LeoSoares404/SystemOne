@@ -45,10 +45,11 @@ const layout = (() => {
       ],
     },
     {
-      id: "financeiro", texto: "Financeiro", icone: "cash-coin", pronto: false, permissao: "financeiro.ver",
+      id: "financeiro", texto: "Financeiro", icone: "cash-coin", pronto: true, permissao: "financeiro.ver",
       itens: [
-        { texto: "Contas a pagar" },
-        { texto: "Contas a receber" },
+        { texto: "Contas a receber", href: "financeiro.html?tipo=Receber" },
+        { texto: "Contas a pagar", href: "financeiro.html?tipo=Pagar" },
+        { texto: "Caixa e bancos", href: "caixa.html" },
       ],
     },
     {
@@ -79,7 +80,9 @@ const layout = (() => {
   function subitemAtual(itens) {
     const arquivo = location.pathname.split("/").pop() || "index.html";
     const busca = new URLSearchParams(location.search);
-    const local = arquivo + (busca.has("situacao") ? `?situacao=${busca.get("situacao")}` : "") + location.hash;
+    // Filtros que mudam o item do menu (ex.: vendas.html?situacao=concluidas, financeiro.html?tipo=Pagar)
+    const filtro = ["situacao", "tipo"].find((k) => busca.has(k));
+    const local = arquivo + (filtro ? `?${filtro}=${busca.get(filtro)}` : "") + location.hash;
     // "Cadastrar" só fica marcado no cadastro NOVO (sem ?id=): editando um, marca só o grupo.
     if (busca.has("id")) return null;
     return itens.find((i) => i.href === local)

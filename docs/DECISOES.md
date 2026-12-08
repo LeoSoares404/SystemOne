@@ -57,6 +57,10 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 44 | Origem e desconto | Negociação guarda como o cliente chegou (Instagram, OLX, indicação...). Desconto = anunciado (ou anunciado com troca) − valor da venda, mostrado na tela | Relatório de origem das vendas depois |
 | 45 | Repasse do consignado | O dono do carro consignado recebe depois que a loja receber tudo do comprador | Resposta da Ana; entra no Financeiro |
 | 46 | Contrato de venda | Página para imprimir/salvar PDF montada com os dados da venda (partes, veículo, valor por extenso, pagamento em texto, troca, despesas do comprador). Texto (título, abertura, cláusulas, fechamento, testemunhas) editável em Configurações › Contratos; padrão = contrato atual da Castelo. Sai como RASCUNHO antes de reservar. Retorno, comissão e lucro nunca vão no contrato | Castelo já usa esse texto; cada loja ajusta o seu |
+| 47 | Financeiro: contas automáticas | Venda reservada ou concluída gera "a receber" para cada pagamento e para o retorno (bruto), e "a pagar" para cada despesa da venda. Na conclusão: comissão (vence no dia da entrega) e repasse do consignado (vence depois do último recebimento). Despesa de carro paga pela loja vira "a pagar". Muda a origem, muda a conta; o que já foi pago nunca é apagado | Respostas do Leo/Ana em 08/12 |
+| 48 | Recebido sincronizado | Marcar "Recebido" na venda dá baixa na conta (na conta financeira padrão) e vice-versa. Estornar o único valor de uma venda reservada é bloqueado | Uma informação só, sem divergência |
+| 49 | Caixa e bancos | Cada loja cadastra suas contas (caixa, bancos) com saldo inicial; toda baixa diz de qual conta saiu/entrou; saldo = inicial + recebidos − pagos. Uma conta é a padrão | Saldo por conta já na primeira versão |
+| 50 | Contas manuais | Aluguel, luz, salários etc. com categoria; dá para lançar em X vezes dividindo o valor ou repetindo todo mês. Baixa com valor diferente guarda juros/desconto | Uso do dia a dia |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
@@ -85,7 +89,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 4. [x] Permissões (administrador da plataforma, dono, perfis, usuários)
 5. [x] Funcionários / vendedores (comissão, salário, férias)
 6. [~] Negociação / venda — feito: origem, desconto, retorno em %, parcelas, negociação, troca, despesas, pagamentos, reserva, conclusão, cancelamento, dados da loja. contrato de venda. Falta: contrato de compra (e consignação, aguardando Ana)
-7. [ ] Financeiro (contas a pagar e a receber, integradas com a venda)
+7. [~] Financeiro — feito: contas a pagar/receber, automáticas, caixa e bancos. Falta: retorno líquido com impostos (planilha da Ana + contador), relatórios (contas a pagar e a receber, integradas com a venda)
 8. [ ] Painel com os números da loja
 
 ### Depois: guardado para não perder o foco

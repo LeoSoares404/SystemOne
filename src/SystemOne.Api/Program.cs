@@ -72,6 +72,7 @@ var pastaArquivos = builder.Configuration["Arquivos:PastaLocal"]
     ?? Path.Combine(builder.Environment.ContentRootPath, "dados-arquivos");
 builder.Services.AddSingleton<IArmazenamentoArquivos>(new ArmazenamentoLocal(pastaArquivos));
 builder.Services.AddScoped<ArquivoService>();
+builder.Services.AddScoped<SystemOne.Api.Financeiro.SincronizadorFinanceiro>();
 
 // ----- Tabela FIPE (consulta externa com cache) -----
 builder.Services.AddMemoryCache();

@@ -1,0 +1,389 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using SystemOne.Api.Auth;
+using SystemOne.Api.Comum;
+using SystemOne.Api.Financeiro;
+using SystemOne.Domain.Financeiro;
+using SystemOne.Domain.Usuarios;
+using SystemOne.Domain.Vendas;
+using SystemOne.Infrastructure.Data;
+
+namespace SystemOne.Api.Controllers;
+
+/// <summary>
+/// Financeiro: contas a pagar e a receber (manuais e automáticas), baixa/estorno e contas financeiras (caixa, bancos).
+/// </summary>
+[ApiController]
+[Route("api/financeiro")]
+[Permissao(Permissoes.FinanceiroVer)]
+public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro sincronizador) : ControllerBase
+{
+    // ===================== DTOs =====================
+
+    public class LancamentoForm
+    {
+        public TipoLancamento Tipo { get; set; }
+        public CategoriaLancamento Categoria { get; set; } = CategoriaLancamento.Outros;
+        [Required(ErrorMessage = "Descreva a conta.")][MaxLength(250)] public string Descricao { get; set; } = "";
+        [MaxLength(150)] public string? Favorecido { get; set; }
+        [Range(0.01, 99_999_999, ErrorMessage = "Informe o valor.")] public decimal Valor { get; set; }
+        [Required(ErrorMessage = "Informe o vencimento.")] public DateOnly? Vencimento { get; set; }
+        /// <summary>Só na criação: gera uma conta por mês, dividindo o valor.</summary>
+        [Range(1, 120, ErrorMessage = "Parcelas: de 1 a 120.")] public int? Parcelas { get; set; }
+        /// <summary>Só na criação: em vez de dividir, repete o mesmo valor todo mês (aluguel, internet...).</summary>
+        public bool Repetir { get; set; }
+        [MaxLength(500)] public string? Observacao { get; set; }
+    }
+
+    public class BaixaForm
+    {
+        [Required(ErrorMessage = "Informe a data do pagamento.")] public DateOnly? Data { get; set; }
+        [Range(0.01, 99_999_999, ErrorMessage = "Valor pago inválido.")] public decimal? ValorPago { get; set; }
+        [Required(ErrorMessage = "Escolha a conta (caixa ou banco).")] public Guid? ContaFinanceiraId { get; set; }
+        public FormaPagamento? Forma { get; set; }
+    }
+
+    public class ContaForm
+    {
+        [Required(ErrorMessage = "Informe o nome da conta.")][MaxLength(80)] public string Nome { get; set; } = "";
+        public TipoContaFinanceira Tipo { get; set; } = TipoContaFinanceira.Banco;
+        [Range(-99_999_999, 99_999_999, ErrorMessage = "Saldo inicial inválido.")] public decimal SaldoInicial { get; set; }
+        public bool Padrao { get; set; }
+        public bool Ativa { get; set; } = true;
+    }
+
+    public record LancamentoResponse(
+        Guid Id, TipoLancamento Tipo, CategoriaLancamento Categoria, string Descricao, string? Favorecido,
+        decimal Valor, DateOnly Vencimento, bool Pago, DateOnly? DataPagamento, decimal? ValorPago,
+        Guid? ContaFinanceiraId, string? ContaNome, FormaPagamento? Forma, string? Observacao,
+        OrigemLancamento Origem, bool Automatico, Guid? VendaId, int? VendaNumero, Guid? VeiculoId, bool Vencido);
+
+    public record TotaisLista(decimal EmAberto, decimal Vencido, decimal VenceHoje, decimal PagoNoPeriodo, int Quantidade);
+
+    public record ListaResponse(IReadOnlyList<LancamentoResponse> Itens, TotaisLista Totais);
+
+    public record ContaResponse(Guid Id, string Nome, TipoContaFinanceira Tipo, decimal SaldoInicial, decimal Saldo,
+        bool Padrao, bool Ativa, int Movimentos);
+
+    public record ResumoResponse(decimal SaldoTotal, decimal ReceberHoje, decimal PagarHoje, decimal ReceberVencido,
+        decimal PagarVencido, decimal Receber7Dias, decimal Pagar7Dias, IReadOnlyList<ContaResponse> Contas);
+
+    private BadRequestObjectResult Erro(string mensagem) => BadRequest(new { mensagem });
+
+    // ===================== LISTA =====================
+
+    /// <param name="tipo">Receber ou Pagar.</param>
+    /// <param name="situacao">abertas (padrão), vencidas, pagas ou todas.</param>
+    /// <param name="de">Vencimento a partir de (ou pagamento, quando situação = pagas).</param>
+    /// <param name="ate">Vencimento até (ou pagamento, quando situação = pagas).</param>
+    [HttpGet("lancamentos")]
+    public async Task<ListaResponse> Listar(TipoLancamento tipo, string situacao = "abertas", DateOnly? de = null,
+        DateOnly? ate = null, string? busca = null, CategoriaLancamento? categoria = null, Guid? contaId = null)
+    {
+        var hoje = Relogio.Hoje();
+        var q = db.Lancamentos.AsNoTracking().Where(l => l.Tipo == tipo);
+
+        if (categoria is not null) q = q.Where(l => l.Categoria == categoria);
+        if (contaId is not null) q = q.Where(l => l.ContaFinanceiraId == contaId);
+        if (!string.IsNullOrWhiteSpace(busca))
+        {
+            var padrao = $"%{busca.Trim()}%";
+            q = q.Where(l => EF.Functions.ILike(l.Descricao, padrao) || (l.Favorecido != null && EF.Functions.ILike(l.Favorecido, padrao)));
+        }
+
+        // Totais do tipo inteiro (não dependem do filtro de situação/período)
+        var abertas = q.Where(l => !l.Pago);
+        var emAberto = await abertas.SumAsync(l => (decimal?)l.Valor) ?? 0;
+        var vencido = await abertas.Where(l => l.Vencimento < hoje).SumAsync(l => (decimal?)l.Valor) ?? 0;
+        var venceHoje = await abertas.Where(l => l.Vencimento == hoje).SumAsync(l => (decimal?)l.Valor) ?? 0;
+
+        q = situacao switch
+        {
+            "pagas" => q.Where(l => l.Pago),
+            "vencidas" => q.Where(l => !l.Pago && l.Vencimento < hoje),
+            "todas" => q,
+            _ => q.Where(l => !l.Pago)
+        };
+
+        if (situacao == "pagas")
+        {
+            if (de is not null) q = q.Where(l => l.DataPagamento >= de);
+            if (ate is not null) q = q.Where(l => l.DataPagamento <= ate);
+        }
+        else
+        {
+            if (de is not null) q = q.Where(l => l.Vencimento >= de);
+            if (ate is not null) q = q.Where(l => l.Vencimento <= ate);
+        }
+
+        var ordenada = situacao == "pagas"
+            ? q.OrderByDescending(l => l.DataPagamento).ThenBy(l => l.Descricao)
+            : q.OrderBy(l => l.Vencimento).ThenBy(l => l.Descricao);
+        var lista = await ordenada.Take(1000).ToListAsync();
+
+        var pagoNoPeriodo = situacao == "pagas" ? lista.Sum(l => l.ValorEfetivo) : 0;
+        var itens = await Respostas(lista);
+        return new ListaResponse(itens, new TotaisLista(emAberto, vencido, venceHoje, pagoNoPeriodo, itens.Count));
+    }
+
+    [HttpGet("lancamentos/{id:guid}")]
+    public async Task<ActionResult<LancamentoResponse>> Obter(Guid id)
+    {
+        var l = await db.Lancamentos.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (l is null) return NotFound();
+        return (await Respostas([l]))[0];
+    }
+
+    // ===================== CONTAS MANUAIS =====================
+
+    /// <summary>Cria uma conta (ou várias, se for parcelada ou repetida todo mês).</summary>
+    [HttpPost("lancamentos")]
+    [Permissao(Permissoes.FinanceiroLancar)]
+    public async Task<ActionResult<IReadOnlyList<LancamentoResponse>>> Criar(LancamentoForm form)
+    {
+        if (!Enum.IsDefined(form.Tipo)) return Erro("Escolha se é a pagar ou a receber.");
+        var quantidade = form.Parcelas ?? 1;
+        var valores = form.Repetir
+            ? Enumerable.Repeat(Math.Round(form.Valor, 2), quantidade).ToList()
+            : Saldos.Parcelar(Math.Round(form.Valor, 2), quantidade);
+
+        var criados = new List<Lancamento>();
+        for (var i = 0; i < quantidade; i++)
+        {
+            var descricao = form.Descricao.Trim() + (quantidade > 1 ? $" ({i + 1}/{quantidade})" : "");
+            var l = new Lancamento
+            {
+                Tipo = form.Tipo,
+                Categoria = form.Categoria,
+                Descricao = descricao.Length > 250 ? descricao[..250] : descricao,
+                Favorecido = Limpar(form.Favorecido),
+                Valor = valores[i],
+                Vencimento = form.Vencimento!.Value.AddMonths(i),
+                Observacao = Limpar(form.Observacao)
+            };
+            db.Lancamentos.Add(l);
+            criados.Add(l);
+        }
+        await db.SaveChangesAsync();
+        return Ok(await Respostas(criados));
+    }
+
+    [HttpPut("lancamentos/{id:guid}")]
+    [Permissao(Permissoes.FinanceiroLancar)]
+    public async Task<ActionResult<LancamentoResponse>> Editar(Guid id, LancamentoForm form)
+    {
+        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        if (l is null) return NotFound();
+
+        if (l.Automatico)
+        {
+            // Conta automática: valor e data vêm da origem. Aqui só a observação.
+            l.Observacao = Limpar(form.Observacao);
+        }
+        else
+        {
+            l.Categoria = form.Categoria;
+            l.Descricao = form.Descricao.Trim();
+            l.Favorecido = Limpar(form.Favorecido);
+            l.Valor = Math.Round(form.Valor, 2);
+            l.Vencimento = form.Vencimento!.Value;
+            l.Observacao = Limpar(form.Observacao);
+        }
+        await db.SaveChangesAsync();
+        return (await Respostas([l]))[0];
+    }
+
+    [HttpDelete("lancamentos/{id:guid}")]
+    [Permissao(Permissoes.FinanceiroLancar)]
+    public async Task<IActionResult> Excluir(Guid id)
+    {
+        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        if (l is null) return NotFound();
+        if (l.Automatico) return Erro("Esta conta foi criada pelo sistema. Altere ou remova na origem (venda ou despesa do carro).");
+        if (l.Pago) return Erro("Conta já paga. Estorne o pagamento antes de excluir.");
+
+        db.Lancamentos.Remove(l);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    // ===================== BAIXA / ESTORNO =====================
+
+    [HttpPost("lancamentos/{id:guid}/baixar")]
+    [Permissao(Permissoes.FinanceiroBaixar)]
+    public async Task<ActionResult<LancamentoResponse>> Baixar(Guid id, BaixaForm form)
+    {
+        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        if (l is null) return NotFound();
+        if (l.Pago) return Erro("Esta conta já está paga.");
+        if (form.Data > Relogio.Hoje()) return Erro("A data do pagamento não pode ser no futuro.");
+        if (!await db.ContasFinanceiras.AnyAsync(c => c.Id == form.ContaFinanceiraId && c.Ativa))
+            return Erro("Conta (caixa ou banco) não encontrada.");
+
+        l.Baixar(form.Data!.Value, form.ValorPago, form.ContaFinanceiraId, form.Forma);
+        await EspelharNaVenda(l);
+        await db.SaveChangesAsync();
+        return (await Respostas([l]))[0];
+    }
+
+    [HttpPost("lancamentos/{id:guid}/estornar")]
+    [Permissao(Permissoes.FinanceiroBaixar)]
+    public async Task<ActionResult<LancamentoResponse>> Estornar(Guid id)
+    {
+        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        if (l is null) return NotFound();
+        if (!l.Pago) return Erro("Esta conta não está paga.");
+
+        if (l.Origem == OrigemLancamento.VendaPagamento && l.OrigemId is { } pagamentoId)
+        {
+            var reservada = await db.VendaPagamentos
+                .Where(p => p.Id == pagamentoId)
+                .Join(db.Vendas, p => p.VendaId, v => v.Id, (p, v) => new { v.Status, v.Id })
+                .FirstOrDefaultAsync();
+            if (reservada?.Status == StatusVenda.Reservada &&
+                !await db.VendaPagamentos.AnyAsync(p => p.VendaId == reservada.Id && p.Pago && p.Id != pagamentoId))
+                return Erro("Este é o único valor recebido de uma venda reservada (o sinal). Para estornar, cancele a negociação.");
+        }
+
+        l.Estornar();
+        await EspelharNaVenda(l);
+        await db.SaveChangesAsync();
+        return (await Respostas([l]))[0];
+    }
+
+    /// <summary>Recebimento de pagamento de venda: o "recebido" da venda acompanha o da conta.</summary>
+    private async Task EspelharNaVenda(Lancamento l)
+    {
+        if (l.Origem != OrigemLancamento.VendaPagamento || l.OrigemId is null) return;
+        var p = await db.VendaPagamentos.FirstOrDefaultAsync(x => x.Id == l.OrigemId);
+        if (p is null) return;
+        p.Pago = l.Pago;
+        p.DataPagamento = l.DataPagamento;
+    }
+
+    // ===================== CONTAS FINANCEIRAS (caixa, bancos) =====================
+
+    [HttpGet("contas")]
+    public async Task<IReadOnlyList<ContaResponse>> Contas() => await ContasComSaldo(todas: true);
+
+    [HttpPost("contas")]
+    [Permissao(Permissoes.FinanceiroLancar)]
+    public async Task<ActionResult<ContaResponse>> CriarConta(ContaForm form)
+    {
+        if (await db.ContasFinanceiras.AnyAsync(c => c.Nome == form.Nome.Trim()))
+            return Erro("Já existe uma conta com esse nome.");
+        var temPadrao = await db.ContasFinanceiras.AnyAsync(c => c.Padrao);
+        var conta = new ContaFinanceira { Nome = form.Nome.Trim(), Tipo = form.Tipo, SaldoInicial = Math.Round(form.SaldoInicial, 2), Ativa = true };
+        // A primeira conta vira a padrão automaticamente
+        await DefinirPadrao(conta, form.Padrao || !temPadrao);
+        db.ContasFinanceiras.Add(conta);
+        await db.SaveChangesAsync();
+        return (await ContasComSaldo(todas: true)).First(c => c.Id == conta.Id);
+    }
+
+    [HttpPut("contas/{id:guid}")]
+    [Permissao(Permissoes.FinanceiroLancar)]
+    public async Task<ActionResult<ContaResponse>> EditarConta(Guid id, ContaForm form)
+    {
+        var conta = await db.ContasFinanceiras.FirstOrDefaultAsync(c => c.Id == id);
+        if (conta is null) return NotFound();
+        if (await db.ContasFinanceiras.AnyAsync(c => c.Nome == form.Nome.Trim() && c.Id != id))
+            return Erro("Já existe uma conta com esse nome.");
+        if (!form.Ativa && (form.Padrao || conta.Padrao))
+            return Erro("A conta padrão não pode ser desativada. Escolha outra como padrão antes.");
+
+        conta.Nome = form.Nome.Trim();
+        conta.Tipo = form.Tipo;
+        conta.SaldoInicial = Math.Round(form.SaldoInicial, 2);
+        conta.Ativa = form.Ativa;
+        if (form.Padrao) await DefinirPadrao(conta, true);
+        await db.SaveChangesAsync();
+        return (await ContasComSaldo(todas: true)).First(c => c.Id == conta.Id);
+    }
+
+    private async Task DefinirPadrao(ContaFinanceira conta, bool padrao)
+    {
+        if (!padrao) return;
+        foreach (var outra in await db.ContasFinanceiras.Where(c => c.Padrao && c.Id != conta.Id).ToListAsync())
+            outra.Padrao = false;
+        conta.Padrao = true;
+    }
+
+    private async Task<List<ContaResponse>> ContasComSaldo(bool todas)
+    {
+        var contas = await db.ContasFinanceiras.AsNoTracking()
+            .Where(c => todas || c.Ativa).OrderByDescending(c => c.Padrao).ThenBy(c => c.Nome).ToListAsync();
+        var movimentos = await db.Lancamentos.AsNoTracking()
+            .Where(l => l.Pago && l.ContaFinanceiraId != null)
+            .GroupBy(l => l.ContaFinanceiraId)
+            .Select(g => new
+            {
+                ContaId = g.Key!.Value,
+                Entradas = g.Where(l => l.Tipo == TipoLancamento.Receber).Sum(l => l.ValorPago ?? l.Valor),
+                Saidas = g.Where(l => l.Tipo == TipoLancamento.Pagar).Sum(l => l.ValorPago ?? l.Valor),
+                Quantidade = g.Count()
+            }).ToDictionaryAsync(x => x.ContaId);
+
+        return contas.Select(c =>
+        {
+            var m = movimentos.GetValueOrDefault(c.Id);
+            return new ContaResponse(c.Id, c.Nome, c.Tipo, c.SaldoInicial,
+                c.SaldoInicial + (m?.Entradas ?? 0) - (m?.Saidas ?? 0), c.Padrao, c.Ativa, m?.Quantidade ?? 0);
+        }).ToList();
+    }
+
+    // ===================== RESUMO / RECALCULAR =====================
+
+    [HttpGet("resumo")]
+    public async Task<ResumoResponse> Resumo()
+    {
+        var hoje = Relogio.Hoje();
+        var semana = hoje.AddDays(7);
+        var abertas = db.Lancamentos.AsNoTracking().Where(l => !l.Pago);
+
+        async Task<decimal> Soma(IQueryable<Lancamento> q) => await q.SumAsync(l => (decimal?)l.Valor) ?? 0;
+
+        var contas = await ContasComSaldo(todas: false);
+        return new ResumoResponse(
+            contas.Sum(c => c.Saldo),
+            await Soma(abertas.Where(l => l.Tipo == TipoLancamento.Receber && l.Vencimento == hoje)),
+            await Soma(abertas.Where(l => l.Tipo == TipoLancamento.Pagar && l.Vencimento == hoje)),
+            await Soma(abertas.Where(l => l.Tipo == TipoLancamento.Receber && l.Vencimento < hoje)),
+            await Soma(abertas.Where(l => l.Tipo == TipoLancamento.Pagar && l.Vencimento < hoje)),
+            await Soma(abertas.Where(l => l.Tipo == TipoLancamento.Receber && l.Vencimento > hoje && l.Vencimento <= semana)),
+            await Soma(abertas.Where(l => l.Tipo == TipoLancamento.Pagar && l.Vencimento > hoje && l.Vencimento <= semana)),
+            contas);
+    }
+
+    /// <summary>Refaz as contas automáticas a partir das vendas e despesas (seguro rodar mais de uma vez).</summary>
+    [HttpPost("recalcular")]
+    [Permissao(Permissoes.FinanceiroLancar)]
+    public async Task<IActionResult> Recalcular()
+    {
+        var itens = await sincronizador.RecalcularTudoAsync();
+        await db.SaveChangesAsync();
+        return Ok(new { mensagem = $"Contas automáticas conferidas ({itens} vendas e despesas)." });
+    }
+
+    // ===================== AUXILIARES =====================
+
+    private static string? Limpar(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private async Task<List<LancamentoResponse>> Respostas(List<Lancamento> lista)
+    {
+        var hoje = Relogio.Hoje();
+        var contaIds = lista.Where(l => l.ContaFinanceiraId != null).Select(l => l.ContaFinanceiraId!.Value).Distinct().ToList();
+        var vendaIds = lista.Where(l => l.VendaId != null).Select(l => l.VendaId!.Value).Distinct().ToList();
+        var contas = await db.ContasFinanceiras.AsNoTracking().IgnoreQueryFilters()
+            .Where(c => contaIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Nome);
+        var vendas = await db.Vendas.AsNoTracking().IgnoreQueryFilters()
+            .Where(v => vendaIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Numero);
+
+        return lista.Select(l => new LancamentoResponse(
+            l.Id, l.Tipo, l.Categoria, l.Descricao, l.Favorecido, l.Valor, l.Vencimento, l.Pago, l.DataPagamento, l.ValorPago,
+            l.ContaFinanceiraId, l.ContaFinanceiraId is { } cid ? contas.GetValueOrDefault(cid) : null, l.Forma, l.Observacao,
+            l.Origem, l.Automatico, l.VendaId, l.VendaId is { } vid && vendas.TryGetValue(vid, out var n) ? n : null,
+            l.VeiculoId, l.Vencido(hoje))).ToList();
+    }
+}

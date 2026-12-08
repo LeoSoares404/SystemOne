@@ -27,6 +27,14 @@ const formato = (() => {
       Despachante: "Despachante", Multas: "Multas", Outros: "Outros",
     },
     pagadorVenda: { Loja: "Loja paga", Cliente: "Cliente paga" },
+    categoriaLancamento: {
+      VendaVeiculo: "Venda de veículo", Financiamento: "Financiamento", RetornoFinanceira: "Retorno da financeira",
+      OutrasReceitas: "Outras receitas", Comissao: "Comissão", DespesaVeiculo: "Despesa de veículo",
+      DespesaVenda: "Despesa de venda", RepasseConsignado: "Repasse de consignado", CompraVeiculo: "Compra de veículo",
+      Salarios: "Salários", Aluguel: "Aluguel", EnergiaAgua: "Energia e água", TelefoneInternet: "Telefone e internet",
+      Impostos: "Impostos", Marketing: "Marketing", Manutencao: "Manutenção da loja", Sistemas: "Sistemas", Outros: "Outros",
+    },
+    tipoConta: { Caixa: "Caixa", Banco: "Banco", Outra: "Outra" },
   };
 
   // ---------- Valor por extenso (contratos): 1234.5 → "mil, duzentos e trinta e quatro reais e cinquenta centavos"

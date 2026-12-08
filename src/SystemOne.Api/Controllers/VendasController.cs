@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SystemOne.Api.Auth;
 using SystemOne.Api.Comum;
+using SystemOne.Api.Financeiro;
 using SystemOne.Api.Vendas;
 using SystemOne.Domain.Usuarios;
 using SystemOne.Domain.Veiculos;
@@ -20,7 +21,7 @@ namespace SystemOne.Api.Controllers;
 [ApiController]
 [Route("api/vendas")]
 [Permissao(Permissoes.VendasVer)]
-public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso) : ControllerBase
+public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso, SincronizadorFinanceiro financeiro) : ControllerBase
 {
     [GeneratedRegex("^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$")]
     private static partial Regex PlacaValida();
@@ -146,6 +147,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         veiculo.DataNegociacao = hoje;
         Historico(veiculo.Id, $"Negociação nº {venda.Numero} aberta.");
 
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return CreatedAtAction(nameof(Obter), new { id = venda.Id }, await Detalhe((await Carregar(venda.Id))!));
     }
@@ -194,6 +196,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         venda.ObservacaoInterna = form.ObservacaoInterna;
         venda.Normalizar();
 
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -216,6 +219,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
             VendaId = id, Tipo = form.Tipo, Valor = Math.Round(form.Valor, 2), Pagador = form.Pagador,
             Descricao = string.IsNullOrWhiteSpace(form.Descricao) ? null : form.Descricao.Trim()
         });
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -231,6 +235,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         if (item is null) return NotFound();
 
         db.VendaDespesas.Remove(item);
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe((await Carregar(id))!);
     }
@@ -269,6 +274,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
             }
             db.VendaPagamentos.Add(pagamento);
         }
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -296,6 +302,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         if (venda.Status == StatusVenda.Reservada && !venda.TemSinalPago)
             return Erro("A venda está reservada: precisa continuar com pelo menos um valor recebido (o sinal).");
 
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -315,6 +322,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
             return Erro("Este é o sinal da reserva. Para tirá-lo, cancele a negociação.");
 
         db.VendaPagamentos.Remove(item);
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe((await Carregar(id))!);
     }
@@ -332,6 +340,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         var troca = new VendaTroca { VendaId = id, Marca = "", Modelo = "" };
         if (await AplicarTroca(form, troca, venda) is { } erro) return Erro(erro);
         db.VendaTrocas.Add(troca);
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -347,6 +356,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         if (troca is null) return NotFound();
 
         if (await AplicarTroca(form, troca, venda) is { } erro) return Erro(erro);
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -362,6 +372,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         if (troca is null) return NotFound();
 
         db.VendaTrocas.Remove(troca);
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe((await Carregar(id))!);
     }
@@ -382,6 +393,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         venda.Status = StatusVenda.Reservada;
         venda.DataReserva = Relogio.Hoje();
         Historico(venda.VeiculoId, $"Reservado na venda nº {venda.Numero} (sinal recebido).");
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -452,6 +464,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
             Historico(novo.Id, $"Entrou no estoque pela troca da venda nº {venda.Numero} ({Dinheiro(t.ValorAvaliado)}).");
         }
 
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -499,6 +512,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         venda.DataCancelamento = Relogio.Hoje();
         venda.MotivoCancelamento = form.Motivo.Trim();
 
+        await financeiro.SincronizarVendaAsync(venda);
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }

@@ -8,6 +8,7 @@ using Microsoft.Net.Http.Headers;
 using SystemOne.Api.Arquivos;
 using SystemOne.Api.Auth;
 using SystemOne.Api.Comum;
+using SystemOne.Api.Financeiro;
 using SystemOne.Api.Veiculos;
 using SystemOne.Domain.Usuarios;
 using SystemOne.Domain.Veiculos;
@@ -20,7 +21,7 @@ namespace SystemOne.Api.Controllers;
 [Authorize]
 [Route("api/veiculos")]
 [Permissao(Permissoes.EstoqueVer)]
-public partial class VeiculosController(SystemOneDbContext db, ArquivoService arquivos, AcessoAtual acesso) : ControllerBase
+public partial class VeiculosController(SystemOneDbContext db, ArquivoService arquivos, AcessoAtual acesso, SincronizadorFinanceiro financeiro) : ControllerBase
 {
     // Placa antiga (ABC1234) ou Mercosul (ABC1D23), já sem hífen e em maiúsculas.
     [GeneratedRegex("^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$")]
@@ -183,7 +184,8 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
     [HttpPost("{id:guid}/despesas")]
     public async Task<ActionResult<VeiculoDetalheResponse>> AdicionarDespesa(Guid id, DespesaForm form)
     {
-        if (!await db.Veiculos.AnyAsync(v => v.Id == id)) return NotFound();
+        var veiculo = await db.Veiculos.FirstOrDefaultAsync(v => v.Id == id);
+        if (veiculo is null) return NotFound();
 
         var despesa = new VeiculoDespesa
         {
@@ -201,6 +203,7 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
             $"Despesa adicionada: {VeiculoMapper.Nome(despesa.Categoria)} - {despesa.Descricao} " +
             $"({VeiculoMapper.Dinheiro(despesa.Valor)}, paga pelo {pagador}).");
 
+        await financeiro.SincronizarDespesaVeiculoAsync(despesa, veiculo);
         await db.SaveChangesAsync();
         return await Detalhe((await CarregarCompleto(id))!);
     }
@@ -217,6 +220,7 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
         RegistrarHistorico(id,
             $"Despesa removida: {despesa.Descricao} ({VeiculoMapper.Dinheiro(despesa.Valor)}).");
 
+        await financeiro.SincronizarDespesaVeiculoAsync(despesa, await db.Veiculos.FirstAsync(v => v.Id == id));
         await db.SaveChangesAsync();
         return await Detalhe((await CarregarCompleto(id))!);
     }

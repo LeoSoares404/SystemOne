@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caixa e bancos · SystemOne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-app" data-permissao="financeiro.ver" data-pagina="financeiro">
+
+  <main id="conteudo" class="conteudo conteudo--largo">
+    <div class="titulo-pagina">
+      <i class="bi bi-bank titulo-pagina__icone" aria-hidden="true"></i>
+      <div>
+        <h1 class="titulo-pagina__nome">Caixa e bancos</h1>
+        <p class="titulo-pagina__texto">Quanto tem em cada conta, contando o que já foi recebido e pago.</p>
+      </div>
+    </div>
+
+    <div id="alerta" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
+    <div id="sucesso" class="alert alert-success d-none" role="status"></div>
+
+    <div class="numeros-fin" id="numeros" aria-live="polite"></div>
+
+    <div class="bloco__cabeca">
+      <h2 class="bloco__titulo">Contas</h2>
+      <button type="button" class="btn btn-primary" id="btn-nova" data-permissao="financeiro.lancar">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nova conta
+      </button>
+    </div>
+    <div class="contas-fin" id="contas"></div>
+  </main>
+
+  <dialog class="janela" id="janela" aria-labelledby="janela-titulo">
+    <form id="form" method="dialog" novalidate>
+      <h2 class="janela__titulo" id="janela-titulo">Nova conta</h2>
+      <div class="row g-3">
+        <div class="col-md-8">
+          <label class="form-label" for="nome">Nome <span class="obrigatorio">*</span></label>
+          <input class="form-control" id="nome" required maxlength="80" placeholder="ex.: Bradesco, Caixa da loja">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="tipo">Tipo</label>
+          <select class="form-select" id="tipo">
+            <option value="Banco">Banco</option><option value="Caixa">Caixa</option><option value="Outra">Outra</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="saldo-inicial">Saldo inicial</label>
+          <div class="input-group"><span class="input-group-text">R$</span>
+            <input class="form-control" id="saldo-inicial" inputmode="numeric" data-moeda></div>
+          <div class="form-check mt-1">
+            <input class="form-check-input" type="checkbox" id="negativo">
+            <label class="form-check-label small" for="negativo">Saldo negativo</label>
+          </div>
+          <div class="form-text">O saldo no dia em que começou a usar o sistema.</div>
+        </div>
+        <div class="col-md-6 d-grid gap-2 align-content-start">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="padrao">
+            <label class="form-check-label" for="padrao">Conta padrão</label>
+          </div>
+          <div class="form-text mt-0">Usada quando algo é marcado como recebido na tela da venda.</div>
+          <div class="form-check form-switch" id="campo-ativa">
+            <input class="form-check-input" type="checkbox" role="switch" id="ativa" checked>
+            <label class="form-check-label" for="ativa">Ativa</label>
+          </div>
+        </div>
+      </div>
+      <div class="janela__acoes">
+        <button type="button" class="btn btn-outline-secondary" data-fechar>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/campos.js"></script>
+  <script src="js/caixa.js"></script>
+</body>
+</html>
