@@ -89,7 +89,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 4. [x] Permissões (administrador da plataforma, dono, perfis, usuários)
 5. [x] Funcionários / vendedores (comissão, salário, férias)
 6. [~] Negociação / venda — feito: origem, desconto, retorno em %, parcelas, negociação, troca, despesas, pagamentos, reserva, conclusão, cancelamento, dados da loja. contrato de venda. Falta: contrato de compra (e consignação, aguardando Ana)
-7. [~] Financeiro — feito: contas a pagar/receber, automáticas, caixa e bancos. Falta: retorno líquido com impostos (planilha da Ana + contador), relatórios (contas a pagar e a receber, integradas com a venda)
+7. [~] Financeiro — feito: contas a pagar/receber, contas automáticas das vendas e despesas, caixa e bancos. Falta: retorno líquido com impostos (planilha da Ana + contador) e relatórios
 8. [ ] Painel com os números da loja
 
 ### Depois: guardado para não perder o foco
