@@ -62,3 +62,27 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - [ ] Consulta por placa (fornecedor pago, ex.: consultadeplaca.net) — Leo vai criar a conta e a chave
 - [ ] Como o valor do carro da troca é definido
 - [ ] Prints do CarSales
+
+## Roteiro
+
+### Agora: sistema da loja
+1. [x] Login, multi-tenant, layout
+2. [x] Estoque (veículos, despesas, documentos, FIPE)
+3. [x] Clientes (cadastro, ficha de financiamento, documentos)
+4. [x] Permissões (administrador da plataforma, dono, perfis, usuários)
+5. [ ] Funcionários / vendedores (comissão, salário, férias)
+6. [ ] Negociação / venda (troca, formas de pagamento, despesas, contrato)
+7. [ ] Financeiro (contas a pagar e a receber, integradas com a venda)
+8. [ ] Painel com os números da loja
+
+### Depois: guardado para não perder o foco
+- **Duas lojas com o mesmo login** (Alex, dois CNPJ): escolher a loja no login. Leo vai explicar como funciona.
+- **Consulta por placa** (fornecedor pago): aguardando a chave da API.
+- **NF-e**: confirmar se a Castelo emite pelo CarSales.
+- **Cobrança das lojas (área do admin):**
+  - mensagem "acesso da loja suspenso, fale com o suporte" no login de loja bloqueada
+  - aviso de mensalidade em aberto antes do bloqueio
+  - bloqueio parcial (somente leitura e exportação) em vez de total, por causa da LGPD (confirmar com advogado)
+  - controle de planos, vencimentos e pagamentos; painel do admin com lojas em dia e atrasadas
+- **Suporte pelo admin**: redefinir senha do dono, ver os usuários de cada loja.
+- Investidor, multas, custo de pátio (pouco usados na Castelo).
