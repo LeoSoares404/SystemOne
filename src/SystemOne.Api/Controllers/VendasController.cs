@@ -189,6 +189,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         venda.ValorVenda = Math.Round(form.ValorVenda, 2);
         venda.DataNegociacao = dataNegociacao;
         venda.DataEntregaPrevista = form.DataEntregaPrevista;
+        venda.Origem = form.Origem;
         venda.Observacoes = form.Observacoes;
         venda.ObservacaoInterna = form.ObservacaoInterna;
         venda.Normalizar();
@@ -245,9 +246,29 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         if (!venda.Aberta) return Erro("Venda concluída ou cancelada não pode ser alterada.");
         if (ValidarPagamento(form) is { } erro) return Erro(erro);
 
-        var pagamento = new VendaPagamento { VendaId = id };
-        AplicarPagamento(form, pagamento);
-        db.VendaPagamentos.Add(pagamento);
+        // Boleto, cheque e promissória em várias vezes: uma parcela por mês, cada uma com a sua data.
+        var quantidade = form.Forma is FormaPagamento.Boleto or FormaPagamento.Cheque or FormaPagamento.NotaPromissoria
+            ? form.Parcelas ?? 1 : 1;
+        if (quantidade > 1 && (form.Sinal || form.Pago))
+            return Erro("Parcelas não podem ser lançadas como sinal ou já recebidas. Lance o sinal separado.");
+
+        var total = Math.Round(form.Valor, 2);
+        var valorParcela = Math.Floor(total / quantidade * 100m) / 100m;
+        var observacao = string.IsNullOrWhiteSpace(form.Observacao) ? null : form.Observacao.Trim();
+        for (var i = 0; i < quantidade; i++)
+        {
+            var pagamento = new VendaPagamento { VendaId = id };
+            AplicarPagamento(form, pagamento);
+            if (quantidade > 1)
+            {
+                // centavos que sobram da divisão vão na última parcela
+                pagamento.Valor = i == quantidade - 1 ? total - valorParcela * (quantidade - 1) : valorParcela;
+                pagamento.Vencimento = form.Vencimento!.Value.AddMonths(i);
+                var texto = $"Parcela {i + 1}/{quantidade}" + (observacao is null ? "" : $" · {observacao}");
+                pagamento.Observacao = texto.Length > 300 ? texto[..300] : texto;
+            }
+            db.VendaPagamentos.Add(pagamento);
+        }
         await db.SaveChangesAsync();
         return await Detalhe(venda);
     }
@@ -522,13 +543,13 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
                 custos ? carro.CustoTotal : null, custos ? carro.ComissaoLojaPercentual : null),
             new ClienteDaVenda(cliente.Id, cliente.Nome, cliente.CpfCnpj, cliente.Celular, cliente.Endereco.Cidade, cliente.Endereco.Uf),
             v.VendedorId, vendedor, v.ComissaoValor, v.ValorVenda,
-            v.DataNegociacao, v.DataReserva, v.DataEntregaPrevista, v.DataConclusao,
+            v.Origem, v.DataNegociacao, v.DataReserva, v.DataEntregaPrevista, v.DataConclusao,
             v.DataCancelamento, v.MotivoCancelamento, v.Observacoes, v.ObservacaoInterna,
             v.Despesas.Where(d => !d.Excluido).OrderBy(d => d.CriadoEm)
                 .Select(d => new DespesaVendaResponse(d.Id, d.Tipo, d.Descricao, d.Valor, d.Pagador)).ToList(),
             v.Pagamentos.Where(p => !p.Excluido).OrderByDescending(p => p.Sinal).ThenBy(p => p.Vencimento).ThenBy(p => p.CriadoEm)
                 .Select(p => new PagamentoResponse(p.Id, p.Forma, p.Sinal, p.Valor, p.Vencimento, p.Pago, p.DataPagamento,
-                    p.Parcelas, p.Financeira, p.RetornoValor, p.Observacao)).ToList(),
+                    p.Parcelas, p.Financeira, p.RetornoPercentual, p.RetornoValor, p.Observacao)).ToList(),
             v.Trocas.Where(t => !t.Excluido).OrderBy(t => t.CriadoEm)
                 .Select(t => new TrocaResponse(t.Id, t.Marca, t.Modelo, t.AnoFabricacao, t.AnoModelo, t.AnoFormatado, t.Placa,
                     t.Cor, t.Km, t.Renavam, t.Chassi, t.ValorAvaliado, t.SaldoDevedor, t.Observacao, t.VeiculoGeradoId)).ToList(),
@@ -542,11 +563,8 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         if (!Enum.IsDefined(f.Forma)) return "Escolha a forma de pagamento.";
         if (f.Forma == FormaPagamento.Financiamento && string.IsNullOrWhiteSpace(f.Financeira))
             return "Informe a financeira/banco do financiamento.";
-        if (f.Forma != FormaPagamento.Financiamento && f.RetornoValor is > 0)
+        if (f.Forma != FormaPagamento.Financiamento && f.RetornoPercentual is > 0)
             return "Retorno só existe em financiamento.";
-        if (f.RetornoValor is { } retorno && retorno > Math.Round(f.Valor * 0.2m, 2))
-            return "O retorno não pode passar de 20% do valor financiado. Retorno é só a comissão que a financeira " +
-                   "paga para a loja; o valor financiado vai no campo Valor.";
         if (f.Pago && f.DataPagamento is { } dp && dp > Relogio.Hoje())
             return "A data em que foi recebido não pode ser no futuro.";
         return null;
@@ -560,9 +578,10 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
         p.Vencimento = f.Vencimento!.Value;
         p.Pago = f.Pago;
         p.DataPagamento = f.Pago ? f.DataPagamento ?? Relogio.Hoje() : null;
-        p.Parcelas = f.Forma is FormaPagamento.CartaoCredito or FormaPagamento.Cheque or FormaPagamento.Boleto ? f.Parcelas : null;
+        p.Parcelas = f.Forma == FormaPagamento.CartaoCredito ? f.Parcelas : null;
         p.Financeira = f.Forma == FormaPagamento.Financiamento ? f.Financeira!.Trim() : null;
-        p.RetornoValor = f.Forma == FormaPagamento.Financiamento && f.RetornoValor is > 0 ? Math.Round(f.RetornoValor.Value, 2) : null;
+        p.RetornoPercentual = f.Forma == FormaPagamento.Financiamento && f.RetornoPercentual is > 0 ? Math.Round(f.RetornoPercentual.Value, 2) : null;
+        p.RetornoValor = p.RetornoPercentual is { } pct ? Math.Round(p.Valor * pct / 100m, 2) : null;
         p.Observacao = string.IsNullOrWhiteSpace(f.Observacao) ? null : f.Observacao.Trim();
     }
 

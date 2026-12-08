@@ -111,6 +111,14 @@
             <div class="col-12">
               <div class="form-text mt-0" id="dica-comissao"></div>
             </div>
+            <div class="col-md-4">
+              <label class="form-label" for="origem">Como o cliente chegou</label>
+              <input class="form-control" id="origem" name="origem" maxlength="60" list="origens" placeholder="ex.: Instagram">
+              <datalist id="origens">
+                <option value="Instagram"><option value="Facebook"><option value="OLX"><option value="Webmotors">
+                <option value="WhatsApp"><option value="Indicação"><option value="Passou na loja"><option value="Já era cliente">
+              </datalist>
+            </div>
             <div class="col-6 col-md-4">
               <label class="form-label" for="dataNegociacao">Data da negociação</label>
               <input class="form-control" id="dataNegociacao" name="dataNegociacao" type="date" data-nao-futuro>
@@ -281,12 +289,18 @@
               </div>
               <div class="col-6 col-md-4 d-none" data-forma="Financiamento">
                 <label class="form-label small" for="pag-retorno">Retorno da financeira</label>
-                <input class="form-control form-control-sm" id="pag-retorno" inputmode="numeric" data-moeda>
-                <div class="form-text">Comissão que a financeira paga à loja. Não é o valor financiado.</div>
+                <div class="input-group input-group-sm">
+                  <input class="form-control" id="pag-retorno" type="number" min="0" max="20" step="0.01" placeholder="ex.: 2,5"
+                         data-erro="O retorno vai de 0% a 20% do valor financiado.">
+                  <span class="input-group-text">%</span>
+                </div>
+                <div class="form-text" id="retorno-texto">% que a financeira paga à loja sobre o valor financiado.</div>
               </div>
-              <div class="col-6 col-md-4 d-none" data-forma="CartaoCredito Cheque Boleto">
+              <div class="col-6 col-md-4 d-none" data-forma="CartaoCredito Cheque Boleto NotaPromissoria">
                 <label class="form-label small" for="pag-parcelas">Parcelas</label>
-                <input class="form-control form-control-sm" id="pag-parcelas" type="number" min="1" max="48" step="1">
+                <input class="form-control form-control-sm" id="pag-parcelas" type="number" min="1" max="60" step="1"
+                       data-erro="Parcelas: de 1 a 60.">
+                <div class="form-text d-none" id="parcelas-texto"></div>
               </div>
 
               <div class="col-12">

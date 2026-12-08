@@ -243,6 +243,7 @@ function preencherCabecalho() {
   campos.escreverMoeda($("comissaoValor"), venda.comissaoValor || null);
   $("dataNegociacao").value = venda.dataNegociacao ?? "";
   $("dataEntregaPrevista").value = venda.dataEntregaPrevista ?? "";
+  $("origem").value = venda.origem ?? "";
   $("observacoes").value = venda.observacoes ?? "";
   $("observacaoInterna").value = venda.observacaoInterna ?? "";
   sugestaoAnterior = sugestaoComissao();
@@ -275,10 +276,14 @@ function atualizarDicas() {
   const valor = campos.lerMoeda($("valorVenda"));
   const temTroca = venda.trocas.length > 0;
   const sugerido = temTroca && c.precoVendaComTroca ? c.precoVendaComTroca : c.precoVenda;
-  $("dica-preco").innerHTML = editavel() && sugerido && valor !== sugerido
-    ? `Preço anunciado${temTroca && c.precoVendaComTroca ? " com troca" : ""}: ${din(sugerido)}.
-       <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="btn-usar-preco" data-valor="${sugerido}">Usar este</button>`
-    : "";
+  const desconto = sugerido && valor ? sugerido - valor : 0;
+  let dicaPreco = "";
+  if (sugerido && valor !== sugerido) {
+    dicaPreco = `Anunciado${temTroca && c.precoVendaComTroca ? " com troca" : ""}: ${din(sugerido)}`;
+    dicaPreco += desconto > 0 ? ` · <strong>desconto de ${din(desconto)}</strong> (${formato.percentual(Math.round(desconto / sugerido * 1000) / 10)})` : ".";
+    if (editavel()) dicaPreco += ` <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="btn-usar-preco" data-valor="${sugerido}">Usar o anunciado</button>`;
+  }
+  $("dica-preco").innerHTML = dicaPreco;
 }
 
 function coletarCabecalho() {
@@ -290,6 +295,7 @@ function coletarCabecalho() {
     valorVenda: campos.lerMoeda($("valorVenda")) ?? 0,
     dataNegociacao: d($("dataNegociacao")),
     dataEntregaPrevista: d($("dataEntregaPrevista")),
+    origem: $("origem").value.trim() || null,
     observacoes: $("observacoes").value.trim() || null,
     observacaoInterna: $("observacaoInterna").value.trim() || null,
   };
@@ -531,7 +537,7 @@ function renderPagamentos() {
     const detalhes = [
       p.financeira ? esc(p.financeira) : null,
       p.parcelas ? `${p.parcelas}x` : null,
-      p.retornoValor ? `retorno ${din(p.retornoValor)}` : null,
+      p.retornoValor ? `retorno ${formato.percentual(p.retornoPercentual)} = ${din(p.retornoValor)}` : null,
       p.pago ? `recebido em ${formato.data(p.dataPagamento)}` : `para ${formato.data(p.vencimento)}`,
     ].filter(Boolean).join(" · ");
     return `
@@ -558,7 +564,27 @@ function ajustarCamposForma() {
     el.classList.toggle("d-none", !el.dataset.forma.split(" ").includes(forma));
   });
   $("pag-financeira").required = forma === "Financiamento";
+  if (["Financiamento", "NotaPromissoria"].includes(forma) && !editandoPagamento) $("pag-sinal").checked = false;
+  atualizarTextos();
 }
+
+/** Mostra quanto dá o retorno em R$ e como ficam as parcelas, enquanto digita. */
+function atualizarTextos() {
+  const valor = campos.lerMoeda($("pag-valor")) ?? 0;
+  const pct = Number($("pag-retorno").value || 0);
+  $("retorno-texto").textContent = pct && valor
+    ? `${formato.percentual(pct)} de ${din(valor)} = ${din(Math.round(valor * pct) / 100)} de retorno bruto.`
+    : "% que a financeira paga à loja sobre o valor financiado.";
+
+  const forma = $("pag-forma").value;
+  const n = Number($("pag-parcelas").value || 0);
+  const gera = ["Boleto", "Cheque", "NotaPromissoria"].includes(forma) && n > 1 && !editandoPagamento;
+  $("parcelas-texto").classList.toggle("d-none", !(n > 1 && valor));
+  $("parcelas-texto").textContent = gera
+    ? `Gera ${n} parcelas de ${din(Math.floor(valor / n * 100) / 100)}, uma por mês a partir da data combinada.`
+    : forma === "CartaoCredito" ? `${n}x de ${din(Math.round(valor / n * 100) / 100)} na maquininha.` : "";
+}
+["pag-valor", "pag-retorno", "pag-parcelas"].forEach((id) => $(id).addEventListener("input", atualizarTextos));
 function ajustarCampoRecebido() {
   $("campo-data-pagamento").classList.toggle("d-none", !$("pag-pago").checked);
   if ($("pag-pago").checked && !$("pag-data-pagamento").value) $("pag-data-pagamento").value = formato.hojeIso();
@@ -609,7 +635,7 @@ $("lista-pagamentos").addEventListener("click", async (e) => {
   $("pag-data-pagamento").value = p.dataPagamento ?? "";
   $("pag-parcelas").value = p.parcelas ?? "";
   $("pag-financeira").value = p.financeira ?? "";
-  campos.escreverMoeda($("pag-retorno"), p.retornoValor);
+  $("pag-retorno").value = p.retornoPercentual ?? "";
   $("pag-obs").value = p.observacao ?? "";
   ajustarCamposForma();
   ajustarCampoRecebido();
@@ -627,16 +653,20 @@ $("form-pagamento").addEventListener("submit", async (e) => {
     sinal: $("pag-sinal").checked,
     pago: $("pag-pago").checked,
     dataPagamento: $("pag-pago").checked ? $("pag-data-pagamento").value || formato.hojeIso() : null,
-    parcelas: ["CartaoCredito", "Cheque", "Boleto"].includes(forma) && $("pag-parcelas").value ? Number($("pag-parcelas").value) : null,
+    parcelas: ["CartaoCredito", "Cheque", "Boleto", "NotaPromissoria"].includes(forma) && $("pag-parcelas").value ? Number($("pag-parcelas").value) : null,
     financeira: forma === "Financiamento" ? $("pag-financeira").value.trim() : null,
-    retornoValor: forma === "Financiamento" ? campos.lerMoeda($("pag-retorno")) : null,
+    retornoPercentual: forma === "Financiamento" && $("pag-retorno").value ? Number($("pag-retorno").value) : null,
     observacao: $("pag-obs").value.trim() || null,
   };
-  if (corpo.retornoValor && corpo.retornoValor > corpo.valor * 0.2) {
-    $("pag-retorno").classList.add("is-invalid");
-    $("pag-retorno").focus();
-    return mostrarErro("O retorno não pode passar de 20% do valor financiado. Retorno é só a comissão que a financeira paga para a loja; o valor financiado vai no campo Valor.");
+  for (const id of ["pag-retorno", "pag-parcelas"]) {
+    if (!$(id).closest(".d-none") && !$(id).checkValidity()) {
+      $(id).classList.add("is-invalid");
+      $(id).focus();
+      return mostrarErro($(id).dataset.erro);
+    }
   }
+  if (corpo.parcelas > 1 && corpo.forma !== "CartaoCredito" && (corpo.sinal || corpo.pago))
+    return mostrarErro("Parcelas não podem ser lançadas como sinal ou já recebidas. Lance o sinal separado.");
   const url = editandoPagamento ? `/api/vendas/${venda.id}/pagamentos/${editandoPagamento}` : `/api/vendas/${venda.id}/pagamentos`;
   if (await enviar(editandoPagamento ? "PUT" : "POST", url, corpo, "Não foi possível salvar o pagamento.")) {
     fecharSubform(e.target);
@@ -687,7 +717,7 @@ function renderContas() {
       c.operacao === "Consignado" && c.custo ? linha("− Despesas da loja com o carro", din(c.custo)) : "",
       t.despesasLoja ? linha("− Despesas da loja na venda", din(t.despesasLoja)) : "",
       t.comissao ? linha("− Comissão do vendedor", din(t.comissao)) : "",
-      t.retorno ? linha("+ Retorno da financeira", din(t.retorno)) : "",
+      t.retorno ? linha("+ Retorno da financeira (bruto)", din(t.retorno)) : "",
       linha("Lucro da venda", `<span class="${t.lucro < 0 ? "valor-falta" : ""}">${din(t.lucro)}</span>`, "contas__total"),
     ].join("");
   }

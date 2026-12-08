@@ -19,7 +19,8 @@ const formato = (() => {
     statusVenda: { EmNegociacao: "Em negociação", Reservada: "Reservada", Concluida: "Concluída", Cancelada: "Cancelada" },
     formaPagamento: {
       Dinheiro: "Dinheiro", Pix: "PIX", Transferencia: "Transferência", CartaoDebito: "Cartão de débito",
-      CartaoCredito: "Cartão de crédito", Financiamento: "Financiamento", Boleto: "Boleto", Cheque: "Cheque", Outro: "Outro",
+      CartaoCredito: "Cartão de crédito", Financiamento: "Financiamento", Boleto: "Boleto", Cheque: "Cheque",
+      Deposito: "Depósito", NotaPromissoria: "Nota promissória", Outro: "Outro",
     },
     despesaVenda: {
       Transferencia: "Transferência", Ipva: "IPVA", Licenciamento: "Licenciamento", Vistoria: "Vistoria",

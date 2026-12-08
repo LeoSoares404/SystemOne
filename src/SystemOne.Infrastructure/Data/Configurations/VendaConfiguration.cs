@@ -20,6 +20,7 @@ public class VendaConfiguration : IEntityTypeConfiguration<Venda>
         builder.Property(v => v.MotivoCancelamento).HasMaxLength(500);
         builder.Property(v => v.Observacoes).HasMaxLength(2000);
         builder.Property(v => v.ObservacaoInterna).HasMaxLength(2000);
+        builder.Property(v => v.Origem).HasMaxLength(60);
 
         // Número da venda não repete dentro da loja.
         builder.HasIndex(v => new { v.LojaId, v.Numero }).IsUnique();
@@ -74,6 +75,7 @@ public class VendaPagamentoConfiguration : IEntityTypeConfiguration<VendaPagamen
         builder.Property(p => p.Forma).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.Valor).HasPrecision(12, 2);
         builder.Property(p => p.RetornoValor).HasPrecision(12, 2);
+        builder.Property(p => p.RetornoPercentual).HasPrecision(5, 2);
         builder.Property(p => p.Financeira).HasMaxLength(100);
         builder.Property(p => p.Observacao).HasMaxLength(300);
         builder.HasIndex(p => new { p.LojaId, p.Vencimento });

@@ -21,6 +21,7 @@ public class VendaForm
     [Range(0.01, 99_999_999, ErrorMessage = "Informe o valor da venda.")] public decimal ValorVenda { get; set; }
     public DateOnly? DataNegociacao { get; set; }
     public DateOnly? DataEntregaPrevista { get; set; }
+    [MaxLength(60)] public string? Origem { get; set; }
     [MaxLength(2000)] public string? Observacoes { get; set; }
     [MaxLength(2000)] public string? ObservacaoInterna { get; set; }
 }
@@ -41,9 +42,10 @@ public class PagamentoForm
     [Required(ErrorMessage = "Informe a data do pagamento.")] public DateOnly? Vencimento { get; set; }
     public bool Pago { get; set; }
     public DateOnly? DataPagamento { get; set; }
-    [Range(1, 48, ErrorMessage = "Parcelas: de 1 a 48.")] public int? Parcelas { get; set; }
+    /// <summary>Cartão de crédito: em quantas vezes. Boleto, cheque e promissória: gera uma parcela por mês.</summary>
+    [Range(1, 60, ErrorMessage = "Parcelas: de 1 a 60.")] public int? Parcelas { get; set; }
     [MaxLength(100)] public string? Financeira { get; set; }
-    [Range(0, 9_999_999, ErrorMessage = "Retorno inválido.")] public decimal? RetornoValor { get; set; }
+    [Range(0, 20, ErrorMessage = "O retorno vai de 0% a 20% do valor financiado.")] public decimal? RetornoPercentual { get; set; }
     [MaxLength(300)] public string? Observacao { get; set; }
 }
 
@@ -88,7 +90,7 @@ public record DespesaVendaResponse(Guid Id, TipoDespesaVenda Tipo, string? Descr
 
 public record PagamentoResponse(
     Guid Id, FormaPagamento Forma, bool Sinal, decimal Valor, DateOnly Vencimento, bool Pago, DateOnly? DataPagamento,
-    int? Parcelas, string? Financeira, decimal? RetornoValor, string? Observacao);
+    int? Parcelas, string? Financeira, decimal? RetornoPercentual, decimal? RetornoValor, string? Observacao);
 
 public record TrocaResponse(
     Guid Id, string Marca, string Modelo, int AnoFabricacao, int AnoModelo, string Ano, string? Placa, string? Cor, int? Km,
@@ -103,7 +105,7 @@ public record VendaDetalhe(
     Guid Id, int Numero, StatusVenda Status,
     VeiculoDaVenda Veiculo, ClienteDaVenda Cliente,
     Guid? VendedorId, string? VendedorNome, decimal ComissaoValor, decimal ValorVenda,
-    DateOnly DataNegociacao, DateOnly? DataReserva, DateOnly? DataEntregaPrevista, DateOnly? DataConclusao,
+    string? Origem, DateOnly DataNegociacao, DateOnly? DataReserva, DateOnly? DataEntregaPrevista, DateOnly? DataConclusao,
     DateOnly? DataCancelamento, string? MotivoCancelamento, string? Observacoes, string? ObservacaoInterna,
     IReadOnlyList<DespesaVendaResponse> Despesas, IReadOnlyList<PagamentoResponse> Pagamentos, IReadOnlyList<TrocaResponse> Trocas,
     TotaisVenda Totais);

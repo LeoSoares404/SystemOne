@@ -24,6 +24,10 @@ public enum FormaPagamento
     Financiamento = 6,
     Boleto = 7,
     Cheque = 8,
+    Deposito = 9,
+
+    /// <summary>A própria loja parcela para o cliente.</summary>
+    NotaPromissoria = 10,
     Outro = 99
 }
 

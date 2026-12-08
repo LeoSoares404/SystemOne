@@ -24,6 +24,9 @@ public class Venda : EntidadeDaLoja
     /// <summary>Preço do carro nesta venda (sem as despesas).</summary>
     public decimal ValorVenda { get; set; }
 
+    /// <summary>De onde veio o cliente: Instagram, OLX, indicação, passou na frente da loja...</summary>
+    public string? Origem { get; set; }
+
     public DateOnly DataNegociacao { get; set; }
     public DateOnly? DataReserva { get; set; }
 
@@ -83,6 +86,7 @@ public class Venda : EntidadeDaLoja
     {
         Observacoes = string.IsNullOrWhiteSpace(Observacoes) ? null : Observacoes.Trim();
         ObservacaoInterna = string.IsNullOrWhiteSpace(ObservacaoInterna) ? null : ObservacaoInterna.Trim();
+        Origem = string.IsNullOrWhiteSpace(Origem) ? null : Origem.Trim();
     }
 }
 
@@ -116,13 +120,16 @@ public class VendaPagamento : EntidadeDaLoja
     public bool Pago { get; set; }
     public DateOnly? DataPagamento { get; set; }
 
-    /// <summary>Cartão: número de parcelas. Cheque: quantidade de cheques.</summary>
+    /// <summary>Cartão de crédito: em quantas vezes (a operadora paga a loja; para a loja é um recebimento só).</summary>
     public int? Parcelas { get; set; }
 
     /// <summary>Financiamento: nome da financeira/banco.</summary>
     public string? Financeira { get; set; }
 
-    /// <summary>Financiamento: retorno que a financeira paga à loja (entra no lucro).</summary>
+    /// <summary>Financiamento: % de retorno que a financeira paga à loja sobre o valor financiado.</summary>
+    public decimal? RetornoPercentual { get; set; }
+
+    /// <summary>Retorno bruto em R$ (valor × %). Os impostos sobre ele são tratados no financeiro.</summary>
     public decimal? RetornoValor { get; set; }
 
     public string? Observacao { get; set; }
