@@ -44,6 +44,9 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 31 | Permissões | Perfis montados pelo dono a partir de um catálogo fixo (`Permissoes.cs`); "ver" separado de "mexer"; "ver custo e lucro" à parte | mudar um perfil vale para todos que usam |
 | 32 | Onde a permissão é checada | No banco a cada requisição (`AcessoAtual`), não no token; API bloqueia com `[Permissao]`, a tela só esconde | tirar acesso vale na hora; a segurança está no servidor |
 | 33 | Dados protegidos | Sem "ver custo e lucro": API não devolve compra, despesas, custo, lucro e margem, e não deixa apagar o preço de compra ao editar. Sem "ficha": mesma regra para a ficha de financiamento | esconder só na tela não protege |
+| 34 | Funcionário | Cadastro de RH separado do login; PIS, CTPS e dados bancários opcionais; desligamento por data (não apaga) | histórico de vendas e comissões fica |
+| 35 | Remuneração | Salário, comissão, dados bancários e férias protegidos pela permissão "Ver salário e comissão"; sem ela a API não devolve e não deixa apagar ao editar | mesmo padrão do custo do veículo |
+| 36 | Campos compartilhados | Máscaras, filtros, CPF/CNPJ e CEP em `campos.js` | cliente e funcionário iguais |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
@@ -70,7 +73,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 2. [x] Estoque (veículos, despesas, documentos, FIPE)
 3. [x] Clientes (cadastro, ficha de financiamento, documentos)
 4. [x] Permissões (administrador da plataforma, dono, perfis, usuários)
-5. [ ] Funcionários / vendedores (comissão, salário, férias)
+5. [x] Funcionários / vendedores (comissão, salário, férias)
 6. [ ] Negociação / venda (troca, formas de pagamento, despesas, contrato)
 7. [ ] Financeiro (contas a pagar e a receber, integradas com a venda)
 8. [ ] Painel com os números da loja

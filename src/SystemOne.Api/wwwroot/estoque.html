@@ -14,11 +14,12 @@
 <body class="tela-app" data-permissao="estoque.ver" data-pagina="estoque">
 
   <main id="conteudo" class="conteudo conteudo--largo">
-    <div class="cabecalho">
-      <h1 class="conteudo__titulo mb-0">Estoque</h1>
-      <a href="veiculo.html" class="btn btn-primary" data-permissao="estoque.editar">
-        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Cadastrar veículo
-      </a>
+    <div class="titulo-pagina">
+      <i class="bi bi-car-front titulo-pagina__icone" aria-hidden="true"></i>
+      <div>
+        <h1 class="titulo-pagina__nome">Estoque</h1>
+        <p class="titulo-pagina__texto">Os veículos da loja, com preço, tempo de pátio e situação.</p>
+      </div>
     </div>
 
     <form class="filtros" id="filtros" role="search">
@@ -46,6 +47,9 @@
           <option value="Consignado">Só consignados</option>
         </select>
       </div>
+      <a href="veiculo.html" class="btn btn-primary text-nowrap" data-permissao="estoque.editar">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Cadastrar veículo
+      </a>
     </form>
 
     <div class="resumo-estoque" id="resumo" aria-live="polite"></div>

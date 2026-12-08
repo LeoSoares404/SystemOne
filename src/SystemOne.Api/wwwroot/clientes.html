@@ -14,19 +14,23 @@
 <body class="tela-app" data-permissao="clientes.ver" data-pagina="clientes">
 
   <main id="conteudo" class="conteudo conteudo--largo">
-    <div class="cabecalho">
-      <h1 class="conteudo__titulo mb-0">Clientes</h1>
-      <a href="cliente.html" class="btn btn-primary" data-permissao="clientes.editar">
-        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Cadastrar cliente
-      </a>
+    <div class="titulo-pagina">
+      <i class="bi bi-people titulo-pagina__icone" aria-hidden="true"></i>
+      <div>
+        <h1 class="titulo-pagina__nome">Clientes</h1>
+        <p class="titulo-pagina__texto">Quem compra, vende ou consigna carros com a loja.</p>
+      </div>
     </div>
 
-    <form class="filtros filtros--simples" id="filtros" role="search">
-      <div class="filtros__busca">
+    <form class="ferramentas" id="filtros" role="search">
+      <div class="filtros__busca ferramentas__busca">
         <label for="busca" class="visually-hidden">Buscar cliente</label>
         <i class="bi bi-search" aria-hidden="true"></i>
         <input type="search" id="busca" class="form-control" placeholder="Nome, CPF/CNPJ, telefone ou e-mail">
       </div>
+      <a href="cliente.html" class="btn btn-primary" data-permissao="clientes.editar">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Cadastrar cliente
+      </a>
     </form>
 
     <div class="resumo-estoque" id="resumo" aria-live="polite"></div>

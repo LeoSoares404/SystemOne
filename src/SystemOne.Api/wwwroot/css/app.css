@@ -311,7 +311,7 @@ a.menu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .filtros__busca i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: #6b7280; }
 .filtros__busca input { padding-left: 2.3rem; }
 @media (min-width: 768px) {
-  .filtros { grid-template-columns: minmax(0, 1fr) 200px 220px; }
+  .filtros { grid-template-columns: minmax(0, 1fr) 200px 220px auto; }
 }
 
 .resumo-estoque {

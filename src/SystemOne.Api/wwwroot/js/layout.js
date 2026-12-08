@@ -38,10 +38,10 @@ const layout = (() => {
       ],
     },
     {
-      id: "funcionarios", texto: "Funcionários", icone: "person-badge", pronto: false, permissao: "funcionarios.ver",
+      id: "funcionarios", texto: "Funcionários", icone: "person-badge", pronto: true, permissao: "funcionarios.ver",
       itens: [
-        { texto: "Lista de funcionários" },
-        { texto: "Cadastrar funcionário" },
+        { texto: "Lista de funcionários", href: "funcionarios.html" },
+        { texto: "Cadastrar funcionário", href: "funcionario.html", permissao: "funcionarios.editar" },
       ],
     },
     {

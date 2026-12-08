@@ -24,92 +24,8 @@ function mostrarSucesso(texto) {
   mostrarSucesso.t = setTimeout(() => sucesso.classList.add("d-none"), 4000);
 }
 
-// ---------------------------------------------------------
-// CPF / CNPJ (mesma regra do servidor, pra avisar na hora)
-// ---------------------------------------------------------
-const digitos = (v) => String(v ?? "").replace(/\D/g, "");
-
-function cpfValido(valor) {
-  const d = digitos(valor);
-  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
-  const dv = (n) => {
-    let soma = 0;
-    for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
-    const resto = soma % 11;
-    return resto < 2 ? 0 : 11 - resto;
-  };
-  return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
-}
-
-function cnpjValido(valor) {
-  const d = digitos(valor);
-  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
-  const dv = (pesos) => {
-    const soma = pesos.reduce((s, p, i) => s + Number(d[i]) * p, 0);
-    const resto = soma % 11;
-    return resto < 2 ? 0 : 11 - resto;
-  };
-  return dv([5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(d[12])
-      && dv([6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === Number(d[13]);
-}
-
-// ---------------------------------------------------------
-// Máscaras enquanto digita
-// ---------------------------------------------------------
-const mascaras = {
-  telefone: (v) => {
-    const d = digitos(v).slice(0, 11);
-    if (d.length <= 2) return d;
-    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-    return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-  },
-  cep: (v) => {
-    const d = digitos(v).slice(0, 8);
-    return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
-  },
-  cpf: (v) => {
-    const d = digitos(v).slice(0, 11);
-    return d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-  },
-  cnpj: (v) => {
-    const d = digitos(v).slice(0, 14);
-    return d.replace(/^(\d{2})(\d)/, "$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-            .replace(/\.(\d{3})(\d)/, ".$1/$2").replace(/(\d{4})(\d)/, "$1-$2");
-  },
-};
-
-function aplicarMascara(el) {
-  const tipo = el.id === "cpfCnpj" ? (pessoaJuridica() ? "cnpj" : "cpf") : el.dataset.mascara;
-  if (tipo && mascaras[tipo]) el.value = mascaras[tipo](el.value);
-}
-
-document.addEventListener("input", (e) => {
-  if (e.target.dataset?.mascara || e.target.id === "cpfCnpj") aplicarMascara(e.target);
-});
-$("uf").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
-
-// Filtros: o campo nem deixa digitar o que não faz sentido (data-filtro="...")
-const filtros = {
-  digitos: (v) => v.replace(/\D/g, ""),
-  // RG: números, ponto, hífen e X (alguns estados usam X como dígito)
-  rg: (v) => v.toUpperCase().replace(/[^0-9X.\-]/g, ""),
-  // Órgão emissor: letras, barra, hífen e espaço (SSP/MS, DETRAN-MS)
-  orgao: (v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z/ \-]/g, ""),
-  categoriaCnh: (v) => v.toUpperCase().replace(/[^A-E]/g, ""),
-  // Nome de pessoa: sem números nem símbolos (acentos, apóstrofo e hífen ok)
-  nome: (v) => v.replace(/[^\p{L} '\-.]/gu, ""),
-};
-document.addEventListener("input", (e) => {
-  const filtro = filtros[e.target.dataset?.filtro];
-  if (!filtro) return;
-  const antes = e.target.value;
-  const depois = filtro(antes);
-  if (depois !== antes) e.target.value = depois;
-});
-
-// Datas que não podem ser no futuro: o calendário já bloqueia depois de hoje
-document.querySelectorAll("[data-nao-futuro]").forEach((el) => { el.max = formato.hojeIso(); });
+// Máscaras, filtros, CPF/CNPJ e CEP ficam em js/campos.js (compartilhado com funcionários).
+const { digitos, mascaras, aplicarMascara, cpfValido, cnpjValido } = campos;
 
 // ---------------------------------------------------------
 // Pessoa física x jurídica
@@ -123,38 +39,13 @@ function atualizarTipoPessoa() {
   document.querySelectorAll(".so-pf").forEach((e) => e.classList.toggle("d-none", pj));
   document.querySelectorAll(".so-pj").forEach((e) => e.classList.toggle("d-none", !pj));
   $("cpfCnpj").maxLength = pj ? 18 : 14;
+  $("cpfCnpj").dataset.mascara = pj ? "cnpj" : "cpf";
   aplicarMascara($("cpfCnpj"));
 }
 form.querySelectorAll('input[name="tipoPessoa"]').forEach((r) => r.addEventListener("change", atualizarTipoPessoa));
 
-// ---------------------------------------------------------
-// CEP → endereço (ViaCEP, serviço gratuito dos Correios)
-// ---------------------------------------------------------
-let ultimoCep = "";
-$("cep").addEventListener("input", async () => {
-  const cep = digitos($("cep").value);
-  if (cep.length !== 8 || cep === ultimoCep) return;
-  ultimoCep = cep;
-
-  const info = $("cep-info");
-  info.textContent = "Buscando endereço…";
-  info.classList.remove("text-danger");
-  try {
-    const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
-    const d = await resposta.json();
-    if (d.erro) throw new Error("CEP não encontrado.");
-
-    $("logradouro").value = d.logradouro || $("logradouro").value;
-    $("bairro").value = d.bairro || $("bairro").value;
-    $("cidade").value = d.localidade || "";
-    $("uf").value = d.uf || "";
-    info.textContent = "Endereço preenchido. Confira e informe o número.";
-    $("numero").focus();
-  } catch (erro) {
-    info.textContent = erro.message === "CEP não encontrado." ? erro.message : "Não deu pra buscar o CEP agora. Preencha manualmente.";
-    info.classList.add("text-danger");
-  }
-});
+// CEP → endereço
+campos.ligarCep({ cep: "cep", logradouro: "logradouro", bairro: "bairro", cidade: "cidade", uf: "uf", numero: "numero", info: "cep-info" });
 
 // ---------------------------------------------------------
 // Referências
@@ -230,8 +121,7 @@ function preencher(c) {
     else el.value = valor ?? "";
   }
   atualizarTipoPessoa();
-  form.querySelectorAll("[data-mascara]").forEach(aplicarMascara);
-  aplicarMascara($("cpfCnpj"));
+  campos.aplicarMascaras(form);
 
   $("referencias").innerHTML = "";
   (c.ficha?.referencias ?? []).forEach(adicionarReferencia);
