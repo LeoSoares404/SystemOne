@@ -235,11 +235,11 @@
             </div>
             <div class="col-6 col-md-4">
               <label class="form-label" for="rendaMensal">Renda mensal (R$)</label>
-              <input class="form-control" id="rendaMensal" name="ficha.rendaMensal" type="number" min="0" max="99999999" step="0.01">
+              <input class="form-control" id="rendaMensal" name="ficha.rendaMensal" type="text" inputmode="numeric" data-moeda autocomplete="off" placeholder="0,00">
             </div>
             <div class="col-6 col-md-4">
               <label class="form-label" for="outrasRendas">Outras rendas (R$)</label>
-              <input class="form-control" id="outrasRendas" name="ficha.outrasRendas" type="number" min="0" max="99999999" step="0.01">
+              <input class="form-control" id="outrasRendas" name="ficha.outrasRendas" type="text" inputmode="numeric" data-moeda autocomplete="off" placeholder="0,00">
             </div>
             <div class="col-6 col-md-8">
               <label class="form-label" for="outrasRendasOrigem">De onde vêm as outras rendas</label>
@@ -292,7 +292,7 @@
             </div>
             <div class="col-6 col-md-3">
               <label class="form-label" for="conjugeRenda">Renda (R$)</label>
-              <input class="form-control" id="conjugeRenda" name="ficha.conjuge.renda" type="number" min="0" max="99999999" step="0.01">
+              <input class="form-control" id="conjugeRenda" name="ficha.conjuge.renda" type="text" inputmode="numeric" data-moeda autocomplete="off" placeholder="0,00">
             </div>
           </div>
 
@@ -374,6 +374,7 @@
   <script src="js/api.js"></script>
   <script src="js/formato.js"></script>
   <script src="js/layout.js"></script>
+  <script src="js/campos.js"></script>
   <script src="js/documentos.js"></script>
   <script src="js/cliente.js"></script>
 </body>

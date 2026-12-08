@@ -211,6 +211,7 @@ function coletar() {
     if (!el.name) continue;
     let valor;
     if (el.type === "radio") { if (!el.checked) continue; valor = el.value; }
+    else if (campos.ehMoeda(el)) valor = campos.lerMoeda(el);
     else if (el.type === "number") valor = el.value === "" ? null : Number(el.value);
     else if (CAMPOS_SO_DIGITOS.has(el.name)) valor = digitos(el.value) || null;
     else valor = el.value.trim() === "" ? null : el.value.trim();
@@ -225,6 +226,7 @@ function preencher(c) {
     if (!el.name) continue;
     const valor = ler(c, el.name);
     if (el.type === "radio") el.checked = el.value === valor;
+    else if (campos.ehMoeda(el)) campos.escreverMoeda(el, valor);
     else el.value = valor ?? "";
   }
   atualizarTipoPessoa();

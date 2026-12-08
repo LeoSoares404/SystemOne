@@ -75,6 +75,8 @@ function coletar() {
       if (el.checked) dados[el.name] = el.value;
     } else if (el.type === "checkbox") {
       dados[el.name] = el.checked;
+    } else if (campos.ehMoeda(el)) {
+      dados[el.name] = campos.lerMoeda(el);
     } else if (el.type === "number" || el.dataset.tipo === "numero") {
       dados[el.name] = el.value === "" ? null : Number(el.value);
     } else {
@@ -92,6 +94,7 @@ function preencher(v) {
 
     if (el.type === "radio") el.checked = el.value === valor;
     else if (el.type === "checkbox") el.checked = !!valor;
+    else if (campos.ehMoeda(el)) campos.escreverMoeda(el, valor);
     else el.value = valor ?? "";
   }
   renderOpcionais(v.opcionais || []);
@@ -120,7 +123,11 @@ form.querySelectorAll('input[name="operacao"]').forEach((r) => r.addEventListene
 // Números ao vivo (mesma regra do servidor)
 // ---------------------------------------------------------
 function recalcular() {
-  const n = (id) => ($(id).value === "" ? null : Number($(id).value));
+  const n = (id) => {
+    const el = $(id);
+    if (campos.ehMoeda(el)) return campos.lerMoeda(el);
+    return el.value === "" ? null : Number(el.value);
+  };
   const consignado = operacao() === "Consignado";
   const despesasLoja = veiculoAtual?.totalDespesasLoja ?? 0;
   const compra = n("precoCompra");
@@ -280,7 +287,7 @@ function renderHistorico() {
 
 $("form-despesa").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const valor = Number($("despesa-valor").value);
+  const valor = campos.lerMoeda($("despesa-valor")) ?? 0;
   const descricao = $("despesa-descricao").value.trim();
   if (!descricao || !(valor > 0)) {
     mostrarErro("Informe a descrição e um valor maior que zero para a despesa.");
@@ -441,7 +448,7 @@ const fipe = {
     $("tipo").value = tipo === "motos" ? "Motocicleta" : tipo === "caminhoes" ? "Caminhao" : $("tipo").value;
 
     const valor = Number(String(d.Valor || "").replace(/[^\d,]/g, "").replace(",", "."));
-    if (valor) $("valorFipe").value = valor.toFixed(2);
+    if (valor) campos.escreverMoeda($("valorFipe"), valor);
     $("fipeCodigo").value = d.CodigoFipe || "";
     $("fipeReferencia").value = (d.MesReferencia || "").trim();
 

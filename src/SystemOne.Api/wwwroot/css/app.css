@@ -463,3 +463,6 @@ input[type="file"]:focus-visible + .envio__botao,
 .referencia { padding: .5rem; background: #f7f8fa; border-radius: 8px; margin: 0; }
 .paginacao { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
 .link-whatsapp { color: #128c4a; }
+
+/* Campos de dinheiro alinhados à direita, como numa nota */
+input[data-moeda] { text-align: right; font-variant-numeric: tabular-nums; }
