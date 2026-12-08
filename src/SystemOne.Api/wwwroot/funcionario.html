@@ -92,7 +92,8 @@
 
         <!-- ===== Remuneração (só com permissão) ===== -->
         <section class="bloco" id="bloco-remuneracao" data-permissao="funcionarios.salarios">
-          <h2 class="bloco__titulo">Salário e comissão</h2>
+          <h2 class="bloco__titulo">Salário e comissão <span class="fw-normal text-secondary fs-6">(opcional)</span></h2>
+          <p class="small text-secondary mt-n2 mb-3">Deixe em branco se a pessoa ganha só pelas vendas e a comissão é combinada em cada negociação.</p>
           <div class="row g-3">
             <div class="col-md-4">
               <label class="form-label" for="salarioFixo">Salário fixo</label>
@@ -100,9 +101,9 @@
                 <input class="form-control" id="salarioFixo" name="salarioFixo" type="text" inputmode="numeric" data-moeda autocomplete="off" placeholder="0,00"></div>
             </div>
             <div class="col-md-4">
-              <label class="form-label" for="tipoComissao">Comissão</label>
+              <label class="form-label" for="tipoComissao">Comissão padrão</label>
               <select class="form-select" id="tipoComissao" name="tipoComissao">
-                <option value="Nenhuma">Sem comissão</option>
+                <option value="Nenhuma">Informar na hora da venda</option>
                 <option value="ValorFixo">R$ fixo por carro</option>
                 <option value="Percentual">% da venda</option>
               </select>
@@ -138,8 +139,9 @@
             </div>
           </div>
           <p class="small text-secondary mt-3 mb-0">
-            A comissão de cada venda é calculada com a regra daqui e guardada na própria venda:
-            mudar a regra depois não altera vendas antigas.
+            A comissão é sempre confirmada na negociação. Se tiver uma comissão padrão aqui, ela já vem
+            sugerida e pode ser alterada naquela venda. O valor fica guardado na própria venda: mudar
+            o padrão depois não altera vendas antigas.
           </p>
         </section>
 

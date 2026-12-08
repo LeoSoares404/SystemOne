@@ -9,7 +9,7 @@ const resumo = document.getElementById("resumo");
 function textoComissao(f) {
   if (f.tipoComissao === "ValorFixo") return `${formato.dinheiro(f.valorComissao)} por carro`;
   if (f.tipoComissao === "Percentual") return `${formato.numero(f.valorComissao)}% da venda`;
-  return '<span class="text-secondary">sem comissão</span>';
+  return '<span class="text-secondary">na hora da venda</span>';
 }
 
 function linha(f) {

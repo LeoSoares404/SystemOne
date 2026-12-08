@@ -47,6 +47,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 34 | Funcionário | Cadastro de RH separado do login; PIS, CTPS e dados bancários opcionais; desligamento por data (não apaga) | histórico de vendas e comissões fica |
 | 35 | Remuneração | Salário, comissão, dados bancários e férias protegidos pela permissão "Ver salário e comissão"; sem ela a API não devolve e não deixa apagar ao editar | mesmo padrão do custo do veículo |
 | 36 | Campos compartilhados | Máscaras, filtros, CPF/CNPJ e CEP em `campos.js` | cliente e funcionário iguais |
+| 37 | Comissão na venda | Salário e comissão do funcionário são opcionais. A comissão é digitada na negociação, ao escolher o vendedor; se ele tiver comissão padrão, ela vem sugerida e pode ser alterada | Castelo combina a comissão venda a venda; outras lojas usam valor fixo ou % |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
