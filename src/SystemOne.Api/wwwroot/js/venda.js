@@ -614,6 +614,11 @@ $("form-pagamento").addEventListener("submit", async (e) => {
     retornoValor: forma === "Financiamento" ? campos.lerMoeda($("pag-retorno")) : null,
     observacao: $("pag-obs").value.trim() || null,
   };
+  if (corpo.retornoValor && corpo.retornoValor > corpo.valor * 0.2) {
+    $("pag-retorno").classList.add("is-invalid");
+    $("pag-retorno").focus();
+    return mostrarErro("O retorno não pode passar de 20% do valor financiado. Retorno é só a comissão que a financeira paga para a loja; o valor financiado vai no campo Valor.");
+  }
   const url = editandoPagamento ? `/api/vendas/${venda.id}/pagamentos/${editandoPagamento}` : `/api/vendas/${venda.id}/pagamentos`;
   if (await enviar(editandoPagamento ? "PUT" : "POST", url, corpo, "Não foi possível salvar o pagamento.")) {
     fecharSubform(e.target);

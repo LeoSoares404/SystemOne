@@ -544,6 +544,9 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso)
             return "Informe a financeira/banco do financiamento.";
         if (f.Forma != FormaPagamento.Financiamento && f.RetornoValor is > 0)
             return "Retorno só existe em financiamento.";
+        if (f.RetornoValor is { } retorno && retorno > Math.Round(f.Valor * 0.2m, 2))
+            return "O retorno não pode passar de 20% do valor financiado. Retorno é só a comissão que a financeira " +
+                   "paga para a loja; o valor financiado vai no campo Valor.";
         if (f.Pago && f.DataPagamento is { } dp && dp > Relogio.Hoje())
             return "A data em que foi recebido não pode ser no futuro.";
         return null;

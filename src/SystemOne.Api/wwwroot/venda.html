@@ -266,7 +266,7 @@
                 <select class="form-select form-select-sm" id="pag-forma" required></select>
               </div>
               <div class="col-6 col-md-4">
-                <label class="form-label small" for="pag-valor">Valor *</label>
+                <label class="form-label small" for="pag-valor">Valor * <span class="fw-normal" data-forma="Financiamento">(valor financiado)</span></label>
                 <input class="form-control form-control-sm" id="pag-valor" inputmode="numeric" data-moeda required>
                 <button type="button" class="btn btn-link btn-sm p-0" id="btn-usar-falta">Usar o que falta</button>
               </div>
@@ -282,6 +282,7 @@
               <div class="col-6 col-md-4 d-none" data-forma="Financiamento">
                 <label class="form-label small" for="pag-retorno">Retorno da financeira</label>
                 <input class="form-control form-control-sm" id="pag-retorno" inputmode="numeric" data-moeda>
+                <div class="form-text">Comissão que a financeira paga à loja. Não é o valor financiado.</div>
               </div>
               <div class="col-6 col-md-4 d-none" data-forma="CartaoCredito Cheque Boleto">
                 <label class="form-label small" for="pag-parcelas">Parcelas</label>
