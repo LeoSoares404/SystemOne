@@ -14,9 +14,15 @@
 <body class="tela-app" data-permissao="configuracoes.usuarios" data-pagina="configuracoes">
 
   <main id="conteudo" class="conteudo conteudo--largo">
-    <h1 class="conteudo__titulo">Configurações</h1>
+    <div class="titulo-pagina">
+      <i class="bi bi-shield-check titulo-pagina__icone" aria-hidden="true"></i>
+      <div>
+        <h1 class="titulo-pagina__nome">Usuários e permissões</h1>
+        <p class="titulo-pagina__texto">Quem entra no sistema e o que cada um pode ver e fazer.</p>
+      </div>
+    </div>
 
-    <div class="abas" role="tablist" aria-label="Configurações">
+    <div class="abas" role="tablist" aria-label="Usuários e permissões">
       <button type="button" class="aba aba--ativa" role="tab" id="aba-usuarios" aria-controls="painel-usuarios" aria-selected="true">Usuários</button>
       <button type="button" class="aba" role="tab" id="aba-perfis" aria-controls="painel-perfis" aria-selected="false" tabindex="-1">Perfis e permissões</button>
     </div>
@@ -26,10 +32,14 @@
 
     <!-- ===================== USUÁRIOS ===================== -->
     <section id="painel-usuarios" role="tabpanel" aria-labelledby="aba-usuarios">
-      <div class="cabecalho">
-        <p class="text-secondary mb-0">Quem entra no sistema. Cada pessoa usa um perfil, que define o que ela vê e mexe.</p>
+      <div class="ferramentas">
+        <div class="filtros__busca ferramentas__busca">
+          <label for="busca-usuario" class="visually-hidden">Buscar usuário</label>
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input type="search" id="busca-usuario" class="form-control" placeholder="Buscar usuário…">
+        </div>
         <button type="button" class="btn btn-primary" id="btn-novo-usuario">
-          <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Adicionar usuário
+          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Novo usuário
         </button>
       </div>
 
@@ -83,7 +93,7 @@
               <th scope="col">Perfil</th>
               <th scope="col">Situação</th>
               <th scope="col" class="d-none d-md-table-cell">Último acesso</th>
-              <th scope="col"><span class="visually-hidden">Ações</span></th>
+              <th scope="col" class="text-end">Ações</th>
             </tr>
           </thead>
           <tbody id="linhas-usuarios"><tr><td colspan="5" class="text-center text-secondary py-4">Carregando…</td></tr></tbody>
@@ -93,37 +103,64 @@
 
     <!-- ===================== PERFIS ===================== -->
     <section id="painel-perfis" role="tabpanel" aria-labelledby="aba-perfis" hidden>
-      <div class="cabecalho">
-        <p class="text-secondary mb-0">Monte um perfil para cada função. Mudou o perfil, muda para todo mundo que usa ele, na hora.</p>
-        <button type="button" class="btn btn-primary" id="btn-novo-perfil">
-          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Novo perfil
-        </button>
+
+      <!-- Lista -->
+      <div id="perfis-lista">
+        <div class="ferramentas">
+          <div class="filtros__busca ferramentas__busca">
+            <label for="busca-perfil" class="visually-hidden">Buscar perfil</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" id="busca-perfil" class="form-control" placeholder="Buscar perfil…">
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-novo-perfil">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Novo perfil
+          </button>
+        </div>
+
+        <div class="tabela-cartao">
+          <table class="table tabela-estoque mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Perfil</th>
+                <th scope="col">Permissões</th>
+                <th scope="col" class="d-none d-md-table-cell">Em uso</th>
+                <th scope="col" class="text-end">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="linhas-perfis"><tr><td colspan="4" class="text-center text-secondary py-4">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="small text-secondary mt-2">Mudou um perfil, muda na hora para todo mundo que usa ele. O dono não precisa de perfil: pode tudo.</p>
       </div>
 
-      <div class="perfis">
-        <ul class="perfis__lista" id="lista-perfis" aria-label="Perfis"></ul>
-
-        <form id="form-perfil" class="bloco perfis__edicao" novalidate>
-          <p class="text-secondary mb-0" id="perfil-vazio">Escolha um perfil à esquerda ou crie um novo.</p>
-          <div id="perfil-campos" class="d-none">
-            <div class="row g-3">
-              <div class="col-md-5">
-                <label class="form-label" for="p-nome">Nome do perfil <span class="obrigatorio">*</span></label>
-                <input class="form-control" id="p-nome" maxlength="60" required>
-              </div>
-              <div class="col-md-7">
-                <label class="form-label" for="p-descricao">Descrição</label>
-                <input class="form-control" id="p-descricao" maxlength="200" placeholder="Para que serve este perfil">
-              </div>
+      <!-- Edição -->
+      <form id="form-perfil" class="d-none" novalidate>
+        <button type="button" class="voltar btn btn-link p-0" id="btn-voltar-perfis">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar para os perfis
+        </button>
+        <div class="bloco">
+          <h2 class="bloco__titulo" id="form-perfil-titulo">Novo perfil</h2>
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label" for="p-nome">Nome do perfil <span class="obrigatorio">*</span></label>
+              <input class="form-control" id="p-nome" maxlength="60" required>
             </div>
-            <div id="permissoes" class="permissoes mt-3"></div>
-            <div class="d-flex gap-2 mt-3">
-              <button type="button" class="btn btn-outline-danger d-none" id="btn-excluir-perfil">Excluir perfil</button>
-              <button type="submit" class="btn btn-primary ms-auto" id="btn-salvar-perfil">Salvar perfil</button>
+            <div class="col-md-7">
+              <label class="form-label" for="p-descricao">Descrição</label>
+              <input class="form-control" id="p-descricao" maxlength="200" placeholder="Para que serve este perfil">
             </div>
           </div>
-        </form>
-      </div>
+          <div class="d-flex justify-content-between align-items-baseline mt-4 mb-2">
+            <h3 class="subtitulo m-0">O que este perfil pode fazer</h3>
+            <span class="small text-secondary" id="contador-permissoes"></span>
+          </div>
+          <div id="permissoes" class="permissoes"></div>
+        </div>
+        <div class="barra-acoes mt-3">
+          <button type="button" class="btn btn-outline-secondary ms-auto" id="btn-cancelar-perfil">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-salvar-perfil">Salvar perfil</button>
+        </div>
+      </form>
     </section>
   </main>
 

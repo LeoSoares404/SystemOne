@@ -39,7 +39,7 @@ function abrirAba(qual) {
   limparMensagens();
 }
 $("aba-usuarios").addEventListener("click", () => abrirAba("usuarios"));
-$("aba-perfis").addEventListener("click", () => abrirAba("perfis"));
+$("aba-perfis").addEventListener("click", () => { abrirAba("perfis"); if (perfilEditando) voltarParaPerfis(); });
 document.querySelector(".abas").addEventListener("keydown", (e) => {
   if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
   const proxima = $("aba-usuarios").getAttribute("aria-selected") === "true" ? "perfis" : "usuarios";
@@ -50,8 +50,19 @@ document.querySelector(".abas").addEventListener("keydown", (e) => {
 // ---------------------------------------------------------
 // Usuários
 // ---------------------------------------------------------
+const contem = (texto, termo) =>
+  (texto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .includes(termo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase());
+
+const botaoIcone = (icone, rotulo, atributo, perigo = false) =>
+  `<button type="button" class="btn-icone${perigo ? " btn-icone--perigo" : ""}" ${atributo}
+           title="${rotulo}" aria-label="${rotulo}"><i class="bi bi-${icone}" aria-hidden="true"></i></button>`;
+
 function renderUsuarios() {
-  $("linhas-usuarios").innerHTML = usuarios.map((u) => `
+  const termo = $("busca-usuario").value.trim();
+  const lista = usuarios.filter((u) => !termo || contem(u.nome, termo) || contem(u.email, termo) || contem(u.perfilNome, termo));
+
+  $("linhas-usuarios").innerHTML = lista.map((u) => `
     <tr>
       <td>
         <div class="fw-semibold">${formato.escapar(u.nome)}${u.souEu ? ' <span class="text-secondary fw-normal">(você)</span>' : ""}</div>
@@ -60,11 +71,12 @@ function renderUsuarios() {
       <td>${u.dono ? '<span class="etiqueta etiqueta--vendido">Dono</span>' : formato.escapar(u.perfilNome || "—")}</td>
       <td>${u.ativo ? '<span class="etiqueta etiqueta--disponivel">Ativo</span>' : '<span class="etiqueta etiqueta--devolvido">Desativado</span>'}</td>
       <td class="d-none d-md-table-cell">${u.ultimoAcesso ? formato.dataHora(u.ultimoAcesso) : '<span class="text-secondary">nunca entrou</span>'}</td>
-      <td class="text-end">
-        ${u.dono && !layoutUsuario.dono ? "" : `<button type="button" class="btn btn-sm btn-outline-secondary" data-editar-usuario="${u.id}">Editar</button>`}
+      <td class="text-end text-nowrap">
+        ${u.dono && !layoutUsuario.dono ? "" : botaoIcone("pencil", `Editar ${formato.escapar(u.nome)}`, `data-editar-usuario="${u.id}"`)}
       </td>
-    </tr>`).join("") || '<tr><td colspan="5" class="vazio">Nenhum usuário.</td></tr>';
+    </tr>`).join("") || `<tr><td colspan="5" class="vazio">${termo ? "Nenhum usuário encontrado." : "Nenhum usuário."}</td></tr>`;
 }
+$("busca-usuario").addEventListener("input", renderUsuarios);
 
 function opcoesPerfil(selecionado) {
   $("u-perfil").innerHTML = '<option value="">Escolha…</option>' + perfis
@@ -171,13 +183,39 @@ $("btn-redefinir").addEventListener("click", async () => {
 // Perfis
 // ---------------------------------------------------------
 function renderPerfis() {
-  $("lista-perfis").innerHTML = perfis.map((p) => `
-    <li>
-      <button type="button" class="perfil-item${perfilEditando?.id === p.id ? " perfil-item--ativo" : ""}" data-perfil="${p.id}">
-        <span class="fw-semibold">${formato.escapar(p.nome)}</span>
-        <span class="small text-secondary">${p.permissoes.length} permissões · ${p.usuarios} ${p.usuarios === 1 ? "usuário" : "usuários"}</span>
-      </button>
-    </li>`).join("") || '<li class="text-secondary small p-2">Nenhum perfil. Crie o primeiro.</li>';
+  const termo = $("busca-perfil").value.trim();
+  const total = catalogo.length;
+  const lista = perfis.filter((p) => !termo || contem(p.nome, termo) || contem(p.descricao, termo));
+
+  $("linhas-perfis").innerHTML = lista.map((p) => {
+    const pct = total ? Math.round((p.permissoes.length / total) * 100) : 0;
+    return `
+      <tr>
+        <td>
+          <div class="fw-semibold">${formato.escapar(p.nome)}</div>
+          ${p.descricao ? `<div class="small text-secondary">${formato.escapar(p.descricao)}</div>` : ""}
+        </td>
+        <td>
+          <div class="contagem">
+            <span class="contagem__barra" aria-hidden="true"><span style="width:${pct}%"></span></span>
+            <span><strong>${p.permissoes.length}</strong> de ${total}</span>
+          </div>
+        </td>
+        <td class="d-none d-md-table-cell">${p.usuarios === 0
+          ? '<span class="text-secondary">ninguém</span>'
+          : `${p.usuarios} ${p.usuarios === 1 ? "usuário" : "usuários"}`}</td>
+        <td class="text-end text-nowrap">
+          ${botaoIcone("pencil", `Editar perfil ${formato.escapar(p.nome)}`, `data-editar-perfil="${p.id}"`)}
+          ${botaoIcone("trash", `Excluir perfil ${formato.escapar(p.nome)}`, `data-excluir-perfil="${p.id}"`, true)}
+        </td>
+      </tr>`;
+  }).join("") || `<tr><td colspan="4" class="vazio">${termo ? "Nenhum perfil encontrado." : "Nenhum perfil. Crie o primeiro."}</td></tr>`;
+}
+$("busca-perfil").addEventListener("input", renderPerfis);
+
+function atualizarContador() {
+  const marcadas = $("permissoes").querySelectorAll("input:checked").length;
+  $("contador-permissoes").textContent = `${marcadas} de ${catalogo.length} permissões marcadas`;
 }
 
 function renderPermissoes(marcadas) {
@@ -206,28 +244,51 @@ function renderPermissoes(marcadas) {
 function abrirPerfil(p) {
   perfilEditando = p ?? { id: null, nome: "", descricao: "", permissoes: [], usuarios: 0 };
   limparMensagens();
-  $("perfil-vazio").classList.add("d-none");
-  $("perfil-campos").classList.remove("d-none");
+  $("perfis-lista").classList.add("d-none");
+  $("form-perfil").classList.remove("d-none");
+  $("form-perfil-titulo").textContent = perfilEditando.id ? `Editar perfil: ${perfilEditando.nome}` : "Novo perfil";
   $("p-nome").value = perfilEditando.nome;
   $("p-descricao").value = perfilEditando.descricao ?? "";
   $("p-nome").classList.remove("is-invalid");
   renderPermissoes(perfilEditando.permissoes);
-  $("btn-excluir-perfil").classList.toggle("d-none", !perfilEditando.id);
-  renderPerfis();
+  atualizarContador();
+  window.scrollTo({ top: 0 });
   $("p-nome").focus();
 }
 
+function voltarParaPerfis() {
+  perfilEditando = null;
+  $("form-perfil").classList.add("d-none");
+  $("perfis-lista").classList.remove("d-none");
+  renderPerfis();
+}
+
 $("btn-novo-perfil").addEventListener("click", () => abrirPerfil(null));
-$("lista-perfis").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-perfil]");
-  if (b) abrirPerfil(perfis.find((p) => p.id === b.dataset.perfil));
+$("btn-voltar-perfis").addEventListener("click", voltarParaPerfis);
+$("btn-cancelar-perfil").addEventListener("click", voltarParaPerfis);
+
+$("linhas-perfis").addEventListener("click", async (e) => {
+  const editar = e.target.closest("[data-editar-perfil]");
+  if (editar) return abrirPerfil(perfis.find((p) => p.id === editar.dataset.editarPerfil));
+
+  const excluir = e.target.closest("[data-excluir-perfil]");
+  if (!excluir) return;
+  const perfil = perfis.find((p) => p.id === excluir.dataset.excluirPerfil);
+  if (!confirm(`Excluir o perfil "${perfil.nome}"?`)) return;
+  const r = await api.requisitar("DELETE", `/api/equipe/perfis/${perfil.id}`);
+  if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível excluir o perfil."));
+  await carregarTudo();
+  mostrarSucesso(`Perfil "${perfil.nome}" excluído.`);
 });
+
+$("permissoes").addEventListener("change", atualizarContador);
 $("permissoes").addEventListener("click", (e) => {
   const b = e.target.closest("[data-marcar-modulo]");
   if (!b) return;
   const caixas = [...$("permissoes").querySelectorAll(`input[data-modulo="${b.dataset.marcarModulo}"]`)];
   const marcar = caixas.some((c) => !c.checked);
   caixas.forEach((c) => { c.checked = marcar; });
+  atualizarContador();
 });
 
 $("form-perfil").addEventListener("submit", async (e) => {
@@ -249,19 +310,10 @@ $("form-perfil").addEventListener("submit", async (e) => {
   if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível salvar o perfil."));
 
   await carregarTudo();
-  abrirPerfil(perfis.find((p) => p.id === r.dados.id));
-  mostrarSucesso(novo ? "Perfil criado." : `Perfil salvo. Vale na hora para ${r.dados.usuarios} ${r.dados.usuarios === 1 ? "usuário" : "usuários"}.`);
-});
-
-$("btn-excluir-perfil").addEventListener("click", async () => {
-  if (!confirm(`Excluir o perfil "${perfilEditando.nome}"?`)) return;
-  const r = await api.requisitar("DELETE", `/api/equipe/perfis/${perfilEditando.id}`);
-  if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível excluir o perfil."));
-  perfilEditando = null;
-  $("perfil-campos").classList.add("d-none");
-  $("perfil-vazio").classList.remove("d-none");
-  await carregarTudo();
-  mostrarSucesso("Perfil excluído.");
+  voltarParaPerfis();
+  mostrarSucesso(novo
+    ? `Perfil "${r.dados.nome}" criado.`
+    : `Perfil "${r.dados.nome}" salvo. Vale na hora para ${r.dados.usuarios} ${r.dados.usuarios === 1 ? "usuário" : "usuários"}.`);
 });
 
 // ---------------------------------------------------------
@@ -286,8 +338,9 @@ function abrirAbaDoEndereco() {
   abrirAba(location.hash === "#perfis" ? "perfis" : "usuarios");
 }
 window.addEventListener("hashchange", abrirAbaDoEndereco);
-$("aba-usuarios").addEventListener("click", () => history.replaceState(null, "", "configuracoes.html"));
-$("aba-perfis").addEventListener("click", () => history.replaceState(null, "", "configuracoes.html#perfis"));
+$("aba-usuarios").addEventListener("click", () => { history.replaceState(null, "", "configuracoes.html"); layout.atualizarMenu(); });
+$("aba-perfis").addEventListener("click", () => { history.replaceState(null, "", "configuracoes.html#perfis"); layout.atualizarMenu(); });
+window.addEventListener("hashchange", () => layout.atualizarMenu());
 
 let layoutUsuario = null;
 layout.iniciar().then(async (u) => {

@@ -549,3 +549,51 @@ a.submenu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .submenu__item--breve { color: rgba(255, 255, 255, .35); cursor: default; }
 
 @media (prefers-reduced-motion: reduce) { .menu__seta { transition: none; } }
+
+/* ---------- Cabeçalho de página com ícone ---------- */
+.titulo-pagina { display: flex; align-items: flex-start; gap: .85rem; margin-bottom: 1.25rem; }
+.titulo-pagina__icone {
+  font-size: 1.5rem;
+  color: var(--azul-placa);
+  background: #e3e9f7;
+  border-radius: 10px;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.titulo-pagina__nome { font-size: 1.6rem; font-weight: 600; margin: 0; line-height: 1.2; }
+.titulo-pagina__texto { margin: .15rem 0 0; color: #5a6170; }
+
+/* ---------- Barra de ferramentas da lista (busca + ação principal) ---------- */
+.ferramentas {
+  display: flex;
+  gap: .75rem;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.ferramentas__busca { flex: 1 1 260px; max-width: 380px; }
+
+/* ---------- Botões só com ícone (editar, excluir) ---------- */
+.btn-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-left: .25rem;
+  border: 1px solid #c4ccd8;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--grafite);
+}
+.btn-icone:hover { border-color: var(--azul-placa); color: var(--azul-placa); }
+.btn-icone--perigo { color: #b42318; }
+.btn-icone--perigo:hover { border-color: #b42318; color: #b42318; background: #fff5f4; }
+
+/* ---------- Contagem com barrinha (ex.: permissões) ---------- */
+.contagem { display: flex; align-items: center; gap: .6rem; white-space: nowrap; }
+.contagem__barra { width: 70px; height: 6px; border-radius: 999px; background: #e3e7ee; overflow: hidden; }
+.contagem__barra > span { display: block; height: 100%; background: var(--azul-placa); }

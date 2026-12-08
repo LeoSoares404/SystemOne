@@ -112,6 +112,7 @@ campoSituacao.addEventListener("change", () => {
   // Mantém o endereço igual ao filtro (o menu marca o item certo e dá pra compartilhar o link)
   const url = campoSituacao.value ? `?situacao=${campoSituacao.value}` : location.pathname.split("/").pop();
   history.replaceState(null, "", url);
+  layout.atualizarMenu();
 });
 
 layout.iniciar().then(carregar);

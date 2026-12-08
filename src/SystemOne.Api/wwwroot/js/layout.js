@@ -264,5 +264,17 @@ const layout = (() => {
     return r.dados;
   }
 
-  return { iniciar, pode, aplicarPermissoes, somenteLeitura };
+  /** Recalcula qual subitem do menu fica destacado (para telas que mudam o endereço sem recarregar). */
+  function atualizarMenu() {
+    menu.filter((m) => m.itens).forEach((m) => {
+      const atual = subitemAtual(m.itens);
+      document.querySelectorAll(`#submenu-${m.id} a.submenu__item`).forEach((a) => {
+        const ativo = atual && a.getAttribute("href") === atual.href;
+        a.classList.toggle("submenu__item--ativo", !!ativo);
+        if (ativo) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      });
+    });
+  }
+
+  return { iniciar, pode, aplicarPermissoes, somenteLeitura, atualizarMenu };
 })();
