@@ -1,0 +1,1 @@
+        pg.screenshot(path=f'/tmp/{nome}.png', full_page=full); return pg

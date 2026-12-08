@@ -1,0 +1,1 @@
+CAT=[{"codigo":c,"modulo":{"estoque":"Estoque","clientes":"Clientes","funcionarios":"Funcionários","vendas":"Vendas","financeiro":"Financeiro","configuracoes":"Configurações"}[c.split('.')[0]],"nome":c.split('.')[1].capitalize(),"descricao":"Descrição de "+c} for c in TODAS]

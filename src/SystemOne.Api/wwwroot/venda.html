@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Negociação · SystemOne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-app" data-permissao="vendas.ver" data-pagina="vendas">
+
+  <main id="conteudo" class="conteudo conteudo--largo">
+    <a href="vendas.html" class="voltar"><i class="bi bi-arrow-left" aria-hidden="true"></i> Vendas</a>
+
+    <div class="cabecalho">
+      <h1 class="conteudo__titulo mb-0" id="titulo">Nova negociação</h1>
+      <span id="titulo-status"></span>
+    </div>
+
+    <div id="alerta" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
+    <div id="sucesso" class="alert alert-success d-none" role="status"></div>
+
+    <!-- ================= NOVA NEGOCIAÇÃO: escolher carro e cliente ================= -->
+    <section id="etapa-nova" class="nova-venda d-none" aria-label="Abrir negociação">
+      <div class="bloco">
+        <h2 class="bloco__titulo">1. Qual carro?</h2>
+        <div id="veiculo-escolhido" class="escolhido d-none"></div>
+        <div id="veiculo-busca-area">
+          <div class="filtros__busca">
+            <label for="busca-veiculo" class="visually-hidden">Buscar veículo disponível</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" id="busca-veiculo" class="form-control" placeholder="Placa ou modelo de um carro disponível" autocomplete="off">
+          </div>
+          <ul class="escolhas" id="lista-veiculos" aria-label="Veículos disponíveis"></ul>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h2 class="bloco__titulo">2. Para qual cliente?</h2>
+        <div id="cliente-escolhido" class="escolhido d-none"></div>
+        <div id="cliente-busca-area">
+          <div class="filtros__busca">
+            <label for="busca-cliente" class="visually-hidden">Buscar cliente</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" id="busca-cliente" class="form-control" placeholder="Nome, CPF ou celular" autocomplete="off">
+          </div>
+          <ul class="escolhas" id="lista-clientes" aria-label="Clientes"></ul>
+          <p class="form-text mb-0">Cliente novo? <a href="cliente.html" target="_blank" rel="noopener">Cadastre aqui</a> (abre em outra aba) e depois busque o nome.</p>
+        </div>
+      </div>
+
+      <div class="barra-acoes">
+        <a href="vendas.html" class="btn btn-outline-secondary ms-auto">Cancelar</a>
+        <button type="button" class="btn btn-primary" id="btn-abrir" disabled>Abrir negociação</button>
+      </div>
+    </section>
+
+    <!-- ================= NEGOCIAÇÃO ================= -->
+    <div id="etapa-venda" class="ficha d-none">
+      <div class="ficha__form">
+
+        <!-- Carro e cliente -->
+        <section class="bloco">
+          <h2 class="bloco__titulo">Carro e cliente</h2>
+          <div class="venda-partes">
+            <div id="resumo-veiculo"></div>
+            <div id="resumo-cliente"></div>
+          </div>
+          <div id="trocar-cliente" class="mt-3 d-none">
+            <div class="filtros__busca">
+              <label for="busca-cliente-troca" class="visually-hidden">Buscar outro cliente</label>
+              <i class="bi bi-search" aria-hidden="true"></i>
+              <input type="search" id="busca-cliente-troca" class="form-control" placeholder="Buscar outro cliente" autocomplete="off">
+            </div>
+            <ul class="escolhas" id="lista-clientes-troca" aria-label="Clientes"></ul>
+          </div>
+        </section>
+
+        <!-- Valor, vendedor, datas (salva sozinho) -->
+        <form id="form-venda" class="bloco" novalidate>
+          <div class="bloco__cabeca">
+            <h2 class="bloco__titulo">Valor e vendedor</h2>
+            <span class="salvamento" id="salvamento" aria-live="polite"></span>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-5">
+              <label class="form-label" for="valorVenda">Valor da venda <span class="obrigatorio">*</span></label>
+              <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input class="form-control" id="valorVenda" name="valorVenda" inputmode="numeric" data-moeda required>
+              </div>
+              <div class="form-text" id="dica-preco"></div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label" for="vendedorId">Vendedor</label>
+              <select class="form-select" id="vendedorId" name="vendedorId">
+                <option value="">Sem vendedor</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="comissaoValor">Comissão</label>
+              <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input class="form-control" id="comissaoValor" name="comissaoValor" inputmode="numeric" data-moeda>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="form-text mt-0" id="dica-comissao"></div>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="dataNegociacao">Data da negociação</label>
+              <input class="form-control" id="dataNegociacao" name="dataNegociacao" type="date" data-nao-futuro>
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label" for="dataEntregaPrevista">Entrega combinada</label>
+              <input class="form-control" id="dataEntregaPrevista" name="dataEntregaPrevista" type="date">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="observacoes">Observações do contrato</label>
+              <textarea class="form-control" id="observacoes" name="observacoes" rows="3" maxlength="2000"
+                        placeholder="Sai no contrato. Ex.: cliente leva com o tanque cheio."></textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="observacaoInterna">Anotação interna</label>
+              <textarea class="form-control" id="observacaoInterna" name="observacaoInterna" rows="3" maxlength="2000"
+                        placeholder="Só a loja vê."></textarea>
+            </div>
+          </div>
+        </form>
+
+        <!-- Carros na troca -->
+        <section class="bloco">
+          <div class="bloco__cabeca">
+            <h2 class="bloco__titulo">Carros na troca</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btn-nova-troca" data-so-aberta>
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Carro na troca
+            </button>
+          </div>
+          <ul class="itens-venda" id="lista-trocas"></ul>
+
+          <form id="form-troca" class="subform d-none" novalidate>
+            <h3 class="subform__titulo" id="titulo-form-troca">Carro na troca</h3>
+            <div class="row g-2">
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="troca-marca">Marca *</label>
+                <input class="form-control form-control-sm text-uppercase" id="troca-marca" required maxlength="60">
+              </div>
+              <div class="col-6 col-md-5">
+                <label class="form-label small" for="troca-modelo">Modelo *</label>
+                <input class="form-control form-control-sm" id="troca-modelo" required maxlength="150" placeholder="ex.: Gol 1.0 Flex">
+              </div>
+              <div class="col-6 col-md-2">
+                <label class="form-label small" for="troca-ano-fab">Ano fab. *</label>
+                <input class="form-control form-control-sm" id="troca-ano-fab" required inputmode="numeric" maxlength="4" data-filtro="digitos">
+              </div>
+              <div class="col-6 col-md-2">
+                <label class="form-label small" for="troca-ano-mod">Ano mod. *</label>
+                <input class="form-control form-control-sm" id="troca-ano-mod" required inputmode="numeric" maxlength="4" data-filtro="digitos">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="troca-placa">Placa</label>
+                <input class="form-control form-control-sm text-uppercase" id="troca-placa" maxlength="8">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="troca-cor">Cor</label>
+                <input class="form-control form-control-sm" id="troca-cor" maxlength="40">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="troca-km">Km</label>
+                <input class="form-control form-control-sm" id="troca-km" inputmode="numeric" maxlength="7" data-filtro="digitos">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="troca-renavam">Renavam</label>
+                <input class="form-control form-control-sm" id="troca-renavam" inputmode="numeric" maxlength="11" data-filtro="digitos">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="troca-chassi">Chassi</label>
+                <input class="form-control form-control-sm text-uppercase" id="troca-chassi" maxlength="17">
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="troca-valor">Valor da troca *</label>
+                <input class="form-control form-control-sm" id="troca-valor" inputmode="numeric" data-moeda required>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="troca-saldo">Saldo a quitar</label>
+                <input class="form-control form-control-sm" id="troca-saldo" inputmode="numeric" data-moeda>
+              </div>
+              <div class="col-12">
+                <label class="form-label small" for="troca-obs">Observação</label>
+                <input class="form-control form-control-sm" id="troca-obs" maxlength="300" placeholder="ex.: pneus carecas, sem chave reserva">
+              </div>
+            </div>
+            <p class="form-text">O valor da troca abate do que o cliente deve. Quando a venda for concluída, o carro entra no estoque com esse valor como preço de compra.</p>
+            <div class="d-flex gap-2 justify-content-end">
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-fechar>Cancelar</button>
+              <button type="submit" class="btn btn-sm btn-primary">Salvar carro da troca</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Despesas -->
+        <section class="bloco">
+          <div class="bloco__cabeca">
+            <h2 class="bloco__titulo">Despesas da venda</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btn-nova-despesa" data-so-aberta>
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Despesa
+            </button>
+          </div>
+          <ul class="itens-venda" id="lista-despesas"></ul>
+
+          <form id="form-despesa" class="subform d-none" novalidate>
+            <div class="row g-2 align-items-end">
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="despesa-tipo">Despesa</label>
+                <select class="form-select form-select-sm" id="despesa-tipo"></select>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label small" for="despesa-valor">Valor *</label>
+                <input class="form-control form-control-sm" id="despesa-valor" inputmode="numeric" data-moeda required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small" for="despesa-descricao">Descrição</label>
+                <input class="form-control form-control-sm" id="despesa-descricao" maxlength="200" placeholder="ex.: IPVA 2027">
+              </div>
+              <div class="col-12">
+                <fieldset class="d-flex flex-wrap gap-3">
+                  <legend class="form-label small mb-1">Quem paga?</legend>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="despesa-pagador" id="despesa-cliente" value="Cliente" checked>
+                    <label class="form-check-label" for="despesa-cliente">Cliente (soma no total dele)</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="despesa-pagador" id="despesa-loja" value="Loja">
+                    <label class="form-check-label" for="despesa-loja">Loja (sai do lucro)</label>
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+            <div class="d-flex gap-2 justify-content-end mt-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-fechar>Cancelar</button>
+              <button type="submit" class="btn btn-sm btn-primary">Lançar despesa</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Pagamentos -->
+        <section class="bloco">
+          <div class="bloco__cabeca">
+            <h2 class="bloco__titulo">Pagamento</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btn-novo-pagamento" data-so-aberta>
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Pagamento
+            </button>
+          </div>
+          <p class="form-text mt-0">Lance cada parte: o sinal, o restante na entrega, o financiamento… com a data combinada.</p>
+          <ul class="itens-venda" id="lista-pagamentos"></ul>
+
+          <form id="form-pagamento" class="subform d-none" novalidate>
+            <h3 class="subform__titulo" id="titulo-form-pagamento">Pagamento</h3>
+            <div class="row g-2 align-items-end">
+              <div class="col-6 col-md-4">
+                <label class="form-label small" for="pag-forma">Forma *</label>
+                <select class="form-select form-select-sm" id="pag-forma" required></select>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small" for="pag-valor">Valor *</label>
+                <input class="form-control form-control-sm" id="pag-valor" inputmode="numeric" data-moeda required>
+                <button type="button" class="btn btn-link btn-sm p-0" id="btn-usar-falta">Usar o que falta</button>
+              </div>
+              <div class="col-6 col-md-4">
+                <label class="form-label small" for="pag-vencimento">Data combinada *</label>
+                <input class="form-control form-control-sm" id="pag-vencimento" type="date" required>
+              </div>
+
+              <div class="col-6 col-md-4 d-none" data-forma="Financiamento">
+                <label class="form-label small" for="pag-financeira">Financeira / banco *</label>
+                <input class="form-control form-control-sm" id="pag-financeira" maxlength="100" list="financeiras">
+              </div>
+              <div class="col-6 col-md-4 d-none" data-forma="Financiamento">
+                <label class="form-label small" for="pag-retorno">Retorno da financeira</label>
+                <input class="form-control form-control-sm" id="pag-retorno" inputmode="numeric" data-moeda>
+              </div>
+              <div class="col-6 col-md-4 d-none" data-forma="CartaoCredito Cheque Boleto">
+                <label class="form-label small" for="pag-parcelas">Parcelas</label>
+                <input class="form-control form-control-sm" id="pag-parcelas" type="number" min="1" max="48" step="1">
+              </div>
+
+              <div class="col-12">
+                <label class="form-label small" for="pag-obs">Observação</label>
+                <input class="form-control form-control-sm" id="pag-obs" maxlength="300" placeholder="ex.: PIX para a conta da loja">
+              </div>
+              <div class="col-12 d-flex flex-wrap gap-3 align-items-center">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="pag-sinal">
+                  <label class="form-check-label" for="pag-sinal">É o sinal</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="pag-pago">
+                  <label class="form-check-label" for="pag-pago">Já recebido</label>
+                </div>
+                <div class="d-none" id="campo-data-pagamento">
+                  <label class="visually-hidden" for="pag-data-pagamento">Recebido em</label>
+                  <input class="form-control form-control-sm" id="pag-data-pagamento" type="date" data-nao-futuro>
+                </div>
+              </div>
+            </div>
+            <div class="d-flex gap-2 justify-content-end mt-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-fechar>Cancelar</button>
+              <button type="submit" class="btn btn-sm btn-primary">Salvar pagamento</button>
+            </div>
+          </form>
+          <datalist id="financeiras">
+            <option value="Santander"><option value="BV"><option value="Itaú"><option value="Bradesco">
+            <option value="Banco Pan"><option value="Omni"><option value="Safra"><option value="Caixa"><option value="Banco do Brasil">
+          </datalist>
+        </section>
+      </div>
+
+      <!-- Lateral: contas e ações -->
+      <aside class="ficha__lado">
+        <section class="bloco contas" aria-labelledby="titulo-contas">
+          <h2 class="bloco__titulo" id="titulo-contas">Contas</h2>
+          <dl class="contas__linhas" id="contas"></dl>
+          <div class="contas__falta" id="contas-falta"></div>
+          <dl class="contas__linhas contas__linhas--lucro d-none" id="contas-lucro"></dl>
+        </section>
+
+        <section class="bloco" id="bloco-acoes">
+          <h2 class="bloco__titulo">Próximo passo</h2>
+          <div class="d-grid gap-2" id="acoes"></div>
+
+          <form id="form-cancelar" class="d-none mt-3" novalidate>
+            <label class="form-label small" for="motivo-cancelamento">Por que está cancelando?</label>
+            <textarea class="form-control form-control-sm" id="motivo-cancelamento" rows="2" maxlength="500" required></textarea>
+            <div class="d-flex gap-2 justify-content-end mt-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-fechar>Voltar</button>
+              <button type="submit" class="btn btn-sm btn-danger" id="btn-confirmar-cancelamento">Cancelar a negociação</button>
+            </div>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/campos.js"></script>
+  <script src="js/venda.js"></script>
+</body>
+</html>

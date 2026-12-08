@@ -1,0 +1,1 @@
+        pg.goto('http://localhost:8770/'+url); pg.wait_for_timeout(1000)

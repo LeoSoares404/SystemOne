@@ -48,6 +48,10 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 35 | Remuneração | Salário, comissão, dados bancários e férias protegidos pela permissão "Ver salário e comissão"; sem ela a API não devolve e não deixa apagar ao editar | mesmo padrão do custo do veículo |
 | 36 | Campos compartilhados | Máscaras, filtros, CPF/CNPJ e CEP em `campos.js` | cliente e funcionário iguais |
 | 37 | Comissão na venda | Salário opcional. Comissão: Sem comissão (não aparece como vendedor) · Informar na hora da venda · R$ fixo · %. Na negociação, o valor é sempre confirmado; R$/% vêm sugeridos | Castelo combina venda a venda; outras lojas usam fixo ou %; nem todo funcionário vende |
+| 38 | Fluxo da venda | Em negociação → Reservada (exige sinal recebido) → Concluída (carro entregue) ou Cancelada. Abrir a negociação já tira o carro da vitrine ("Em negociação"); um carro só pode estar em uma negociação aberta | Como a Castelo trabalha: sinal segura o carro, restante na entrega |
+| 39 | Carro na troca | Fica guardado na venda (VendaTroca) e só vira veículo do estoque ao concluir, como próprio, com o valor da troca como preço de compra. Cancelar venda concluída tira esses carros do estoque se ainda não foram negociados | Não sujar o estoque com carro de negociação que pode cair |
+| 40 | Contas da venda | Total do cliente = valor + despesas que o cliente paga. Falta = total − trocas − pagamentos (precisa ser zero para concluir). Lucro = ganho do carro − despesas da loja na venda − comissão + retorno da financeira. Só quem tem "ver custo e lucro" vê o lucro | Uma regra só, testada no domínio |
+| 41 | Dados da loja | Configurações › Dados da loja (permissão própria): razão social, CNPJ, endereço e logo — é o cabeçalho dos contratos | Contratos saem com os dados da loja logada |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
@@ -75,7 +79,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 3. [x] Clientes (cadastro, ficha de financiamento, documentos)
 4. [x] Permissões (administrador da plataforma, dono, perfis, usuários)
 5. [x] Funcionários / vendedores (comissão, salário, férias)
-6. [ ] Negociação / venda (troca, formas de pagamento, despesas, contrato)
+6. [~] Negociação / venda — feito: negociação, troca, despesas, pagamentos, reserva, conclusão, cancelamento, dados da loja. Falta: contrato de venda e de compra
 7. [ ] Financeiro (contas a pagar e a receber, integradas com a venda)
 8. [ ] Painel com os números da loja
 

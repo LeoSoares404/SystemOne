@@ -1,0 +1,1 @@
+    pagina(dono,'configuracoes.html','cfg_perfis', acao=lambda pg: (pg.click('#aba-perfis'), pg.click('[data-perfil=p1]')), full=True)

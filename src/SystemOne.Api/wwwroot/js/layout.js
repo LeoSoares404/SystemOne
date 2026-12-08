@@ -23,11 +23,11 @@ const layout = (() => {
       ],
     },
     {
-      id: "vendas", texto: "Vendas", icone: "receipt", pronto: false, permissao: "vendas.ver",
+      id: "vendas", texto: "Vendas", icone: "receipt", pronto: true, permissao: "vendas.ver",
       itens: [
-        { texto: "Nova negociação" },
-        { texto: "Negociações em andamento" },
-        { texto: "Vendas concluídas" },
+        { texto: "Nova negociação", href: "venda.html", permissao: "vendas.negociar" },
+        { texto: "Em andamento", href: "vendas.html" },
+        { texto: "Vendas concluídas", href: "vendas.html?situacao=concluidas" },
       ],
     },
     {
@@ -52,10 +52,12 @@ const layout = (() => {
       ],
     },
     {
-      id: "configuracoes", texto: "Configurações", icone: "gear", pronto: true, permissao: "configuracoes.usuarios",
+      id: "configuracoes", texto: "Configurações", icone: "gear", pronto: true,
+      permissao: ["configuracoes.usuarios", "configuracoes.loja"],
       itens: [
-        { texto: "Usuários", href: "configuracoes.html" },
-        { texto: "Perfis e permissões", href: "configuracoes.html#perfis" },
+        { texto: "Dados da loja", href: "loja.html", permissao: "configuracoes.loja" },
+        { texto: "Usuários", href: "configuracoes.html", permissao: "configuracoes.usuarios" },
+        { texto: "Perfis e permissões", href: "configuracoes.html#perfis", permissao: "configuracoes.usuarios" },
       ],
     },
   ];
@@ -63,6 +65,8 @@ const layout = (() => {
   let permissoes = new Set();
   /** true se o usuário logado tem a permissão. Ex.: layout.pode("estoque.editar") */
   const pode = (codigo) => permissoes.has(codigo);
+  /** Item de menu: "permissao" pode ser uma ou uma lista (basta ter uma delas). */
+  const podeItem = (p) => !p || [].concat(p).some(pode);
 
   function escapar(texto) {
     const div = document.createElement("div");
@@ -84,7 +88,7 @@ const layout = (() => {
   function htmlSubmenu(item, aberto) {
     const atual = subitemAtual(item.itens);
     const subitens = item.itens
-      .filter((i) => !i.permissao || pode(i.permissao))
+      .filter((i) => podeItem(i.permissao))
       .map((i) => {
         if (!item.pronto || !i.href) {
           return `<li><span class="submenu__item submenu__item--breve">${i.texto}</span></li>`;
@@ -99,7 +103,7 @@ const layout = (() => {
 
   function htmlMenu(paginaAtiva) {
     return menu
-      .filter((item) => !item.permissao || pode(item.permissao))
+      .filter((item) => podeItem(item.permissao))
       .map((item) => {
         const ativo = item.id === paginaAtiva;
 

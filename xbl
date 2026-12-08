@@ -1,0 +1,1 @@
+    pg=pagina(vend,'configuracoes.html','vend_cfg',h=400)

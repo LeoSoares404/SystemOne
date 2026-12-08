@@ -1,0 +1,1 @@
+dono={'id':'1','nome':'Dono Castelo','email':'dono@castelo.dev','administradorPlataforma':False,'lojaId':'x','lojaNome':'Castelo Automóveis (DEV)','dono':True,'perfil':'Dono','permissoes':TODAS}

@@ -1,0 +1,1 @@
+        if acao: acao(pg); pg.wait_for_timeout(400)

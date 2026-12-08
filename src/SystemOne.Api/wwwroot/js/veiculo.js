@@ -247,6 +247,28 @@ function atualizarCabecalho() {
   renderHistorico();
   docs.render();
   recalcular();
+  atualizarLinkVenda(v);
+}
+
+/** Botão "Negociar veículo" (disponível) ou "Ver venda nº X" (em negociação/vendido). */
+async function atualizarLinkVenda(v) {
+  const link = $("link-venda");
+  link.classList.add("d-none");
+  if (!layout.pode("vendas.ver")) return;
+
+  if (v.status === "Disponivel") {
+    if (!layout.pode("vendas.negociar")) return;
+    link.href = `venda.html?veiculo=${v.id}`;
+    link.innerHTML = '<i class="bi bi-receipt me-1" aria-hidden="true"></i>Negociar veículo';
+    link.classList.remove("d-none");
+    return;
+  }
+  const r = await api.get(`/api/vendas?${new URLSearchParams({ veiculoId: v.id, situacao: "todas" })}`);
+  const venda = r.ok ? r.dados.itens.find((x) => x.status !== "Cancelada") : null;
+  if (!venda) return;
+  link.href = `venda.html?id=${venda.id}`;
+  link.textContent = `Ver venda nº ${venda.numero}`;
+  link.classList.remove("d-none");
 }
 
 function renderDespesas() {

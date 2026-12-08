@@ -1,0 +1,1 @@
+perfis=[{"id":"p1","nome":"Administrativo","descricao":"Cadastros","permissoes":["estoque.ver","estoque.editar","clientes.ver"],"usuarios":1},{"id":"p2","nome":"Financeiro","descricao":"Contas","permissoes":["financeiro.ver","estoque.custos"],"usuarios":0},{"id":"p3","nome":"Vendas","descricao":None,"permissoes":["estoque.ver"],"usuarios":1}]

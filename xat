@@ -1,0 +1,1 @@
+        elif '/api/admin/lojas' in u: b=lojas

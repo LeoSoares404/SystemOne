@@ -1,0 +1,1 @@
+TODAS=["estoque.ver","estoque.editar","estoque.excluir","estoque.custos","clientes.ver","clientes.editar","clientes.excluir","clientes.ficha","funcionarios.ver","funcionarios.editar","funcionarios.salarios","vendas.ver","vendas.negociar","vendas.concluir","vendas.cancelar","financeiro.ver","financeiro.lancar","financeiro.baixar","configuracoes.usuarios"]

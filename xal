@@ -1,0 +1,1 @@
+det=dict(id='a1',podeVerCustos=False,operacao='Proprio',status='Disponivel',tipo='Automovel',marca='VOLKSWAGEN',modelo='Gol',anoFabricacao=2018,anoModelo=2019,placa='REW4E52',precoCompra=None,precoVenda=62000,valorFipe=60000,dataEntrada='2026-12-07',opcionais=['Ar-condicionado'],anoFormatado='18/19',diasEmEstoque=0,despesas=[],historico=[],arquivos=[])

@@ -1,0 +1,1 @@
+    print('menu vendas:', pg.inner_text('.menu').replace('\n',' | '))

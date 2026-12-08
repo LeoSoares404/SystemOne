@@ -1,0 +1,1 @@
+itens=dict(itens=[dict(id='a1',operacao='Proprio',status='Disponivel',tipo='Automovel',marca='VOLKSWAGEN',modelo='Gol',anoFormatado='18/19',placa='REW4E52',cor='Branco',km=45858,precoVenda=62000,custoTotal=None,lucroPrevisto=None,diasEmEstoque=0,dataEntrada='2026-12-07')],quantidade=1,somaPrecoVenda=62000,somaCusto=None)

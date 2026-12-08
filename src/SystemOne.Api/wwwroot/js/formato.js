@@ -16,6 +16,16 @@ const formato = (() => {
       Documentacao: "Documentação", Lavagem: "Lavagem", Vistoria: "Vistoria", Combustivel: "Combustível", Outros: "Outros",
     },
     pagador: { Loja: "Loja", Proprietario: "Proprietário" },
+    statusVenda: { EmNegociacao: "Em negociação", Reservada: "Reservada", Concluida: "Concluída", Cancelada: "Cancelada" },
+    formaPagamento: {
+      Dinheiro: "Dinheiro", Pix: "PIX", Transferencia: "Transferência", CartaoDebito: "Cartão de débito",
+      CartaoCredito: "Cartão de crédito", Financiamento: "Financiamento", Boleto: "Boleto", Cheque: "Cheque", Outro: "Outro",
+    },
+    despesaVenda: {
+      Transferencia: "Transferência", Ipva: "IPVA", Licenciamento: "Licenciamento", Vistoria: "Vistoria",
+      Despachante: "Despachante", Multas: "Multas", Outros: "Outros",
+    },
+    pagadorVenda: { Loja: "Loja paga", Cliente: "Cliente paga" },
   };
 
   return {

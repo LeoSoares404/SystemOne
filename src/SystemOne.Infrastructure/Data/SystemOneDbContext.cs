@@ -7,6 +7,7 @@ using SystemOne.Domain.Funcionarios;
 using SystemOne.Domain.Lojas;
 using SystemOne.Domain.Usuarios;
 using SystemOne.Domain.Veiculos;
+using SystemOne.Domain.Vendas;
 using SystemOne.Infrastructure.Tenancy;
 
 namespace SystemOne.Infrastructure.Data;
@@ -35,6 +36,10 @@ public class SystemOneDbContext : DbContext
     public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
     public DbSet<FeriasFuncionario> FeriasFuncionarios => Set<FeriasFuncionario>();
     public DbSet<FuncionarioDocumento> FuncionarioDocumentos => Set<FuncionarioDocumento>();
+    public DbSet<Venda> Vendas => Set<Venda>();
+    public DbSet<VendaDespesa> VendaDespesas => Set<VendaDespesa>();
+    public DbSet<VendaPagamento> VendaPagamentos => Set<VendaPagamento>();
+    public DbSet<VendaTroca> VendaTrocas => Set<VendaTroca>();
 
     /// <summary>
     /// Usado pelo filtro global. O EF Core reavalia esta propriedade a cada consulta,

@@ -1,0 +1,1 @@
+usuarios=[{"id":"v1","usuarioId":"1","nome":"Dono Castelo","email":"dono@castelo.dev","dono":True,"perfilId":None,"perfilNome":"Dono","ativo":True,"ultimoAcesso":"2026-12-08T10:00:00Z","souEu":True},{"id":"v2","usuarioId":"2","nome":"Ana Paula","email":"ana@castelo.dev","dono":False,"perfilId":"p3","perfilNome":"Vendas","ativo":True,"ultimoAcesso":None,"souEu":False}]

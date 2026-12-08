@@ -11,6 +11,7 @@ using SystemOne.Api.Comum;
 using SystemOne.Api.Veiculos;
 using SystemOne.Domain.Usuarios;
 using SystemOne.Domain.Veiculos;
+using SystemOne.Domain.Vendas;
 using SystemOne.Infrastructure.Data;
 
 namespace SystemOne.Api.Controllers;
@@ -165,6 +166,9 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
 
         if (veiculo.Status == StatusVeiculo.Vendido)
             return Problem("Veículo vendido não pode ser excluído.", statusCode: StatusCodes.Status409Conflict);
+        if (await db.Vendas.AnyAsync(v => v.VeiculoId == id && v.Status != StatusVenda.Cancelada))
+            return Problem("Este veículo está numa negociação. Cancele a negociação antes de excluir.",
+                statusCode: StatusCodes.Status409Conflict);
 
         RegistrarHistorico(id, "Veículo excluído.");
         db.Veiculos.Remove(veiculo);

@@ -39,6 +39,7 @@ public static class Permissoes
 
     // ===== Configurações =====
     public const string ConfiguracoesUsuarios = "configuracoes.usuarios";
+    public const string ConfiguracoesLoja = "configuracoes.loja";
 
     public record Item(string Codigo, string Modulo, string Nome, string Descricao);
 
@@ -69,6 +70,7 @@ public static class Permissoes
         new(FinanceiroBaixar, "Financeiro", "Dar baixa", "Registrar pagamentos e recebimentos."),
 
         new(ConfiguracoesUsuarios, "Configurações", "Usuários e perfis", "Criar logins, perfis e definir permissões."),
+        new(ConfiguracoesLoja, "Configurações", "Dados da loja e contratos", "Alterar endereço, telefone, logo e os textos dos contratos."),
     ];
 
     public static readonly IReadOnlyCollection<string> Todas = Catalogo.Select(p => p.Codigo).ToArray();

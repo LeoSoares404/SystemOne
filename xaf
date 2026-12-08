@@ -1,0 +1,1 @@
+vend={'id':'2','nome':'Ana Paula','email':'ana@castelo.dev','administradorPlataforma':False,'lojaId':'x','lojaNome':'Castelo Automóveis (DEV)','dono':False,'perfil':'Vendas','permissoes':["estoque.ver","clientes.ver","clientes.editar","vendas.ver","vendas.negociar"]}

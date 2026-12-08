@@ -1,0 +1,1 @@
+        pg=br.new_page(viewport={'width':w,'height':h}); pg.route('**/api/**',fazer_rota(me)); pg.on('pageerror',lambda e: errs.append(nome+': '+str(e)))
