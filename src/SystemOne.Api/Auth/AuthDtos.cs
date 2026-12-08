@@ -12,10 +12,23 @@ public record LoginRequest(
 
     bool Lembrar = false);
 
+/// <summary>Quem está logado e o que pode fazer. O front usa para montar menu e esconder o que não pode.</summary>
 public record UsuarioLogadoResponse(
     Guid Id,
     string Nome,
     string Email,
-    string Perfil,
-    Guid LojaId,
-    string LojaNome);
+    bool AdministradorPlataforma,
+    Guid? LojaId,
+    string? LojaNome,
+    bool Dono,
+    string? Perfil,
+    IEnumerable<string> Permissoes)
+{
+    public static UsuarioLogadoResponse De(Acesso a) => new(
+        a.UsuarioId, a.Nome, a.Email, a.AdministradorPlataforma, a.LojaId, a.LojaNome, a.Dono, a.PerfilNome,
+        a.Dono ? Domain.Usuarios.Permissoes.Todas : a.Permissoes.OrderBy(p => p));
+}
+
+public record TrocarSenhaRequest(
+    [Required(ErrorMessage = "Informe a senha atual.")] string SenhaAtual,
+    [Required(ErrorMessage = "Informe a nova senha.")] string NovaSenha);

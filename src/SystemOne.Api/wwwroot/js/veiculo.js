@@ -111,7 +111,8 @@ function operacao() {
 
 function atualizarOperacao() {
   const consignado = operacao() === "Consignado";
-  document.querySelectorAll(".so-proprio").forEach((e) => e.classList.toggle("d-none", consignado));
+  const semPermissao = (e) => e.dataset.permissao && !layout.pode(e.dataset.permissao);
+  document.querySelectorAll(".so-proprio").forEach((e) => e.classList.toggle("d-none", consignado || semPermissao(e)));
   document.querySelectorAll(".so-consignado").forEach((e) => e.classList.toggle("d-none", !consignado));
 
   $("rotulo-custo").textContent = consignado ? "Custo para a loja" : "Custo do carro";
@@ -236,11 +237,11 @@ function atualizarCabecalho() {
   $("titulo-status").innerHTML =
     `<span class="etiqueta etiqueta--${v.status.toLowerCase()}">${formato.nomes.status[v.status]}</span>`;
 
-  $("btn-excluir").classList.toggle("d-none", v.status === "Vendido");
+  $("btn-excluir").classList.toggle("d-none", v.status === "Vendido" || !layout.pode("estoque.excluir"));
   $("btn-salvar").textContent = "Salvar alterações";
-  $("bloco-despesas").classList.remove("d-none");
+  $("bloco-despesas").classList.toggle("d-none", !v.podeVerCustos);
   $("bloco-historico").classList.remove("d-none");
-  $("numeros-nota").textContent = "Inclui as despesas lançadas ao lado.";
+  $("numeros-nota").textContent = v.podeVerCustos ? "Inclui as despesas lançadas ao lado." : "";
 
   renderDespesas();
   renderHistorico();
@@ -268,8 +269,8 @@ function renderDespesas() {
       </div>
       <div class="text-end">
         <div class="text-nowrap">${formato.dinheiro(d.valor)}</div>
-        <button type="button" class="btn btn-link btn-sm text-danger p-0" data-remover="${d.id}"
-                aria-label="Remover despesa ${formato.escapar(d.descricao)}">Remover</button>
+        ${layout.pode("estoque.editar") ? `<button type="button" class="btn btn-link btn-sm text-danger p-0" data-remover="${d.id}"
+                aria-label="Remover despesa ${formato.escapar(d.descricao)}">Remover</button>` : ""}
       </div>
     </li>`).join("");
 }
@@ -332,6 +333,7 @@ const docs = criarDocumentos({
     Procuracao: "Procuração", Foto: "Foto", Outro: "Outro documento",
   },
   lista: () => veiculoAtual?.arquivos ?? [],
+  podeEditar: () => layout.pode("estoque.editar"),
   aoAtualizar: (dados) => { veiculoAtual = dados; atualizarCabecalho(); },
   erro: (t) => mostrarErro(t),
   sucesso: (t) => mostrarSucesso(t),
@@ -498,6 +500,10 @@ $("fipe-ano").addEventListener("change", async () => {
 // Início
 // ---------------------------------------------------------
 layout.iniciar().then(async () => {
+  if (!veiculoId && !layout.pode("estoque.editar")) {
+    window.location.replace("estoque.html"); // sem permissão para cadastrar
+    return;
+  }
   if (!veiculoId) {
     renderOpcionais();
     docs.render();
@@ -518,6 +524,7 @@ layout.iniciar().then(async () => {
   veiculoAtual = r.dados;
   preencher(veiculoAtual);
   anoModeloEditado = true;
+  if (!layout.pode("estoque.editar")) layout.somenteLeitura(form, "Você pode ver este veículo, mas não alterar.");
   $("despesa-data").value = formato.hojeIso();
   atualizarCabecalho();
 });

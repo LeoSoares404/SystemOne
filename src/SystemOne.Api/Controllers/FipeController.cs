@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
+using SystemOne.Api.Auth;
+using SystemOne.Domain.Usuarios;
 
 namespace SystemOne.Api.Controllers;
 
@@ -14,6 +16,7 @@ namespace SystemOne.Api.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[Permissao(Permissoes.EstoqueEditar)]
 [Route("api/fipe")]
 public class FipeController(IHttpClientFactory httpClientFactory, IMemoryCache cache, ILogger<FipeController> logger)
     : ControllerBase

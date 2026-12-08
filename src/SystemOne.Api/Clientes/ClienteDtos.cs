@@ -73,5 +73,8 @@ public class ClienteDetalheResponse : ClienteForm
 {
     public Guid Id { get; set; }
     public DateTime CriadoEm { get; set; }
+
+    /// <summary>False = a ficha de financiamento vem vazia (sem permissão).</summary>
+    public bool PodeVerFicha { get; set; }
     public List<DocumentoClienteResponse> Documentos { get; set; } = [];
 }

@@ -103,7 +103,7 @@ public record VeiculoListaItem(
     string? Cor,
     int? Km,
     decimal? PrecoVenda,
-    decimal CustoTotal,
+    decimal? CustoTotal,      // null = usuário sem permissão "ver custo e lucro"
     decimal? LucroPrevisto,
     int DiasEmEstoque,
     DateOnly DataEntrada);
@@ -112,7 +112,7 @@ public record VeiculoListaResponse(
     List<VeiculoListaItem> Itens,
     int Quantidade,
     decimal SomaPrecoVenda,
-    decimal SomaCusto);
+    decimal? SomaCusto);
 
 public record DespesaResponse(
     Guid Id, DateOnly Data, CategoriaDespesa Categoria, string Descricao, decimal Valor, PagadorDespesa Pagador);
@@ -137,9 +137,11 @@ public class VeiculoDetalheResponse : VeiculoForm
     public DateOnly? DataNegociacao { get; set; }
     public DateOnly? DataVenda { get; set; }
     public string AnoFormatado { get; set; } = "";
-    public decimal TotalDespesasLoja { get; set; }
-    public decimal TotalDespesasProprietario { get; set; }
-    public decimal CustoTotal { get; set; }
+    /// <summary>False = custos, despesas e lucro vêm vazios (sem permissão "ver custo e lucro").</summary>
+    public bool PodeVerCustos { get; set; }
+    public decimal? TotalDespesasLoja { get; set; }
+    public decimal? TotalDespesasProprietario { get; set; }
+    public decimal? CustoTotal { get; set; }
     public decimal? LucroPrevisto { get; set; }
     public decimal? MargemPercentual { get; set; }
     public int DiasEmEstoque { get; set; }

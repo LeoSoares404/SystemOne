@@ -15,15 +15,49 @@ public class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         builder.Property(u => u.Email).HasMaxLength(150).IsRequired();
         builder.Property(u => u.SenhaHash).IsRequired();
 
-        // Enum salvo como texto ("Dono", "Administrativo"): mais legível no banco.
-        builder.Property(u => u.Perfil).HasConversion<string>().HasMaxLength(30);
-
-        // Email é o login, então não pode repetir em lugar nenhum do sistema.
+        // E-mail é o login: não pode repetir em lugar nenhum do sistema.
         builder.HasIndex(u => u.Email).IsUnique();
 
-        builder.HasOne<Loja>()
-            .WithMany()
-            .HasForeignKey(u => u.LojaId)
+        builder.HasMany(u => u.Vinculos)
+            .WithOne(v => v.Usuario)
+            .HasForeignKey(v => v.UsuarioId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class UsuarioLojaConfiguration : IEntityTypeConfiguration<UsuarioLoja>
+{
+    public void Configure(EntityTypeBuilder<UsuarioLoja> builder)
+    {
+        builder.ToTable("UsuarioLojas");
+
+        // Uma pessoa tem no máximo um vínculo (ativo) com cada loja.
+        builder.HasIndex(v => new { v.LojaId, v.UsuarioId })
+            .IsUnique()
+            .HasFilter("\"Excluido\" = false");
+
+        builder.HasOne<Loja>().WithMany().HasForeignKey(v => v.LojaId).OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(v => v.Perfil)
+            .WithMany()
+            .HasForeignKey(v => v.PerfilId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class PerfilConfiguration : IEntityTypeConfiguration<Perfil>
+{
+    public void Configure(EntityTypeBuilder<Perfil> builder)
+    {
+        builder.ToTable("Perfis");
+        builder.Property(p => p.Nome).HasMaxLength(60).IsRequired();
+        builder.Property(p => p.Descricao).HasMaxLength(200);
+        builder.Property(p => p.Permissoes); // text[] no PostgreSQL
+
+        builder.HasIndex(p => new { p.LojaId, p.Nome })
+            .IsUnique()
+            .HasFilter("\"Excluido\" = false");
+
+        builder.HasOne<Loja>().WithMany().HasForeignKey(p => p.LojaId).OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -49,7 +49,7 @@ function linha(v) {
         ${v.diasEmEstoque} ${v.diasEmEstoque === 1 ? "dia" : "dias"}
       </td>
       <td class="text-end text-nowrap">${formato.dinheiro(v.precoVenda)}</td>
-      <td class="text-end text-nowrap d-none d-lg-table-cell">${lucro}</td>
+      ${layout.pode("estoque.custos") ? `<td class="text-end text-nowrap d-none d-lg-table-cell">${lucro}</td>` : ""}
       <td class="d-none d-sm-table-cell">${etiquetaStatus(v.status)}</td>
     </tr>`;
 }
@@ -68,14 +68,14 @@ async function carregar() {
   resumo.innerHTML = `
     <div><strong>${quantidade}</strong> ${quantidade === 1 ? "veículo" : "veículos"}</div>
     <div>Valor anunciado <strong>${formato.dinheiro(somaPrecoVenda)}</strong></div>
-    <div>Custo <strong>${formato.dinheiro(somaCusto)}</strong></div>`;
+    ${somaCusto != null ? `<div>Custo <strong>${formato.dinheiro(somaCusto)}</strong></div>` : ""}`;
 
   if (itens.length === 0) {
     const filtrando = campoBusca.value.trim() || campoSituacao.value || campoOperacao.value;
     corpo.innerHTML = `<tr><td colspan="7" class="vazio">
       ${filtrando
         ? "Nenhum veículo encontrado com esses filtros."
-        : 'O estoque está vazio. <a href="veiculo.html">Cadastre o primeiro veículo</a>.'}
+        : layout.pode("estoque.editar") ? 'O estoque está vazio. <a href="veiculo.html">Cadastre o primeiro veículo</a>.' : "O estoque está vazio."}
     </td></tr>`;
     return;
   }

@@ -10,16 +10,20 @@
 // =========================================================
 const layout = (() => {
   // Itens do menu. "pronto: false" aparece desabilitado até o módulo existir.
-  // "perfis" restringe quem vê o item (sem a chave, todos veem).
+  // "permissao": só aparece para quem tem a permissão (o dono tem todas).
   const menu = [
     { id: "painel",        texto: "Painel",        href: "painel.html",        icone: "speedometer2", pronto: true },
-    { id: "estoque",       texto: "Estoque",       href: "estoque.html",       icone: "car-front",    pronto: true },
-    { id: "vendas",        texto: "Vendas",        href: "vendas.html",        icone: "receipt",      pronto: false },
-    { id: "clientes",      texto: "Clientes",      href: "clientes.html",      icone: "people",       pronto: true },
-    { id: "funcionarios",  texto: "Funcionários",  href: "funcionarios.html",  icone: "person-badge", pronto: false },
-    { id: "financeiro",    texto: "Financeiro",    href: "financeiro.html",    icone: "cash-coin",    pronto: false },
-    { id: "configuracoes", texto: "Configurações", href: "configuracoes.html", icone: "gear",         pronto: false, perfis: ["Dono"] },
+    { id: "estoque",       texto: "Estoque",       href: "estoque.html",       icone: "car-front",    pronto: true,  permissao: "estoque.ver" },
+    { id: "vendas",        texto: "Vendas",        href: "vendas.html",        icone: "receipt",      pronto: false, permissao: "vendas.ver" },
+    { id: "clientes",      texto: "Clientes",      href: "clientes.html",      icone: "people",       pronto: true,  permissao: "clientes.ver" },
+    { id: "funcionarios",  texto: "Funcionários",  href: "funcionarios.html",  icone: "person-badge", pronto: false, permissao: "funcionarios.ver" },
+    { id: "financeiro",    texto: "Financeiro",    href: "financeiro.html",    icone: "cash-coin",    pronto: false, permissao: "financeiro.ver" },
+    { id: "configuracoes", texto: "Configurações", href: "configuracoes.html", icone: "gear",         pronto: true,  permissao: "configuracoes.usuarios" },
   ];
+
+  let permissoes = new Set();
+  /** true se o usuário logado tem a permissão. Ex.: layout.pode("estoque.editar") */
+  const pode = (codigo) => permissoes.has(codigo);
 
   function escapar(texto) {
     const div = document.createElement("div");
@@ -27,9 +31,9 @@ const layout = (() => {
     return div.innerHTML;
   }
 
-  function htmlMenu(paginaAtiva, perfil) {
+  function htmlMenu(paginaAtiva) {
     return menu
-      .filter((item) => !item.perfis || item.perfis.includes(perfil))
+      .filter((item) => !item.permissao || pode(item.permissao))
       .map((item) => {
         const ativo = item.id === paginaAtiva;
         if (!item.pronto) {
@@ -69,7 +73,7 @@ const layout = (() => {
           </div>
         </a>
         <nav>
-          <ul class="menu">${htmlMenu(paginaAtiva, usuario.perfil)}</ul>
+          <ul class="menu">${htmlMenu(paginaAtiva)}</ul>
         </nav>
       </aside>
 
@@ -82,7 +86,7 @@ const layout = (() => {
           <div class="topo__loja">${escapar(usuario.lojaNome)}</div>
           <div class="topo__usuario">
             <span class="topo__nome">${escapar(usuario.nome)}
-              <small>${usuario.perfil === "Dono" ? "Dono" : "Administrativo"}</small>
+              <small>${escapar(usuario.perfil || "")}</small>
             </span>
             <button type="button" id="btn-sair" class="btn btn-outline-secondary btn-sm">Sair</button>
           </div>
@@ -115,16 +119,62 @@ const layout = (() => {
     document.body.classList.add("app-pronto");
   }
 
-  /** Confere a sessão, monta o layout e devolve o usuário logado. */
+  /** Esconde tudo que tiver data-permissao="codigo" e o usuário não puder. */
+  function aplicarPermissoes(raiz = document) {
+    raiz.querySelectorAll("[data-permissao]").forEach((el) => {
+      if (el === document.body) return; // a permissão da página é tratada em iniciar()
+      if (!pode(el.dataset.permissao)) el.classList.add("d-none");
+    });
+  }
+
+  /** Deixa um formulário só para leitura (quem pode ver mas não pode editar). */
+  function somenteLeitura(form, aviso) {
+    form.querySelectorAll("input, select, textarea").forEach((el) => { el.disabled = true; });
+    form.querySelectorAll("[data-edicao]").forEach((el) => el.classList.add("d-none"));
+    form.querySelectorAll("a.btn").forEach((a) => { if (a.textContent.trim() === "Cancelar") a.textContent = "Voltar"; });
+    if (aviso) {
+      const p = document.createElement("div");
+      p.className = "alert alert-secondary";
+      p.textContent = aviso;
+      form.prepend(p);
+    }
+  }
+
+  /** Página que o usuário não pode ver: troca o conteúdo por uma explicação. */
+  function semPermissao() {
+    document.getElementById("conteudo").innerHTML = `
+      <div class="painel-vazio mt-4">
+        <h1 class="h5">Você não tem acesso a esta tela</h1>
+        <p>Se precisar, peça ao dono da loja para liberar no seu perfil. <a href="painel.html">Voltar ao painel</a></p>
+      </div>`;
+  }
+
+  /**
+   * Confere a sessão, monta o layout e devolve o usuário logado.
+   * Se a página tiver <body data-permissao="...">, confere também a permissão.
+   */
   async function iniciar() {
     const r = await api.get("/api/auth/me");
     if (!r.ok) {
       window.location.replace("index.html");
       return new Promise(() => {}); // nunca resolve: a página já está saindo
     }
+    if (r.dados.administradorPlataforma) {
+      window.location.replace("admin.html");
+      return new Promise(() => {});
+    }
+
+    permissoes = new Set(r.dados.permissoes || []);
     montar(r.dados);
+    aplicarPermissoes();
+
+    const exigida = document.body.dataset.permissao;
+    if (exigida && !pode(exigida)) {
+      semPermissao();
+      return new Promise(() => {}); // o resto da página não roda
+    }
     return r.dados;
   }
 
-  return { iniciar };
+  return { iniciar, pode, aplicarPermissoes, somenteLeitura };
 })();

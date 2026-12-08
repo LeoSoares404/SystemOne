@@ -297,6 +297,7 @@ const docs = criarDocumentos({
     ComprovanteRenda: "Comprovante de renda", ContratoSocial: "Contrato social", Outro: "Outro documento",
   },
   lista: () => clienteAtual?.documentos ?? [],
+  podeEditar: () => layout.pode("clientes.editar"),
   aoAtualizar: (dados) => { clienteAtual = dados; },
   erro: (t) => mostrarErro(t),
   sucesso: (t) => mostrarSucesso(t),
@@ -314,7 +315,7 @@ function atualizarCabecalho() {
   if (c.cpfCnpj) partes.push(formato.documento(c.cpfCnpj));
   if (c.criadoEm) partes.push(`cliente desde ${formato.diaDe(c.criadoEm)}`);
   $("titulo-info").textContent = partes.join(" · ");
-  $("btn-excluir").classList.remove("d-none");
+  $("btn-excluir").classList.toggle("d-none", !layout.pode("clientes.excluir"));
   $("btn-salvar").textContent = "Salvar alterações";
   docs.render();
 }
@@ -370,6 +371,10 @@ $("btn-excluir").addEventListener("click", async () => {
 // Início
 // ---------------------------------------------------------
 layout.iniciar().then(async () => {
+  if (!clienteId && !layout.pode("clientes.editar")) {
+    window.location.replace("clientes.html"); // sem permissão para cadastrar
+    return;
+  }
   if (!clienteId) {
     atualizarTipoPessoa();
     docs.render();
@@ -386,4 +391,8 @@ layout.iniciar().then(async () => {
   clienteAtual = r.dados;
   preencher(clienteAtual);
   atualizarCabecalho();
+  if (!layout.pode("clientes.editar")) {
+    layout.somenteLeitura(form, "Você pode ver este cliente, mas não alterar.");
+    $("referencias").querySelectorAll("[data-remover-referencia]").forEach((b) => b.classList.add("d-none"));
+  }
 });

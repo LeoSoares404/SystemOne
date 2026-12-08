@@ -10,8 +10,10 @@ const botao = document.getElementById("btn-entrar");
 const botaoMostrar = document.getElementById("mostrar-senha");
 
 // Se já existe uma sessão válida, vai direto pro painel.
+const destino = (usuario) => (usuario.administradorPlataforma ? "admin.html" : "painel.html");
+
 api.get("/api/auth/me").then((r) => {
-  if (r.ok) window.location.replace("painel.html");
+  if (r.ok) window.location.replace(destino(r.dados));
 });
 
 botaoMostrar.addEventListener("click", () => {
@@ -51,7 +53,7 @@ form.addEventListener("submit", async (evento) => {
     const r = await api.post("/api/auth/login", { email, senha, lembrar: campoLembrar.checked });
 
     if (r.ok) {
-      window.location.replace("painel.html");
+      window.location.replace(destino(r.dados));
       return;
     }
 

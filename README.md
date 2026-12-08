@@ -48,9 +48,9 @@ docs/
    ```
    Acesse **http://localhost:5171** (tela de login).
 
-   Na primeira execução em desenvolvimento, o sistema cria uma loja de teste:
-   - E-mail: `dono@castelo.dev`
-   - Senha: `Castelo@123`
+   Na primeira execução em desenvolvimento, o sistema cria:
+   - **Administrador da plataforma:** `admin@systemone.dev` / `Admin@123` (cria lojas e donos)
+   - **Dono da loja de teste:** `dono@castelo.dev` / `Castelo@123`
 
 ## Front-end
 Fica em `src/SystemOne.Api/wwwroot` (HTML + Bootstrap + JavaScript) e é servido pela própria API.

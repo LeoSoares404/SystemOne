@@ -49,7 +49,7 @@ async function carregar() {
     ? itens.map(linha).join("")
     : `<tr><td colspan="5" class="vazio">${busca
         ? "Nenhum cliente encontrado com essa busca."
-        : 'Nenhum cliente cadastrado ainda. <a href="cliente.html">Cadastre o primeiro</a>.'}</td></tr>`;
+        : layout.pode("clientes.editar") ? 'Nenhum cliente cadastrado ainda. <a href="cliente.html">Cadastre o primeiro</a>.' : "Nenhum cliente cadastrado ainda."}</td></tr>`;
 
   const paginas = Math.max(1, Math.ceil(total / tamanhoPagina));
   paginacao.hidden = paginas <= 1;

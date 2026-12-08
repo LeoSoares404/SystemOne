@@ -22,6 +22,8 @@ public class SystemOneDbContext : DbContext
 
     public DbSet<Loja> Lojas => Set<Loja>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<UsuarioLoja> UsuarioLojas => Set<UsuarioLoja>();
+    public DbSet<Perfil> Perfis => Set<Perfil>();
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<VeiculoDespesa> VeiculoDespesas => Set<VeiculoDespesa>();
     public DbSet<VeiculoHistorico> VeiculoHistoricos => Set<VeiculoHistorico>();

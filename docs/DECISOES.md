@@ -22,7 +22,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 8 | Exclusão | Soft delete (`Excluido`, `ExcluidoEm`) | histórico e auditoria |
 | 9 | Anexos | Tabela `Arquivo` + tabelas de vínculo (`ClienteDocumento`, `VeiculoArquivo`, `VendaArquivo`) | um serviço de upload pra tudo, com FKs reais |
 | 10 | Arquivos | Storage de objetos privado (pasta local em dev; S3/R2/Azure em produção), acesso por link temporário | não pesar o banco; LGPD |
-| 11 | Usuário x Funcionário | Usuário faz login (Dono/Administrativo); Funcionário não acessa o sistema | vendedor não usa o sistema |
+| 11 | Usuário x Funcionário | Usuário faz login; Funcionário é cadastro de RH e pode nem ter login | vendedor pode não usar o sistema |
 | 12 | Comissão | No cadastro do vendedor: tipo (fixo/percentual) + valor; copiada (snapshot) para a venda e editável nela | Castelo: R$250 fixo; outra loja: 5% |
 | 14 | Login | E-mail + senha (hash com `PasswordHasher` do ASP.NET Identity) | padrão; e-mail serve para recuperar senha |
 | 15 | Sessão | JWT guardado em cookie HttpOnly + SameSite=Strict, com a claim `loja_id` | o JavaScript não consegue ler o token (proteção contra XSS) |
@@ -39,6 +39,11 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 26 | CPF/CNPJ | Validados pelos dígitos verificadores (front e API), únicos por loja, guardados só com números | evita duplicidade e erro de digitação |
 | 27 | Endereço | Busca pelo CEP no ViaCEP direto do navegador | gratuito, sem passar pela nossa API |
 | 28 | Documentos | Componente `documentos.js` único para veículo e cliente | mesmo comportamento em todo o sistema |
+| 29 | Acesso | Três níveis: administrador da plataforma (cria lojas e donos) → dono (pode tudo na loja) → equipe (por perfil) | cada loja decide quem vê o quê |
+| 30 | Usuário x loja | Usuário é global; `UsuarioLoja` (vínculo) guarda loja, perfil e se é dono | o mesmo login poderá entrar em duas lojas (caso do Alex) sem refazer nada |
+| 31 | Permissões | Perfis montados pelo dono a partir de um catálogo fixo (`Permissoes.cs`); "ver" separado de "mexer"; "ver custo e lucro" à parte | mudar um perfil vale para todos que usam |
+| 32 | Onde a permissão é checada | No banco a cada requisição (`AcessoAtual`), não no token; API bloqueia com `[Permissao]`, a tela só esconde | tirar acesso vale na hora; a segurança está no servidor |
+| 33 | Dados protegidos | Sem "ver custo e lucro": API não devolve compra, despesas, custo, lucro e margem, e não deixa apagar o preço de compra ao editar. Sem "ficha": mesma regra para a ficha de financiamento | esconder só na tela não protege |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
@@ -49,7 +54,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 
 ## Pendências
 - [ ] Funcionário: precisa de PIS, CTPS, dados bancários?
-- [ ] Um dono pode ter mais de uma loja com o mesmo login? (hoje: 1 usuário = 1 loja)
+- [ ] Dono com duas lojas (Alex, dois CNPJ): modelo de dados pronto (vínculos); falta a escolha de loja no login — etapa separada
 - [ ] Modelos de contrato (PDF) da Castelo
 - [x] Castelo trabalha com consignado (sim)
 - [ ] Castelo emite NF-e pelo CarSales? (Leo vai confirmar) — se sim, fase própria com serviço de emissão

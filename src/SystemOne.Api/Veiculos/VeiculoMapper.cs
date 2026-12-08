@@ -61,8 +61,29 @@ public static class VeiculoMapper
         v.Normalizar();
     }
 
-    public static VeiculoDetalheResponse ParaDetalhe(Veiculo v, DateOnly hoje) => new()
+    public static VeiculoDetalheResponse ParaDetalhe(Veiculo v, DateOnly hoje, bool verCustos)
     {
+        var r = ParaDetalheCompleto(v, hoje);
+        if (verCustos) return r;
+
+        // Sem a permissão "ver custo e lucro": apaga tudo que revela quanto a loja pagou/gastou.
+        r.PodeVerCustos = false;
+        r.PrecoCompra = null;
+        r.TotalDespesasLoja = null;
+        r.TotalDespesasProprietario = null;
+        r.CustoTotal = null;
+        r.LucroPrevisto = null;
+        r.MargemPercentual = null;
+        r.Despesas = [];
+        r.Historico = r.Historico
+            .Where(h => !h.Descricao.StartsWith("Preço de compra") && !h.Descricao.StartsWith("Despesa"))
+            .ToList();
+        return r;
+    }
+
+    private static VeiculoDetalheResponse ParaDetalheCompleto(Veiculo v, DateOnly hoje) => new()
+    {
+        PodeVerCustos = true,
         Id = v.Id,
         Operacao = v.Operacao,
         Status = v.Status,

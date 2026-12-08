@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using SystemOne.Api.Arquivos;
+using SystemOne.Api.Auth;
 using SystemOne.Api.Clientes;
 using SystemOne.Api.Comum;
 using SystemOne.Domain.Clientes;
 using SystemOne.Domain.Comum;
+using SystemOne.Domain.Usuarios;
 using SystemOne.Infrastructure.Data;
 
 namespace SystemOne.Api.Controllers;
@@ -15,7 +17,8 @@ namespace SystemOne.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/clientes")]
-public partial class ClientesController(SystemOneDbContext db, ArquivoService arquivos) : ControllerBase
+[Permissao(Permissoes.ClientesVer)]
+public partial class ClientesController(SystemOneDbContext db, ArquivoService arquivos, AcessoAtual acesso) : ControllerBase
 {
     // Mesmas regras da tela (cliente.html), repetidas aqui porque o servidor nunca confia só no navegador.
     [GeneratedRegex(@"^[0-9X.\-]{4,20}$")] private static partial Regex RgValido();
@@ -70,39 +73,47 @@ public partial class ClientesController(SystemOneDbContext db, ArquivoService ar
     public async Task<ActionResult<ClienteDetalheResponse>> Obter(Guid id)
     {
         var cliente = await CarregarCompleto(id);
-        return cliente is null ? NotFound() : ParaDetalhe(cliente);
+        return cliente is null ? NotFound() : await Detalhe(cliente);
     }
 
     // ===================== CRIAR / EDITAR / EXCLUIR =====================
 
+    [Permissao(Permissoes.ClientesEditar)]
     [HttpPost]
     public async Task<ActionResult<ClienteDetalheResponse>> Criar(ClienteForm form)
     {
         var cliente = new Cliente { Nome = form.Nome };
         Aplicar(form, cliente);
+        if (!await acesso.PodeAsync(Permissoes.ClientesFicha))
+            cliente.Ficha = new FichaFinanciamento();
 
         if (!await Validar(cliente, idAtual: null))
             return ValidationProblem(ModelState);
 
         db.Clientes.Add(cliente);
         await db.SaveChangesAsync();
-        return CreatedAtAction(nameof(Obter), new { id = cliente.Id }, ParaDetalhe((await CarregarCompleto(cliente.Id))!));
+        return CreatedAtAction(nameof(Obter), new { id = cliente.Id }, await Detalhe((await CarregarCompleto(cliente.Id))!));
     }
 
+    [Permissao(Permissoes.ClientesEditar)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ClienteDetalheResponse>> Editar(Guid id, ClienteForm form)
     {
         var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.Id == id);
         if (cliente is null) return NotFound();
 
+        var fichaAnterior = cliente.Ficha;
         Aplicar(form, cliente);
+        if (!await acesso.PodeAsync(Permissoes.ClientesFicha))
+            cliente.Ficha = fichaAnterior; // a tela dele não mostra a ficha: não pode apagá-la
         if (!await Validar(cliente, idAtual: id))
             return ValidationProblem(ModelState);
 
         await db.SaveChangesAsync();
-        return ParaDetalhe((await CarregarCompleto(id))!);
+        return await Detalhe((await CarregarCompleto(id))!);
     }
 
+    [Permissao(Permissoes.ClientesExcluir)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Excluir(Guid id)
     {
@@ -117,6 +128,7 @@ public partial class ClientesController(SystemOneDbContext db, ArquivoService ar
 
     // ===================== DOCUMENTOS =====================
 
+    [Permissao(Permissoes.ClientesEditar)]
     [HttpPost("{id:guid}/documentos")]
     [RequestSizeLimit(16 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 16 * 1024 * 1024)]
@@ -139,7 +151,7 @@ public partial class ClientesController(SystemOneDbContext db, ArquivoService ar
         });
 
         await db.SaveChangesAsync();
-        return ParaDetalhe((await CarregarCompleto(id))!);
+        return await Detalhe((await CarregarCompleto(id))!);
     }
 
     [HttpGet("{id:guid}/documentos/{documentoId:guid}")]
@@ -165,6 +177,7 @@ public partial class ClientesController(SystemOneDbContext db, ArquivoService ar
         return File(conteudo, documento.Arquivo.TipoConteudo);
     }
 
+    [Permissao(Permissoes.ClientesEditar)]
     [HttpDelete("{id:guid}/documentos/{documentoId:guid}")]
     public async Task<ActionResult<ClienteDetalheResponse>> RemoverDocumento(Guid id, Guid documentoId)
     {
@@ -176,7 +189,7 @@ public partial class ClientesController(SystemOneDbContext db, ArquivoService ar
         db.ClienteDocumentos.Remove(documento); // soft delete: o arquivo continua guardado
         db.Arquivos.Remove(documento.Arquivo);
         await db.SaveChangesAsync();
-        return ParaDetalhe((await CarregarCompleto(id))!);
+        return await Detalhe((await CarregarCompleto(id))!);
     }
 
     // ===================== AUXILIARES =====================
@@ -325,8 +338,18 @@ public partial class ClientesController(SystemOneDbContext db, ArquivoService ar
         return ModelState.IsValid;
     }
 
+    private async Task<ClienteDetalheResponse> Detalhe(Cliente c)
+    {
+        var r = ParaDetalhe(c);
+        if (await acesso.PodeAsync(Permissoes.ClientesFicha)) return r;
+        r.PodeVerFicha = false;
+        r.Ficha = new FichaFinanciamento();
+        return r;
+    }
+
     private static ClienteDetalheResponse ParaDetalhe(Cliente c) => new()
     {
+        PodeVerFicha = true,
         Id = c.Id,
         CriadoEm = c.CriadoEm,
         TipoPessoa = c.TipoPessoa,

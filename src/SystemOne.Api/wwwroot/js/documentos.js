@@ -11,7 +11,7 @@
 //   erro: mostrarErro, sucesso: mostrarSucesso,
 // });
 // =========================================================
-function criarDocumentos({ url, nomes, lista, aoAtualizar, erro, sucesso }) {
+function criarDocumentos({ url, nomes, lista, aoAtualizar, erro, sucesso, podeEditar = () => true }) {
   const TIPOS_ACEITOS = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
   const TAMANHO_MAXIMO = 15 * 1024 * 1024;
   const el = (id) => document.getElementById(id);
@@ -38,8 +38,8 @@ function criarDocumentos({ url, nomes, lista, aoAtualizar, erro, sucesso }) {
         </div>
         <a class="btn btn-link btn-sm p-0" href="${base}/${a.id}?baixar=true"
            aria-label="Baixar ${formato.escapar(a.nomeOriginal)}"><i class="bi bi-download" aria-hidden="true"></i></a>
-        <button type="button" class="btn btn-link btn-sm text-danger p-0" data-remover-arquivo="${a.id}"
-                aria-label="Remover ${formato.escapar(a.nomeOriginal)}">Remover</button>
+        ${podeEditar() ? `<button type="button" class="btn btn-link btn-sm text-danger p-0" data-remover-arquivo="${a.id}"
+                aria-label="Remover ${formato.escapar(a.nomeOriginal)}">Remover</button>` : ""}
       </li>`);
 
     const naFila = pendentes.map((p, i) => `
@@ -55,6 +55,7 @@ function criarDocumentos({ url, nomes, lista, aoAtualizar, erro, sucesso }) {
       </li>`);
 
     const itens = [...enviados, ...naFila];
+    el("area-envio").classList.toggle("d-none", !podeEditar());
     el("lista-arquivos").innerHTML = itens.length
       ? itens.join("")
       : '<li class="text-secondary small lista-arquivos__vazio">Nenhum documento anexado.</li>';

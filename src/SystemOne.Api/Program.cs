@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using SystemOne.Api.Arquivos;
 using SystemOne.Api.Auth;
 using SystemOne.Api.Comum;
+using SystemOne.Api.Lojas;
 using SystemOne.Api.Controllers;
 using SystemOne.Api.Tenancy;
 using SystemOne.Domain.Usuarios;
@@ -39,6 +40,8 @@ if (jwt.Chave.Length < 32)
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.Secao));
 builder.Services.AddSingleton<TokenService>();
+builder.Services.AddScoped<AcessoAtual>();
+builder.Services.AddScoped<CriacaoDeLoja>();
 builder.Services.AddSingleton<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 
 builder.Services
@@ -46,19 +49,7 @@ builder.Services
     .AddJwtBearer(options =>
     {
         options.MapInboundClaims = false; // mantém os nomes das claims como foram gravadas
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = jwt.Emissor,
-            ValidateAudience = true,
-            ValidAudience = jwt.Audiencia,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Chave)),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromMinutes(1),
-            NameClaimType = ClaimTypes.Name,
-            RoleClaimType = ClaimTypes.Role
-        };
+        options.TokenValidationParameters = TokenService.ParametrosValidacao(jwt);
 
         // O token não vem no header "Authorization", vem no cookie.
         options.Events = new JwtBearerEvents
