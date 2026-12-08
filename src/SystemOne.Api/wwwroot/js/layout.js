@@ -11,14 +11,53 @@
 const layout = (() => {
   // Itens do menu. "pronto: false" aparece desabilitado até o módulo existir.
   // "permissao": só aparece para quem tem a permissão (o dono tem todas).
+  // "itens": submenu que abre ao clicar no grupo.
   const menu = [
-    { id: "painel",        texto: "Painel",        href: "painel.html",        icone: "speedometer2", pronto: true },
-    { id: "estoque",       texto: "Estoque",       href: "estoque.html",       icone: "car-front",    pronto: true,  permissao: "estoque.ver" },
-    { id: "vendas",        texto: "Vendas",        href: "vendas.html",        icone: "receipt",      pronto: false, permissao: "vendas.ver" },
-    { id: "clientes",      texto: "Clientes",      href: "clientes.html",      icone: "people",       pronto: true,  permissao: "clientes.ver" },
-    { id: "funcionarios",  texto: "Funcionários",  href: "funcionarios.html",  icone: "person-badge", pronto: false, permissao: "funcionarios.ver" },
-    { id: "financeiro",    texto: "Financeiro",    href: "financeiro.html",    icone: "cash-coin",    pronto: false, permissao: "financeiro.ver" },
-    { id: "configuracoes", texto: "Configurações", href: "configuracoes.html", icone: "gear",         pronto: true,  permissao: "configuracoes.usuarios" },
+    { id: "painel", texto: "Painel", href: "painel.html", icone: "speedometer2", pronto: true },
+    {
+      id: "estoque", texto: "Estoque", icone: "car-front", pronto: true, permissao: "estoque.ver",
+      itens: [
+        { texto: "Veículos no pátio", href: "estoque.html" },
+        { texto: "Cadastrar veículo", href: "veiculo.html", permissao: "estoque.editar" },
+        { texto: "Vendidos", href: "estoque.html?situacao=Vendido" },
+      ],
+    },
+    {
+      id: "vendas", texto: "Vendas", icone: "receipt", pronto: false, permissao: "vendas.ver",
+      itens: [
+        { texto: "Nova negociação" },
+        { texto: "Negociações em andamento" },
+        { texto: "Vendas concluídas" },
+      ],
+    },
+    {
+      id: "clientes", texto: "Clientes", icone: "people", pronto: true, permissao: "clientes.ver",
+      itens: [
+        { texto: "Lista de clientes", href: "clientes.html" },
+        { texto: "Cadastrar cliente", href: "cliente.html", permissao: "clientes.editar" },
+      ],
+    },
+    {
+      id: "funcionarios", texto: "Funcionários", icone: "person-badge", pronto: false, permissao: "funcionarios.ver",
+      itens: [
+        { texto: "Lista de funcionários" },
+        { texto: "Cadastrar funcionário" },
+      ],
+    },
+    {
+      id: "financeiro", texto: "Financeiro", icone: "cash-coin", pronto: false, permissao: "financeiro.ver",
+      itens: [
+        { texto: "Contas a pagar" },
+        { texto: "Contas a receber" },
+      ],
+    },
+    {
+      id: "configuracoes", texto: "Configurações", icone: "gear", pronto: true, permissao: "configuracoes.usuarios",
+      itens: [
+        { texto: "Usuários", href: "configuracoes.html" },
+        { texto: "Perfis e permissões", href: "configuracoes.html#perfis" },
+      ],
+    },
   ];
 
   let permissoes = new Set();
@@ -31,31 +70,75 @@ const layout = (() => {
     return div.innerHTML;
   }
 
+  /** O subitem que corresponde à página aberta agora (compara arquivo, ?filtros e #aba). */
+  function subitemAtual(itens) {
+    const arquivo = location.pathname.split("/").pop() || "index.html";
+    const busca = new URLSearchParams(location.search);
+    const local = arquivo + (busca.has("situacao") ? `?situacao=${busca.get("situacao")}` : "") + location.hash;
+    // "Cadastrar" só fica marcado no cadastro NOVO (sem ?id=): editando um, marca só o grupo.
+    if (busca.has("id")) return null;
+    return itens.find((i) => i.href === local)
+        ?? (location.hash ? null : itens.find((i) => i.href === arquivo + location.hash));
+  }
+
+  function htmlSubmenu(item, aberto) {
+    const atual = subitemAtual(item.itens);
+    const subitens = item.itens
+      .filter((i) => !i.permissao || pode(i.permissao))
+      .map((i) => {
+        if (!item.pronto || !i.href) {
+          return `<li><span class="submenu__item submenu__item--breve">${i.texto}</span></li>`;
+        }
+        const ativo = i === atual;
+        return `<li><a class="submenu__item${ativo ? " submenu__item--ativo" : ""}" href="${i.href}"
+                       ${ativo ? 'aria-current="page"' : ""}>${i.texto}</a></li>`;
+      })
+      .join("");
+    return `<ul class="submenu" id="submenu-${item.id}" ${aberto ? "" : "hidden"}>${subitens}</ul>`;
+  }
+
   function htmlMenu(paginaAtiva) {
     return menu
       .filter((item) => !item.permissao || pode(item.permissao))
       .map((item) => {
         const ativo = item.id === paginaAtiva;
-        if (!item.pronto) {
+
+        // Item simples (sem submenu)
+        if (!item.itens) {
           return `
             <li>
-              <span class="menu__item menu__item--breve" aria-disabled="true">
+              <a class="menu__item${ativo ? " menu__item--ativo" : ""}" href="${item.href}"
+                 ${ativo ? 'aria-current="page"' : ""}>
                 <i class="bi bi-${item.icone}" aria-hidden="true"></i>
                 <span>${item.texto}</span>
-                <small>em breve</small>
-              </span>
+              </a>
             </li>`;
         }
+
+        // Grupo com submenu: começa aberto se for o módulo da página atual
         return `
           <li>
-            <a class="menu__item${ativo ? " menu__item--ativo" : ""}" href="${item.href}"
-               ${ativo ? 'aria-current="page"' : ""}>
+            <button type="button" class="menu__item menu__grupo${ativo ? " menu__item--ativo" : ""}${item.pronto ? "" : " menu__item--breve"}"
+                    aria-expanded="${ativo}" aria-controls="submenu-${item.id}" data-grupo="${item.id}">
               <i class="bi bi-${item.icone}" aria-hidden="true"></i>
               <span>${item.texto}</span>
-            </a>
+              ${item.pronto ? '<i class="bi bi-chevron-down menu__seta" aria-hidden="true"></i>' : "<small>em breve</small>"}
+            </button>
+            ${htmlSubmenu(item, ativo)}
           </li>`;
       })
       .join("");
+  }
+
+  /** Abre/fecha um grupo. Abrir um fecha os outros (como um acordeão). */
+  function alternarGrupo(botao) {
+    const abrir = botao.getAttribute("aria-expanded") !== "true";
+    document.querySelectorAll(".menu__grupo").forEach((b) => {
+      const deste = b === botao;
+      const fica = deste ? abrir : false;
+      b.setAttribute("aria-expanded", String(fica));
+      document.getElementById(b.getAttribute("aria-controls")).hidden = !fica;
+    });
   }
 
   function montar(usuario) {
@@ -110,6 +193,11 @@ const layout = (() => {
     botaoMenu.addEventListener("click", () => alternarMenu(!lateral.classList.contains("lateral--aberta")));
     fundo.addEventListener("click", () => alternarMenu(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") alternarMenu(false); });
+
+    casca.querySelector(".menu").addEventListener("click", (e) => {
+      const grupo = e.target.closest(".menu__grupo");
+      if (grupo) alternarGrupo(grupo);
+    });
 
     casca.querySelector("#btn-sair").addEventListener("click", async () => {
       await api.post("/api/auth/logout");

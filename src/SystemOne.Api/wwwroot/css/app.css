@@ -168,7 +168,7 @@ body { font-family: var(--bs-body-font-family); }
 .lateral__marca { display: block; padding: .25rem .5rem 1.25rem; text-decoration: none; }
 .lateral__marca .placa--mini { width: 140px; }
 
-.menu { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.menu { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .menu__item {
   display: flex;
   align-items: center;
@@ -528,3 +528,24 @@ input[data-moeda] { text-align: right; font-variant-numeric: tabular-nums; }
   padding: .7rem 1.25rem;
 }
 .topo-admin__titulo { font-weight: 600; flex: 1; }
+
+/* ---------- Menu com submenus ---------- */
+.menu__grupo { width: 100%; background: none; border: 0; text-align: left; }
+.menu__grupo:not(.menu__item--breve):hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.menu__seta { margin-left: auto; font-size: .8rem !important; transition: transform .15s; }
+.menu__grupo[aria-expanded="true"] .menu__seta { transform: rotate(180deg); }
+
+.submenu { list-style: none; margin: .15rem 0 .4rem; padding: 0 0 0 2.6rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.submenu__item {
+  display: block;
+  padding: .4rem .75rem;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, .7);
+  text-decoration: none;
+  font-size: .93rem;
+}
+a.submenu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.submenu__item--ativo { color: #fff; font-weight: 600; background: rgba(255, 255, 255, .08); }
+.submenu__item--breve { color: rgba(255, 255, 255, .35); cursor: default; }
+
+@media (prefers-reduced-motion: reduce) { .menu__seta { transition: none; } }

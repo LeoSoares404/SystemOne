@@ -281,8 +281,17 @@ async function carregarTudo() {
   renderPerfis();
 }
 
+// O endereço acompanha a aba (o menu lateral aponta para configuracoes.html#perfis)
+function abrirAbaDoEndereco() {
+  abrirAba(location.hash === "#perfis" ? "perfis" : "usuarios");
+}
+window.addEventListener("hashchange", abrirAbaDoEndereco);
+$("aba-usuarios").addEventListener("click", () => history.replaceState(null, "", "configuracoes.html"));
+$("aba-perfis").addEventListener("click", () => history.replaceState(null, "", "configuracoes.html#perfis"));
+
 let layoutUsuario = null;
 layout.iniciar().then(async (u) => {
   layoutUsuario = u;
+  abrirAbaDoEndereco();
   await carregarTudo();
 });

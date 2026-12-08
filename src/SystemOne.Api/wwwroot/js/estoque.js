@@ -103,4 +103,15 @@ campoSituacao.addEventListener("change", carregar);
 campoOperacao.addEventListener("change", carregar);
 document.getElementById("filtros").addEventListener("submit", (e) => { e.preventDefault(); carregar(); });
 
+// Link do menu "Vendidos" (estoque.html?situacao=Vendido) já abre com o filtro certo
+const situacaoNaUrl = new URLSearchParams(location.search).get("situacao");
+if (situacaoNaUrl && [...campoSituacao.options].some((o) => o.value === situacaoNaUrl)) {
+  campoSituacao.value = situacaoNaUrl;
+}
+campoSituacao.addEventListener("change", () => {
+  // Mantém o endereço igual ao filtro (o menu marca o item certo e dá pra compartilhar o link)
+  const url = campoSituacao.value ? `?situacao=${campoSituacao.value}` : location.pathname.split("/").pop();
+  history.replaceState(null, "", url);
+});
+
 layout.iniciar().then(carregar);
