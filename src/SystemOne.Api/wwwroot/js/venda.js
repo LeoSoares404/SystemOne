@@ -52,7 +52,9 @@ function ligarBusca({ input, lista, buscar, item, aoEscolher, semTermo = "Nada d
   async function atualizar() {
     resultados = await buscar(input.value.trim());
     lista.innerHTML = resultados.length
-      ? resultados.map((r, i) => `<li><button type="button" class="escolha" data-i="${i}">${item(r)}</button></li>`).join("")
+      ? resultados.map((r, i) => r.indisponivel
+          ? `<li><div class="escolha escolha--indisponivel">${item(r)}</div></li>`
+          : `<li><button type="button" class="escolha" data-i="${i}">${item(r)}</button></li>`).join("")
       : `<li class="escolhas__vazio">${input.value.trim() ? "Nada encontrado." : semTermo}</li>`;
   }
   input.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(atualizar, 250); });
@@ -67,7 +69,20 @@ const buscarVeiculos = async (termo) => {
   const p = new URLSearchParams({ status: "Disponivel" });
   if (termo) p.set("busca", termo);
   const r = await api.get(`/api/veiculos?${p}`);
-  return r.ok ? r.dados.itens.slice(0, 8) : [];
+  const disponiveis = r.ok ? r.dados.itens.slice(0, 8) : [];
+  if (disponiveis.length || !termo) return disponiveis;
+
+  // Nenhum disponível: mostra os que batem com a busca, explicando por que não dá para escolher
+  const todos = await api.get(`/api/veiculos?${new URLSearchParams({ busca: termo, todos: true })}`);
+  if (!todos.ok) return [];
+  const outros = todos.dados.itens.slice(0, 5).map((v) => ({ ...v, indisponivel: true }));
+  if (layout.pode("vendas.ver")) {
+    await Promise.all(outros.map(async (v) => {
+      const vs = await api.get(`/api/vendas?${new URLSearchParams({ veiculoId: v.id, situacao: "todas" })}`);
+      v.venda = vs.ok ? vs.dados.itens.find((x) => x.status !== "Cancelada") ?? null : null;
+    }));
+  }
+  return outros;
 };
 const buscarClientes = async (termo) => {
   if (!termo) return [];
@@ -79,7 +94,10 @@ const htmlVeiculo = (v) => `
   ${v.placa ? `<span class="placa-chip">${formato.placa(v.placa)}</span>` : '<span class="text-secondary small">sem placa</span>'}
   <span class="escolha__texto"><strong>${esc(v.marca)} ${esc(v.modelo)}</strong>
     <small>${esc(v.anoFormatado || v.ano)}${v.cor ? " · " + esc(v.cor) : ""}${v.km != null ? " · " + formato.numero(v.km) + " km" : ""}</small></span>
-  <span class="escolha__valor">${din(v.precoVenda)}</span>`;
+  ${v.indisponivel
+    ? `<span class="escolha__valor text-end"><span class="etiqueta etiqueta--${v.status.toLowerCase()}">${formato.nomes.status[v.status]}</span>
+        ${v.venda ? `<br><a class="small" href="venda.html?id=${v.venda.id}">ver venda nº ${v.venda.numero}</a>` : ""}</span>`
+    : `<span class="escolha__valor">${din(v.precoVenda)}</span>`}`;
 
 const htmlCliente = (c) => `
   <i class="bi bi-person-circle escolha__icone" aria-hidden="true"></i>

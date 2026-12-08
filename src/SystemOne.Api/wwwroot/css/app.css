@@ -677,3 +677,5 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .contas__falta strong { font-family: "Barlow Condensed", sans-serif; font-size: 1.6rem; line-height: 1; }
 .contas__falta small { grid-column: 1 / -1; color: #5a6170; }
 .contas__linhas--lucro { padding-top: 1rem; border-top: 1px dashed #c9ced6; }
+.escolha--indisponivel { background: var(--branco-placa); color: #5a6170; }
+.escolha--indisponivel strong { color: #5a6170; }
