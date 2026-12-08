@@ -62,19 +62,23 @@
             <!-- Pessoa física -->
             <div class="col-6 col-md-4 so-pf">
               <label class="form-label" for="rg">RG</label>
-              <input class="form-control" id="rg" name="rg" maxlength="20">
+              <input class="form-control" id="rg" name="rg" maxlength="20" data-filtro="rg"
+                     pattern="[0-9X.\-]{4,20}" data-erro="RG inválido: use só números (pode terminar com X).">
             </div>
             <div class="col-6 col-md-4 so-pf">
               <label class="form-label" for="rgOrgaoEmissor">Órgão emissor</label>
-              <input class="form-control" id="rgOrgaoEmissor" name="rgOrgaoEmissor" maxlength="20" placeholder="ex.: SSP/MS">
+              <input class="form-control" id="rgOrgaoEmissor" name="rgOrgaoEmissor" maxlength="20" placeholder="ex.: SSP/MS"
+                     data-filtro="orgao" pattern="[A-Z][A-Z\/ \-]{1,19}" data-erro="Órgão emissor: use letras, como SSP/MS.">
             </div>
             <div class="col-6 col-md-4 so-pf">
               <label class="form-label" for="rgDataEmissao">Emissão do RG</label>
-              <input class="form-control" id="rgDataEmissao" name="rgDataEmissao" type="date">
+              <input class="form-control" id="rgDataEmissao" name="rgDataEmissao" type="date" min="1900-01-01" data-nao-futuro
+                     data-erro="A data de emissão do RG não pode ser no futuro.">
             </div>
             <div class="col-6 col-md-4 so-pf">
               <label class="form-label" for="dataNascimento">Nascimento</label>
-              <input class="form-control" id="dataNascimento" name="dataNascimento" type="date">
+              <input class="form-control" id="dataNascimento" name="dataNascimento" type="date" min="1900-01-01" data-nao-futuro
+                     data-erro="A data de nascimento não pode ser no futuro.">
             </div>
             <div class="col-6 col-md-4 so-pf">
               <label class="form-label" for="estadoCivil">Estado civil</label>
@@ -103,11 +107,13 @@
             </div>
             <div class="col-6 col-md-4 so-pf">
               <label class="form-label" for="cnhNumero">Nº da CNH</label>
-              <input class="form-control" id="cnhNumero" name="cnhNumero" maxlength="20" inputmode="numeric">
+              <input class="form-control" id="cnhNumero" name="cnhNumero" maxlength="11" inputmode="numeric" data-filtro="digitos"
+                     pattern="[0-9]{11}" data-erro="O número da CNH deve ter 11 dígitos.">
             </div>
             <div class="col-6 col-md-4 so-pf">
               <label class="form-label" for="cnhCategoria">Categoria</label>
-              <input class="form-control text-uppercase" id="cnhCategoria" name="cnhCategoria" maxlength="5" placeholder="ex.: AB">
+              <input class="form-control" id="cnhCategoria" name="cnhCategoria" maxlength="3" placeholder="ex.: AB" data-filtro="categoriaCnh"
+                     pattern="A|B|C|D|E|AB|AC|AD|AE|ACC" data-erro="Categoria da CNH inválida. Use A, B, AB, C, D, E, AC, AD, AE ou ACC.">
             </div>
           </div>
         </section>
@@ -183,11 +189,11 @@
           <div class="row g-3 mt-1">
             <div class="col-md-6">
               <label class="form-label" for="nomeMae">Nome da mãe</label>
-              <input class="form-control" id="nomeMae" name="nomeMae" maxlength="150">
+              <input class="form-control" id="nomeMae" name="nomeMae" maxlength="150" data-filtro="nome">
             </div>
             <div class="col-md-6">
               <label class="form-label" for="nomePai">Nome do pai</label>
-              <input class="form-control" id="nomePai" name="nomePai" maxlength="150">
+              <input class="form-control" id="nomePai" name="nomePai" maxlength="150" data-filtro="nome">
             </div>
             <div class="col-md-6">
               <label class="form-label" for="nacionalidade">Nacionalidade</label>
@@ -224,7 +230,8 @@
             </div>
             <div class="col-6 col-md-4">
               <label class="form-label" for="dataAdmissao">Admissão</label>
-              <input class="form-control" id="dataAdmissao" name="ficha.dataAdmissao" type="date">
+              <input class="form-control" id="dataAdmissao" name="ficha.dataAdmissao" type="date" min="1900-01-01" data-nao-futuro
+                     data-erro="A data de admissão não pode ser no futuro.">
             </div>
             <div class="col-6 col-md-4">
               <label class="form-label" for="rendaMensal">Renda mensal (R$)</label>
@@ -264,7 +271,7 @@
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label" for="conjugeNome">Nome</label>
-              <input class="form-control" id="conjugeNome" name="ficha.conjuge.nome" maxlength="150">
+              <input class="form-control" id="conjugeNome" name="ficha.conjuge.nome" maxlength="150" data-filtro="nome">
             </div>
             <div class="col-6 col-md-3">
               <label class="form-label" for="conjugeCpf">CPF</label>
@@ -272,7 +279,8 @@
             </div>
             <div class="col-6 col-md-3">
               <label class="form-label" for="conjugeNascimento">Nascimento</label>
-              <input class="form-control" id="conjugeNascimento" name="ficha.conjuge.dataNascimento" type="date">
+              <input class="form-control" id="conjugeNascimento" name="ficha.conjuge.dataNascimento" type="date" min="1900-01-01" data-nao-futuro
+                     data-erro="O nascimento do cônjuge não pode ser no futuro.">
             </div>
             <div class="col-6 col-md-3">
               <label class="form-label" for="conjugeCelular">Celular</label>

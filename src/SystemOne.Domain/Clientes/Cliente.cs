@@ -71,6 +71,9 @@ public class Cliente : EntidadeDaLoja
         Ficha.Conjuge.Celular = DocumentoBr.SoDigitos(Ficha.Conjuge.Celular);
         Ficha.EmpresaCnpj = DocumentoBr.SoDigitos(Ficha.EmpresaCnpj);
         CnhCategoria = CnhCategoria?.Trim().ToUpperInvariant();
+        Rg = Rg?.Trim().ToUpperInvariant();
+        RgOrgaoEmissor = RgOrgaoEmissor?.Trim().ToUpperInvariant();
+        CnhNumero = DocumentoBr.SoDigitos(CnhNumero);
         Ficha.Conjuge.Cpf = DocumentoBr.SoDigitos(Ficha.Conjuge.Cpf);
         Ficha.Referencias = Ficha.Referencias
             .Where(r => !string.IsNullOrWhiteSpace(r.Nome))

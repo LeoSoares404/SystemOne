@@ -87,8 +87,29 @@ function aplicarMascara(el) {
 document.addEventListener("input", (e) => {
   if (e.target.dataset?.mascara || e.target.id === "cpfCnpj") aplicarMascara(e.target);
 });
-$("cnhCategoria").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
 $("uf").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
+
+// Filtros: o campo nem deixa digitar o que não faz sentido (data-filtro="...")
+const filtros = {
+  digitos: (v) => v.replace(/\D/g, ""),
+  // RG: números, ponto, hífen e X (alguns estados usam X como dígito)
+  rg: (v) => v.toUpperCase().replace(/[^0-9X.\-]/g, ""),
+  // Órgão emissor: letras, barra, hífen e espaço (SSP/MS, DETRAN-MS)
+  orgao: (v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z/ \-]/g, ""),
+  categoriaCnh: (v) => v.toUpperCase().replace(/[^A-E]/g, ""),
+  // Nome de pessoa: sem números nem símbolos (acentos, apóstrofo e hífen ok)
+  nome: (v) => v.replace(/[^\p{L} '\-.]/gu, ""),
+};
+document.addEventListener("input", (e) => {
+  const filtro = filtros[e.target.dataset?.filtro];
+  if (!filtro) return;
+  const antes = e.target.value;
+  const depois = filtro(antes);
+  if (depois !== antes) e.target.value = depois;
+});
+
+// Datas que não podem ser no futuro: o calendário já bloqueia depois de hoje
+document.querySelectorAll("[data-nao-futuro]").forEach((el) => { el.max = formato.hojeIso(); });
 
 // ---------------------------------------------------------
 // Pessoa física x jurídica
@@ -243,6 +264,9 @@ function validarFormulario() {
     else if (el.dataset.erro) marcar(el, el.dataset.erro);
     else marcar(el, `${rotuloDo(el)}: confira o valor.`);
   }
+
+  const nome = $("nome");
+  if (!pessoaJuridica() && /\d/.test(nome.value)) marcar(nome, "O nome não pode ter números.");
 
   const doc = $("cpfCnpj");
   if (doc.value.trim()) {

@@ -1,9 +1,11 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 using SystemOne.Api.Arquivos;
 using SystemOne.Api.Clientes;
+using SystemOne.Api.Comum;
 using SystemOne.Domain.Clientes;
 using SystemOne.Domain.Comum;
 using SystemOne.Infrastructure.Data;
@@ -13,8 +15,15 @@ namespace SystemOne.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/clientes")]
-public class ClientesController(SystemOneDbContext db, ArquivoService arquivos) : ControllerBase
+public partial class ClientesController(SystemOneDbContext db, ArquivoService arquivos) : ControllerBase
 {
+    // Mesmas regras da tela (cliente.html), repetidas aqui porque o servidor nunca confia só no navegador.
+    [GeneratedRegex(@"^[0-9X.\-]{4,20}$")] private static partial Regex RgValido();
+    [GeneratedRegex(@"^[A-Z][A-Z/ \-]{1,19}$")] private static partial Regex OrgaoValido();
+    [GeneratedRegex(@"^\d{11}$")] private static partial Regex CnhValida();
+    [GeneratedRegex(@"\d")] private static partial Regex TemDigito();
+    private static readonly HashSet<string> CategoriasCnh = ["A", "B", "C", "D", "E", "AB", "AC", "AD", "AE", "ACC"];
+
     // ===================== LISTAGEM =====================
 
     /// <param name="busca">Nome, CPF/CNPJ, telefone ou e-mail.</param>
@@ -275,6 +284,36 @@ public class ClientesController(SystemOneDbContext db, ArquivoService arquivos) 
                     ModelState.AddModelError(nameof(c.CpfCnpj),
                         $"Já existe um cliente com este {(c.TipoPessoa == TipoPessoa.Fisica ? "CPF" : "CNPJ")}: {existente}.");
             }
+        }
+
+        if (c.TipoPessoa == TipoPessoa.Fisica)
+        {
+            if (TemDigito().IsMatch(c.Nome))
+                ModelState.AddModelError(nameof(c.Nome), "O nome não pode ter números.");
+            if (c.Rg is not null && !RgValido().IsMatch(c.Rg))
+                ModelState.AddModelError(nameof(c.Rg), "RG inválido: use só números (pode terminar com X).");
+            if (c.RgOrgaoEmissor is not null && !OrgaoValido().IsMatch(c.RgOrgaoEmissor))
+                ModelState.AddModelError(nameof(c.RgOrgaoEmissor), "Órgão emissor: use letras, como SSP/MS.");
+            if (c.CnhNumero is not null && !CnhValida().IsMatch(c.CnhNumero))
+                ModelState.AddModelError(nameof(c.CnhNumero), "O número da CNH deve ter 11 dígitos.");
+            if (c.CnhCategoria is not null && !CategoriasCnh.Contains(c.CnhCategoria))
+                ModelState.AddModelError(nameof(c.CnhCategoria), "Categoria da CNH inválida. Use A, B, AB, C, D, E, AC, AD, AE ou ACC.");
+        }
+
+        foreach (var (nome, rotulo) in new[] { (c.NomeMae, "mãe"), (c.NomePai, "pai"), (c.Ficha.Conjuge.Nome, "cônjuge") })
+            if (nome is not null && TemDigito().IsMatch(nome))
+                ModelState.AddModelError($"Nome{rotulo}", $"O nome do(a) {rotulo} não pode ter números.");
+
+        var hoje = Relogio.Hoje();
+        var minimo = new DateOnly(1900, 1, 1);
+        foreach (var (data, rotulo) in new[]
+                 {
+                     (c.DataNascimento, "de nascimento"), (c.RgDataEmissao, "de emissão do RG"),
+                     (c.Ficha.DataAdmissao, "de admissão"), (c.Ficha.Conjuge.DataNascimento, "de nascimento do cônjuge")
+                 })
+        {
+            if (data > hoje) ModelState.AddModelError(rotulo, $"A data {rotulo} não pode ser no futuro.");
+            else if (data < minimo) ModelState.AddModelError(rotulo, $"A data {rotulo} é inválida.");
         }
 
         if (c.Ficha.Conjuge.Cpf is not null && !DocumentoBr.CpfValido(c.Ficha.Conjuge.Cpf))
