@@ -34,7 +34,8 @@ function atualizarComissao() {
   const campo = $("valorComissao");
   const valorAtual = campos.ehMoeda(campo) ? campos.lerMoeda(campo) : (campo.value === "" ? null : Number(campo.value));
 
-  $("campo-valor-comissao").classList.toggle("d-none", tipo === "Nenhuma");
+  const temValor = tipo === "ValorFixo" || tipo === "Percentual";
+  $("campo-valor-comissao").classList.toggle("d-none", !temValor);
 
   if (tipo === "Percentual") {
     // Percentual: número comum (digitar 5 = 5%), não a máscara de dinheiro
@@ -75,6 +76,7 @@ function atualizarExemplo() {
   } else if (tipo === "ValorFixo" && valor) {
     texto = `Ganha ${formato.dinheiro(valor)} em cada carro vendido, seja qual for o valor.`;
   }
+  // (o valor sugerido sempre pode ser trocado na negociação)
   $("exemplo-comissao").textContent = texto;
 }
 
@@ -82,7 +84,7 @@ $("tipoComissao").addEventListener("change", () => {
   // Trocou de R$ para % (ou o contrário): o número antigo não vale mais
   $("valorComissao").value = "";
   atualizarComissao();
-  if ($("tipoComissao").value !== "Nenhuma") $("valorComissao").focus();
+  if (["ValorFixo", "Percentual"].includes($("tipoComissao").value)) $("valorComissao").focus();
 });
 $("valorComissao").addEventListener("input", atualizarExemplo);
 
@@ -156,7 +158,7 @@ function validarFormulario() {
   const adm = $("dataAdmissao").value, desl = $("dataDesligamento").value;
   if (adm && desl && desl < adm) marcar($("dataDesligamento"), "O desligamento não pode ser antes da admissão.");
 
-  if (layout.pode("funcionarios.salarios") && $("tipoComissao").value !== "Nenhuma") {
+  if (layout.pode("funcionarios.salarios") && ["ValorFixo", "Percentual"].includes($("tipoComissao").value)) {
     const campo = $("valorComissao");
     const valor = campos.ehMoeda(campo) ? campos.lerMoeda(campo) : (campo.value === "" ? null : Number(campo.value));
     if (valor === null) marcar(campo, "Informe o valor da comissão.");

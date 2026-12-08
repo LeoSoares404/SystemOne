@@ -42,6 +42,8 @@ public class FuncionarioConfiguration : IEntityTypeConfiguration<Funcionario>
         builder.HasMany(f => f.Documentos).WithOne().HasForeignKey(x => x.FuncionarioId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Ignore(f => f.Ativo);
+        builder.Ignore(f => f.RecebeComissao);
+        builder.Ignore(f => f.TemComissaoPadrao);
     }
 }
 

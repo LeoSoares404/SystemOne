@@ -26,6 +26,25 @@ public class FuncionarioTests
     }
 
     [Fact]
+    public void Informar_na_venda_recebe_comissao_mas_sem_sugestao()
+    {
+        var f = Vendedor(TipoComissao.InformarNaVenda, 250m);
+        Assert.True(f.RecebeComissao);
+        Assert.False(f.TemComissaoPadrao);
+        Assert.Equal(0m, f.CalcularComissao(45_900m));
+
+        f.Normalizar();
+        Assert.Null(f.ValorComissao);
+    }
+
+    [Fact]
+    public void Sem_comissao_nao_aparece_como_vendedor()
+    {
+        Assert.False(Vendedor(TipoComissao.Nenhuma, null).RecebeComissao);
+        Assert.True(Vendedor(TipoComissao.ValorFixo, 250m).RecebeComissao);
+    }
+
+    [Fact]
     public void Normalizar_limpa_valor_de_comissao_quando_nao_tem_comissao()
     {
         var f = Vendedor(TipoComissao.Nenhuma, 250m);

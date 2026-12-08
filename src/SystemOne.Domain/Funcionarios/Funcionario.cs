@@ -5,14 +5,17 @@ namespace SystemOne.Domain.Funcionarios;
 
 public enum TipoComissao
 {
-    /// <summary>Não ganha comissão.</summary>
+    /// <summary>Não ganha comissão (lavador, financeiro...). Não aparece como vendedor na negociação.</summary>
     Nenhuma = 0,
 
-    /// <summary>Valor fixo por carro vendido (ex.: R$ 250 na Castelo).</summary>
+    /// <summary>Valor fixo por carro vendido. Vem sugerido na negociação.</summary>
     ValorFixo = 1,
 
-    /// <summary>Percentual sobre o valor da venda (ex.: 5% na loja do primo).</summary>
-    Percentual = 2
+    /// <summary>Percentual sobre o valor da venda (ex.: 5% na loja do primo). Vem sugerido na negociação.</summary>
+    Percentual = 2,
+
+    /// <summary>Ganha comissão, mas o valor é combinado em cada venda (como na Castelo).</summary>
+    InformarNaVenda = 3
 }
 
 public enum TipoDocumentoFuncionario
@@ -74,9 +77,16 @@ public class Funcionario : EntidadeDaLoja
 
     public bool Ativo => DataDesligamento is null;
 
+    /// <summary>Pode ser escolhido como vendedor na negociação.</summary>
+    public bool RecebeComissao => TipoComissao != TipoComissao.Nenhuma;
+
+    /// <summary>A comissão já tem uma regra (R$ ou %) que pode ser sugerida na negociação.</summary>
+    public bool TemComissaoPadrao => TipoComissao is TipoComissao.ValorFixo or TipoComissao.Percentual;
+
     /// <summary>
-    /// Comissão sobre uma venda, pela regra atual do funcionário.
-    /// A venda vai GUARDAR uma cópia desse valor (snapshot): se a regra mudar depois,
+    /// Comissão SUGERIDA para uma venda, pela regra atual do funcionário
+    /// (zero quando não tem comissão ou quando ela é combinada na hora).
+    /// A venda guarda o valor confirmado (snapshot): se a regra mudar depois,
     /// as vendas antigas não mudam.
     /// </summary>
     public decimal CalcularComissao(decimal valorVenda) => TipoComissao switch
@@ -98,7 +108,7 @@ public class Funcionario : EntidadeDaLoja
         Endereco.Cep = DocumentoBr.SoDigitos(Endereco.Cep);
         Endereco.Uf = Endereco.Uf?.Trim().ToUpperInvariant();
 
-        if (TipoComissao == TipoComissao.Nenhuma) ValorComissao = null;
+        if (!TemComissaoPadrao) ValorComissao = null;
     }
 }
 

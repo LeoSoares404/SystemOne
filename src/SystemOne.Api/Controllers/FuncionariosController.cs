@@ -292,7 +292,7 @@ public partial class FuncionariosController(SystemOneDbContext db, ArquivoServic
 
         if (f.TipoComissao == TipoComissao.Percentual && f.ValorComissao is > 100)
             ModelState.AddModelError(nameof(f.ValorComissao), "A comissão em % deve ficar entre 0 e 100.");
-        if (f.TipoComissao != TipoComissao.Nenhuma && f.ValorComissao is null)
+        if (f.TemComissaoPadrao && f.ValorComissao is null)
             ModelState.AddModelError(nameof(f.ValorComissao), "Informe o valor da comissão.");
 
         return ModelState.IsValid;
