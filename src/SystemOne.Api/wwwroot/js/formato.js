@@ -29,8 +29,62 @@ const formato = (() => {
     pagadorVenda: { Loja: "Loja paga", Cliente: "Cliente paga" },
   };
 
+  // ---------- Valor por extenso (contratos): 1234.5 → "mil, duzentos e trinta e quatro reais e cinquenta centavos"
+  const UNIDADES = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze",
+    "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+  const DEZENAS = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+  const CENTENAS = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+  /** 0–999 por extenso. */
+  function ate999(n) {
+    if (n === 0) return "";
+    if (n === 100) return "cem";
+    const c = Math.floor(n / 100), r = n % 100;
+    const partes = [];
+    if (c) partes.push(CENTENAS[c]);
+    if (r < 20) { if (r) partes.push(UNIDADES[r]); }
+    else {
+      const d = Math.floor(r / 10), u = r % 10;
+      partes.push(u ? `${DEZENAS[d]} e ${UNIDADES[u]}` : DEZENAS[d]);
+    }
+    return partes.join(" e ");
+  }
+
+  /** Número inteiro por extenso (até centenas de bilhões). */
+  function inteiroPorExtenso(n) {
+    if (n === 0) return "zero";
+    const grupos = [];
+    let resto = n;
+    while (resto > 0) { grupos.push(resto % 1000); resto = Math.floor(resto / 1000); }
+    const nomes = [["", ""], ["mil", "mil"], ["milhão", "milhões"], ["bilhão", "bilhões"]];
+    const textos = [];
+    for (let i = grupos.length - 1; i >= 0; i--) {
+      const g = grupos[i];
+      if (!g) continue;
+      let t = i === 1 && g === 1 ? "mil" : ate999(g) + (i ? " " + nomes[i][g === 1 ? 0 : 1] : "");
+      textos.push({ t, g, i });
+    }
+    // "e" antes do último grupo quando ele é < 100 ou centena redonda (mil e cem, mil e vinte); senão só espaço
+    return textos.map((x, k) => {
+      if (k === 0) return x.t;
+      const ultimo = k === textos.length - 1 && x.i === 0;
+      return (ultimo && (x.g < 100 || x.g % 100 === 0) ? " e " : " ") + x.t;
+    }).join("");
+  }
+
+  function extenso(valor) {
+    const centavosTotal = Math.round(Number(valor || 0) * 100);
+    const reais = Math.floor(centavosTotal / 100), centavos = centavosTotal % 100;
+    const milhaoRedondo = reais >= 1_000_000 && reais % 1_000_000 === 0;
+    const partes = [];
+    if (reais) partes.push(`${inteiroPorExtenso(reais)}${milhaoRedondo ? " de" : ""} ${reais === 1 ? "real" : "reais"}`);
+    if (centavos) partes.push(`${inteiroPorExtenso(centavos)} ${centavos === 1 ? "centavo" : "centavos"}`);
+    return partes.length ? partes.join(" e ") : "zero reais";
+  }
+
   return {
     nomes,
+    extenso,
     dinheiro: (v) => (v === null || v === undefined || v === "" ? "—" : moeda.format(v)),
     numero: (v) => (v === null || v === undefined || v === "" ? "—" : numero.format(v)),
     percentual: (v) => (v === null || v === undefined ? "—" : `${numero.format(v)}%`),

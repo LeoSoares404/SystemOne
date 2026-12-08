@@ -748,8 +748,9 @@ function renderAcoes() {
     }
   }
   if (v.status === "Reservada") html.push(`<p class="small mb-0">Reservado em ${formato.data(v.dataReserva)}${v.dataEntregaPrevista ? `, entrega combinada para ${formato.data(v.dataEntregaPrevista)}` : ""}.</p>`);
-  if (v.status === "Concluida") html.push(`<p class="small mb-0">Carro entregue em ${formato.data(v.dataConclusao)}.${v.trocas.length ? " Os carros da troca já estão no estoque." : ""}</p>
-      <p class="small text-secondary mb-0">O contrato sai daqui assim que o modelo da loja estiver pronto.</p>`);
+  if (v.status === "Concluida") html.push(`<p class="small mb-0">Carro entregue em ${formato.data(v.dataConclusao)}.${v.trocas.length ? " Os carros da troca já estão no estoque." : ""}</p>`);
+  if (v.status !== "Cancelada") html.push(`<a class="btn btn-outline-secondary" href="contrato.html?venda=${v.id}" target="_blank" rel="noopener">
+      <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Contrato de venda${v.status === "EmNegociacao" ? " (rascunho)" : ""}</a>`);
   if (v.status === "Cancelada") html.push(`<p class="small mb-0">Cancelada em ${formato.data(v.dataCancelamento)}: ${esc(v.motivoCancelamento)}</p>`);
 
   const podeCancelar = (aberta() && podeNegociar) || (v.status === "Concluida" && layout.pode("vendas.cancelar"));

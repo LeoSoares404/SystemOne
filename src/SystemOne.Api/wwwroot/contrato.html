@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contrato · SystemOne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/contrato.css" rel="stylesheet">
+</head>
+<body>
+  <header class="barra" id="barra">
+    <a id="voltar" href="vendas.html" class="barra__link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar à negociação</a>
+    <div class="barra__acoes">
+      <button type="button" class="barra__botao" id="btn-imprimir" disabled>
+        <i class="bi bi-printer" aria-hidden="true"></i> Imprimir ou salvar PDF
+      </button>
+    </div>
+    <div class="barra__avisos" id="avisos" hidden></div>
+  </header>
+
+  <main class="folha" id="folha" aria-live="polite">
+    <p class="carregando">Montando o contrato…</p>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/contrato.js"></script>
+</body>
+</html>

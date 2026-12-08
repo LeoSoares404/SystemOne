@@ -56,6 +56,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 43 | Formas de pagamento | Dinheiro, PIX, transferência, depósito, débito, crédito (em X vezes, um recebimento só), financiamento, boleto, cheque, nota promissória, outro. Boleto/cheque/promissória em várias vezes geram uma parcela por mês. Sem PIX parcelado | Igual ao uso da Castelo no CarSales |
 | 44 | Origem e desconto | Negociação guarda como o cliente chegou (Instagram, OLX, indicação...). Desconto = anunciado (ou anunciado com troca) − valor da venda, mostrado na tela | Relatório de origem das vendas depois |
 | 45 | Repasse do consignado | O dono do carro consignado recebe depois que a loja receber tudo do comprador | Resposta da Ana; entra no Financeiro |
+| 46 | Contrato de venda | Página para imprimir/salvar PDF montada com os dados da venda (partes, veículo, valor por extenso, pagamento em texto, troca, despesas do comprador). Texto (título, abertura, cláusulas, fechamento, testemunhas) editável em Configurações › Contratos; padrão = contrato atual da Castelo. Sai como RASCUNHO antes de reservar. Retorno, comissão e lucro nunca vão no contrato | Castelo já usa esse texto; cada loja ajusta o seu |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas
@@ -83,7 +84,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 3. [x] Clientes (cadastro, ficha de financiamento, documentos)
 4. [x] Permissões (administrador da plataforma, dono, perfis, usuários)
 5. [x] Funcionários / vendedores (comissão, salário, férias)
-6. [~] Negociação / venda — feito: origem, desconto, retorno em %, parcelas, negociação, troca, despesas, pagamentos, reserva, conclusão, cancelamento, dados da loja. Falta: contrato de venda e de compra
+6. [~] Negociação / venda — feito: origem, desconto, retorno em %, parcelas, negociação, troca, despesas, pagamentos, reserva, conclusão, cancelamento, dados da loja. contrato de venda. Falta: contrato de compra (e consignação, aguardando Ana)
 7. [ ] Financeiro (contas a pagar e a receber, integradas com a venda)
 8. [ ] Painel com os números da loja
 

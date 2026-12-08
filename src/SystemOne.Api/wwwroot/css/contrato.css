@@ -1,0 +1,101 @@
+/* =========================================================
+   Contrato para imprimir / salvar em PDF (A4)
+   ========================================================= */
+:root {
+  --grafite: #2b2f36;
+  --azul-placa: #1f3b8f;
+  --amarelo-faixa: #f2c230;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #e9ecf1;
+  color: #1d2026;
+  font-family: "Barlow", system-ui, sans-serif;
+}
+
+/* ---------- Barra de ações (só na tela) ---------- */
+.barra {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem;
+  padding: .75rem 1.5rem; background: #fff; border-bottom: 1px solid #d6dbe3;
+}
+.barra__link { color: #4b5160; text-decoration: none; }
+.barra__link:hover { color: var(--azul-placa); }
+.barra__acoes { margin-left: auto; }
+.barra__botao {
+  font: inherit; font-weight: 600; border: 0; border-radius: 8px; cursor: pointer;
+  padding: .55rem 1rem; background: var(--azul-placa); color: #fff;
+}
+.barra__botao:disabled { opacity: .5; cursor: default; }
+.barra__botao:focus-visible, .barra__link:focus-visible { outline: 3px solid var(--amarelo-faixa); outline-offset: 2px; }
+.barra__avisos {
+  flex-basis: 100%; padding: .6rem .8rem; border-radius: 8px;
+  background: #fff4d6; color: #6b4a00; font-size: .92rem;
+}
+.barra__avisos ul { margin: .25rem 0 0; padding-left: 1.2rem; }
+
+/* ---------- Folha A4 ---------- */
+.folha {
+  width: 210mm; min-height: 297mm; margin: 1.5rem auto; padding: 16mm 17mm;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+  font-size: 10.5pt; line-height: 1.45; position: relative;
+}
+.carregando, .erro { color: #4b5160; }
+.erro { color: #a4361b; }
+
+.cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 6mm; }
+.cabeca__logo { max-height: 18mm; max-width: 55mm; object-fit: contain; }
+.cabeca__loja { font-weight: 600; font-size: 12pt; }
+.cabeca__data { text-align: right; font-size: 10pt; color: #3a3f48; }
+
+.titulo {
+  font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 16pt;
+  text-align: center; margin: 0 0 1mm;
+}
+.numero { text-align: center; margin: 0 0 6mm; color: #4b5160; font-size: 9.5pt; }
+
+.secao { margin-bottom: 4mm; break-inside: avoid; }
+.secao__titulo {
+  font-weight: 600; font-size: 9.5pt; margin: 0 0 1.5mm; padding-bottom: 1mm;
+  border-bottom: 1.5px solid var(--grafite);
+}
+.campos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1mm 4mm; margin: 0; }
+.campos > div { grid-column: span 2; min-width: 0; }
+.campos > .largo { grid-column: span 4; }
+.campos > .inteiro { grid-column: 1 / -1; }
+.campos dt { display: inline; font-weight: 600; }
+.campos dt::after { content: ": "; }
+.campos dd { display: inline; margin: 0; }
+.vazio { color: #8a93a3; }
+
+.valor { font-size: 11pt; margin: 0 0 1mm; }
+.pagamento { margin: 0; padding-left: 5mm; }
+.pagamento li { margin-bottom: .8mm; }
+
+.texto p { margin: 0 0 2.2mm; text-align: justify; hyphens: auto; }
+.texto strong { font-weight: 600; }
+
+.local { margin: 6mm 0 12mm; }
+.assinaturas { display: grid; grid-template-columns: 1fr 1fr; gap: 14mm 12mm; break-inside: avoid; }
+.assinatura { border-top: 1px solid #1d2026; padding-top: 1.5mm; text-align: center; font-size: 9.5pt; }
+.assinatura strong { display: block; font-weight: 600; }
+.testemunha { text-align: left; }
+
+/* Marca d'água para rascunho / cancelado */
+.marca {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 72pt;
+  color: rgba(164, 54, 27, .1); transform: rotate(-30deg);
+}
+
+@media (max-width: 860px) {
+  .folha { width: auto; min-height: 0; margin: 0; padding: 6vw 5vw; }
+}
+
+@page { size: A4; margin: 14mm 15mm; }
+@media print {
+  body { background: #fff; }
+  .barra { display: none; }
+  .folha { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+}

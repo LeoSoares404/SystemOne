@@ -100,3 +100,18 @@ public class VendaTrocaConfiguration : IEntityTypeConfiguration<VendaTroca>
         builder.Ignore(t => t.AnoFormatado);
     }
 }
+
+public class ModeloContratoConfiguration : IEntityTypeConfiguration<SystemOne.Domain.Contratos.ModeloContrato>
+{
+    public void Configure(EntityTypeBuilder<SystemOne.Domain.Contratos.ModeloContrato> builder)
+    {
+        builder.ToTable("ModelosContrato");
+        builder.Property(m => m.Tipo).HasConversion<string>().HasMaxLength(20);
+        builder.Property(m => m.Titulo).HasMaxLength(150).IsRequired();
+        builder.Property(m => m.Abertura).HasMaxLength(2000);
+        builder.Property(m => m.Fechamento).HasMaxLength(2000);
+        builder.Property(m => m.Clausulas);
+        // Um modelo de cada tipo por loja
+        builder.HasIndex(m => new { m.LojaId, m.Tipo }).IsUnique().HasFilter("\"Excluido\" = false");
+    }
+}

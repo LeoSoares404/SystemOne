@@ -679,3 +679,9 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .contas__linhas--lucro { padding-top: 1rem; border-top: 1px dashed #c9ced6; }
 .escolha--indisponivel { background: var(--branco-placa); color: #5a6170; }
 .escolha--indisponivel strong { color: #5a6170; }
+
+/* ---------- Configurações › Contratos ---------- */
+.clausulas { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.clausula__cabeca { display: flex; align-items: center; justify-content: space-between; margin-bottom: .3rem; }
+.clausula__numero { font-weight: 600; font-size: .92rem; }
+.clausula__acoes { display: flex; gap: .3rem; }

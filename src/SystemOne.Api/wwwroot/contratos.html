@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contratos · SystemOne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-app" data-permissao="configuracoes.loja" data-pagina="configuracoes">
+
+  <main id="conteudo" class="conteudo conteudo--largo">
+    <div class="titulo-pagina">
+      <i class="bi bi-file-earmark-text titulo-pagina__icone" aria-hidden="true"></i>
+      <div>
+        <h1 class="titulo-pagina__nome">Contratos</h1>
+        <p class="titulo-pagina__texto">O texto que sai nos contratos. Partes, veículo, valores e pagamento o sistema preenche sozinho.</p>
+      </div>
+    </div>
+
+    <div class="abas" role="tablist">
+      <button type="button" class="aba aba--ativa" role="tab" aria-selected="true">Contrato de venda</button>
+      <button type="button" class="aba" role="tab" aria-selected="false" disabled title="Em breve">Contrato de compra <small>(em breve)</small></button>
+    </div>
+
+    <div id="alerta" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
+    <div id="sucesso" class="alert alert-success d-none" role="status"></div>
+
+    <form id="form-modelo" class="ficha" novalidate>
+      <div class="ficha__form">
+        <section class="bloco">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="titulo">Título <span class="obrigatorio">*</span></label>
+              <input class="form-control" id="titulo" required maxlength="150">
+            </div>
+            <div class="col-12">
+              <label class="form-label" for="abertura">Abertura</label>
+              <textarea class="form-control" id="abertura" rows="3" maxlength="2000"></textarea>
+              <div class="form-text">Vem logo antes das cláusulas.</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bloco">
+          <div class="bloco__cabeca">
+            <h2 class="bloco__titulo">Cláusulas</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="btn-nova-clausula">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Cláusula
+            </button>
+          </div>
+          <p class="form-text mt-0">A numeração (Cláusula Primeira, Segunda…) é automática. Use as setas para mudar a ordem.</p>
+          <ol class="clausulas" id="clausulas"></ol>
+        </section>
+
+        <section class="bloco">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="fechamento">Fechamento</label>
+              <textarea class="form-control" id="fechamento" rows="3" maxlength="2000"></textarea>
+              <div class="form-text">Vem depois das cláusulas, antes das assinaturas.</div>
+            </div>
+            <div class="col-12">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="testemunhas">
+                <label class="form-check-label" for="testemunhas">Linhas de assinatura para duas testemunhas</label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="barra-acoes">
+          <button type="button" class="btn btn-outline-secondary" id="btn-padrao">Voltar ao texto padrão</button>
+          <button type="submit" class="btn btn-primary ms-auto" id="btn-salvar">Salvar contrato</button>
+        </div>
+      </div>
+
+      <aside class="ficha__lado">
+        <section class="bloco">
+          <h2 class="bloco__titulo">Como fica</h2>
+          <p class="small mb-2" id="situacao-modelo"></p>
+          <p class="small text-secondary mb-0">Para ver o contrato completo, abra uma negociação e clique em <strong>Contrato de venda</strong>. As mudanças valem também para vendas antigas quando o contrato for impresso de novo.</p>
+        </section>
+      </aside>
+    </form>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/contratos.js"></script>
+</body>
+</html>

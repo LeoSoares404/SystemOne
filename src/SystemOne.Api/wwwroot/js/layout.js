@@ -56,6 +56,7 @@ const layout = (() => {
       permissao: ["configuracoes.usuarios", "configuracoes.loja"],
       itens: [
         { texto: "Dados da loja", href: "loja.html", permissao: "configuracoes.loja" },
+        { texto: "Contratos", href: "contratos.html", permissao: "configuracoes.loja" },
         { texto: "Usuários", href: "configuracoes.html", permissao: "configuracoes.usuarios" },
         { texto: "Perfis e permissões", href: "configuracoes.html#perfis", permissao: "configuracoes.usuarios" },
       ],

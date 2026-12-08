@@ -40,6 +40,7 @@ public class SystemOneDbContext : DbContext
     public DbSet<VendaDespesa> VendaDespesas => Set<VendaDespesa>();
     public DbSet<VendaPagamento> VendaPagamentos => Set<VendaPagamento>();
     public DbSet<VendaTroca> VendaTrocas => Set<VendaTroca>();
+    public DbSet<Domain.Contratos.ModeloContrato> ModelosContrato => Set<Domain.Contratos.ModeloContrato>();
 
     /// <summary>
     /// Usado pelo filtro global. O EF Core reavalia esta propriedade a cada consulta,
