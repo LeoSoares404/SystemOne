@@ -106,7 +106,13 @@ else
 
 // Front-end (HTML/JS/CSS) servido pela própria API a partir da pasta wwwroot.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // "no-cache" NÃO quer dizer "não guardar": o navegador guarda, mas pergunta ao servidor
+    // a cada acesso se o arquivo mudou (resposta 304 = "não mudou", bem rápida).
+    // Assim toda atualização do sistema aparece na hora, sem precisar de Ctrl+F5.
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
+});
 
 app.UseRateLimiter();
 app.UseAuthentication();
