@@ -79,6 +79,183 @@ namespace SystemOne.Infrastructure.Data.Migrations
                     b.ToTable("Arquivos", (string)null);
                 });
 
+            modelBuilder.Entity("SystemOne.Domain.Clientes.Cliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Celular")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ChavePix")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CnhCategoria")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<string>("CnhNumero")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("CpfCnpj")
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("DataNascimento")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("EstadoCivil")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("Excluido")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InscricaoEstadual")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Nacionalidade")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Naturalidade")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("NomeFantasia")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("NomeMae")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("NomePai")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Profissao")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Rg")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly?>("RgDataEmissao")
+                        .HasColumnType("date");
+
+                    b.Property<string>("RgOrgaoEmissor")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Sexo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TelefoneComercial")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TelefoneFixo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TipoPessoa")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId");
+
+                    b.HasIndex("LojaId", "CpfCnpj")
+                        .IsUnique()
+                        .HasFilter("\"CpfCnpj\" IS NOT NULL AND \"Excluido\" = false");
+
+                    b.HasIndex("LojaId", "Nome");
+
+                    b.ToTable("Clientes", (string)null);
+                });
+
+            modelBuilder.Entity("SystemOne.Domain.Clientes.ClienteDocumento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ArquivoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<bool>("Excluido")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArquivoId");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("LojaId");
+
+                    b.ToTable("ClienteDocumentos", (string)null);
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Lojas.Loja", b =>
                 {
                     b.Property<Guid>("Id")
@@ -566,6 +743,166 @@ namespace SystemOne.Infrastructure.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SystemOne.Domain.Clientes.Cliente", b =>
+                {
+                    b.HasOne("SystemOne.Domain.Lojas.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("SystemOne.Domain.Comum.Endereco", "Endereco", b1 =>
+                        {
+                            b1.Property<Guid>("ClienteId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Bairro")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<string>("Cep")
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)");
+
+                            b1.Property<string>("Cidade")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<string>("Complemento")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<string>("Logradouro")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<string>("Numero")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)");
+
+                            b1.Property<string>("Uf")
+                                .HasMaxLength(2)
+                                .HasColumnType("character varying(2)");
+
+                            b1.HasKey("ClienteId");
+
+                            b1.ToTable("Clientes");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ClienteId");
+                        });
+
+                    b.OwnsOne("SystemOne.Domain.Clientes.FichaFinanciamento", "Ficha", b1 =>
+                        {
+                            b1.Property<Guid>("ClienteId");
+
+                            b1.Property<string>("Cargo");
+
+                            b1.Property<DateOnly?>("DataAdmissao");
+
+                            b1.Property<string>("EmpresaCnpj");
+
+                            b1.Property<string>("EmpresaTelefone");
+
+                            b1.Property<string>("EmpresaTrabalho");
+
+                            b1.Property<decimal?>("OutrasRendas");
+
+                            b1.Property<string>("OutrasRendasOrigem");
+
+                            b1.Property<decimal?>("RendaMensal");
+
+                            b1.Property<string>("TempoResidencia");
+
+                            b1.Property<int?>("TipoResidencia");
+
+                            b1.HasKey("ClienteId");
+
+                            b1.ToTable("Clientes");
+
+                            b1
+                                .ToJson("Ficha")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ClienteId");
+
+                            b1.OwnsOne("SystemOne.Domain.Clientes.Conjuge", "Conjuge", b2 =>
+                                {
+                                    b2.Property<Guid>("FichaFinanciamentoClienteId");
+
+                                    b2.Property<string>("Celular");
+
+                                    b2.Property<string>("Cpf");
+
+                                    b2.Property<DateOnly?>("DataNascimento");
+
+                                    b2.Property<string>("EmpresaTrabalho");
+
+                                    b2.Property<string>("Nome");
+
+                                    b2.Property<decimal?>("Renda");
+
+                                    b2.HasKey("FichaFinanciamentoClienteId");
+
+                                    b2.ToTable("Clientes");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("FichaFinanciamentoClienteId");
+                                });
+
+                            b1.OwnsMany("SystemOne.Domain.Clientes.Referencia", "Referencias", b2 =>
+                                {
+                                    b2.Property<Guid>("FichaFinanciamentoClienteId");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<string>("Nome")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Telefone");
+
+                                    b2.Property<int>("Tipo");
+
+                                    b2.HasKey("FichaFinanciamentoClienteId", "__synthesizedOrdinal");
+
+                                    b2.ToTable("Clientes");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("FichaFinanciamentoClienteId");
+                                });
+
+                            b1.Navigation("Conjuge")
+                                .IsRequired();
+
+                            b1.Navigation("Referencias");
+                        });
+
+                    b.Navigation("Endereco")
+                        .IsRequired();
+
+                    b.Navigation("Ficha")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SystemOne.Domain.Clientes.ClienteDocumento", b =>
+                {
+                    b.HasOne("SystemOne.Domain.Arquivos.Arquivo", "Arquivo")
+                        .WithMany()
+                        .HasForeignKey("ArquivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SystemOne.Domain.Clientes.Cliente", null)
+                        .WithMany("Documentos")
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Arquivo");
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Lojas.Loja", b =>
                 {
                     b.OwnsOne("SystemOne.Domain.Comum.Endereco", "Endereco", b1 =>
@@ -664,6 +1001,11 @@ namespace SystemOne.Infrastructure.Data.Migrations
                         .HasForeignKey("VeiculoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SystemOne.Domain.Clientes.Cliente", b =>
+                {
+                    b.Navigation("Documentos");
                 });
 
             modelBuilder.Entity("SystemOne.Domain.Veiculos.Veiculo", b =>
