@@ -781,3 +781,39 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .col-modelo { min-width: 11rem; }
 .tabela-estoque .placa-chip { min-width: 0; }
 .etiqueta--consignado { background: #e6ebf7; color: var(--azul-placa); }
+
+/* ---------- Financeiro › Visão geral ---------- */
+.periodos { display: inline-flex; background: #fff; border: 1px solid #d6dbe3; border-radius: 8px; padding: 3px; gap: 2px; }
+.periodo { border: 0; background: transparent; padding: .35rem .8rem; border-radius: 6px; font: inherit; font-size: .9rem; color: #4b5160; }
+.periodo[aria-pressed="true"] { background: var(--azul-placa); color: #fff; }
+.periodo:focus-visible { outline: 3px solid var(--amarelo-faixa); outline-offset: 1px; }
+@media (min-width: 992px) { .painel-cartao--dobro { grid-column: 1 / -1; } }
+
+.legenda { display: flex; gap: 1rem; font-size: .85rem; color: #4b5160; margin-bottom: .5rem; }
+.legenda__cor { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
+.grupos { display: grid; gap: .5rem; height: 200px; }
+.grupo { position: relative; display: grid; grid-template-rows: 1fr auto; outline: none; }
+.grupo__barras { display: flex; justify-content: center; align-items: flex-end; gap: 2px; }
+.grupo__barra { width: min(22px, 40%); border-radius: 4px 4px 0 0; }
+.grupo__mes { font-size: .8rem; color: #5a6170; text-align: center; padding-top: .3rem; border-top: 1px solid #d6dbe3; }
+.grupo:hover .grupo__barras, .grupo:focus-visible .grupo__barras { background: #f1f3f7; border-radius: 4px 4px 0 0; }
+.grupo:hover::after, .grupo:focus-visible::after {
+  content: attr(data-dica); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 260px;
+  white-space: normal; background: var(--grafite); color: #fff; font-size: .8rem; padding: .35rem .6rem; border-radius: 6px; z-index: 2;
+}
+.grupo:first-child:hover::after, .grupo:first-child:focus-visible::after { left: 0; transform: none; }
+.grupo:last-child:hover::after, .grupo:last-child:focus-visible::after { left: auto; right: 0; transform: none; }
+
+.barras__linha--valor { grid-template-columns: minmax(7rem, 11rem) 1fr 4.5rem; }
+.barras__valor small { display: block; font-weight: 400; color: #5a6170; font-size: .75rem; }
+
+.previsao { position: relative; }
+.previsao svg { width: 100%; height: auto; display: block; }
+.previsao .grade { stroke: #e6e9ef; stroke-width: 1; }
+.previsao .zero { stroke: #a4361b; stroke-width: 1; stroke-dasharray: 4 3; }
+.previsao .eixo { font-size: 11px; fill: #5a6170; }
+.previsao .cursor { stroke: #8a93a3; stroke-width: 1; }
+.previsao__dica {
+  position: absolute; top: 0; transform: translateX(-50%); background: var(--grafite); color: #fff; font-size: .8rem;
+  padding: .35rem .6rem; border-radius: 6px; pointer-events: none; white-space: nowrap;
+}

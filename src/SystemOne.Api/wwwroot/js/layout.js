@@ -47,6 +47,7 @@ const layout = (() => {
     {
       id: "financeiro", texto: "Financeiro", icone: "cash-coin", pronto: true, permissao: "financeiro.ver",
       itens: [
+        { texto: "Visão geral", href: "financeiro-visao.html" },
         { texto: "Contas a receber", href: "financeiro.html?tipo=Receber" },
         { texto: "Contas a pagar", href: "financeiro.html?tipo=Pagar" },
         { texto: "Caixa e bancos", href: "caixa.html" },

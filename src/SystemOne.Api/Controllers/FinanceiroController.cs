@@ -366,6 +366,83 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         return Ok(new { mensagem = $"Contas automáticas conferidas ({itens} vendas e despesas)." });
     }
 
+    // ===================== VISÃO GERAL (dashboard) =====================
+
+    public record MesFluxo(string Mes, decimal Entradas, decimal Saidas);
+    public record CategoriaValor(CategoriaLancamento Categoria, decimal Valor);
+    public record DiaPrevisto(DateOnly Data, decimal Saldo, decimal Entra, decimal Sai);
+    public record VisaoGeralResponse(
+        DateOnly De, DateOnly Ate, decimal SaldoAtual, int ContasAtivas,
+        decimal Entradas, decimal Saidas, decimal EntradasAnterior, decimal SaidasAnterior,
+        IReadOnlyList<MesFluxo> Meses, IReadOnlyList<CategoriaValor> SaidasPorCategoria,
+        IReadOnlyList<CategoriaValor> EntradasPorCategoria,
+        IReadOnlyList<DiaPrevisto> Previsao, decimal ReceberVencido, decimal PagarVencido);
+
+    /// <summary>
+    /// Caixa realizado (pela data em que foi pago/recebido) nos últimos N meses, comparado com os N meses antes,
+    /// e o saldo previsto dia a dia nos próximos 30 dias.
+    /// </summary>
+    /// <param name="meses">1 (este mês), 3, 6 ou 12.</param>
+    [HttpGet("visao-geral")]
+    public async Task<VisaoGeralResponse> VisaoGeral(int meses = 6)
+    {
+        meses = meses is 1 or 3 or 6 or 12 ? meses : 6;
+        var hoje = Relogio.Hoje();
+        var inicioMes = new DateOnly(hoje.Year, hoje.Month, 1);
+        var de = inicioMes.AddMonths(-(meses - 1));
+        var deAnterior = de.AddMonths(-meses);
+        // Período anterior do mesmo tamanho, até o mesmo dia do mês (comparação justa no mês corrente)
+        var ateAnterior = hoje.AddMonths(-meses);
+
+        var pagos = await db.Lancamentos.AsNoTracking()
+            .Where(l => l.Pago && l.DataPagamento >= deAnterior && l.DataPagamento <= hoje)
+            .Select(l => new { l.Tipo, l.Categoria, Data = l.DataPagamento!.Value, Valor = l.ValorPago ?? l.Valor })
+            .ToListAsync();
+        var periodo = pagos.Where(l => l.Data >= de).ToList();
+        var anterior = pagos.Where(l => l.Data < de && l.Data <= ateAnterior).ToList();
+
+        var listaMeses = Enumerable.Range(0, meses).Select(i => de.AddMonths(i)).Select(m =>
+        {
+            var doMes = periodo.Where(l => l.Data >= m && l.Data < m.AddMonths(1)).ToList();
+            return new MesFluxo($"{m.Year}-{m.Month:00}",
+                doMes.Where(l => l.Tipo == TipoLancamento.Receber).Sum(l => l.Valor),
+                doMes.Where(l => l.Tipo == TipoLancamento.Pagar).Sum(l => l.Valor));
+        }).ToList();
+
+        List<CategoriaValor> PorCategoria(TipoLancamento tipo) => periodo.Where(l => l.Tipo == tipo)
+            .GroupBy(l => l.Categoria).Select(g => new CategoriaValor(g.Key, g.Sum(l => l.Valor)))
+            .OrderByDescending(c => c.Valor).ToList();
+
+        // Previsão: saldo de hoje + o que vence para receber − o que vence para pagar, dia a dia
+        var contas = await ContasComSaldo(todas: false);
+        var saldo = contas.Sum(c => c.Saldo);
+        var fim = hoje.AddDays(30);
+        var abertas = await db.Lancamentos.AsNoTracking()
+            .Where(l => !l.Pago && l.Vencimento <= fim)
+            .Select(l => new { l.Tipo, l.Vencimento, l.Valor })
+            .ToListAsync();
+        var previsao = new List<DiaPrevisto>();
+        var acumulado = saldo;
+        for (var d = hoje; d <= fim; d = d.AddDays(1))
+        {
+            var dia = d;
+            var entra = abertas.Where(l => l.Tipo == TipoLancamento.Receber && l.Vencimento == dia).Sum(l => l.Valor);
+            var sai = abertas.Where(l => l.Tipo == TipoLancamento.Pagar && l.Vencimento == dia).Sum(l => l.Valor);
+            acumulado += entra - sai;
+            previsao.Add(new DiaPrevisto(dia, acumulado, entra, sai));
+        }
+
+        return new VisaoGeralResponse(
+            de, hoje, saldo, contas.Count,
+            periodo.Where(l => l.Tipo == TipoLancamento.Receber).Sum(l => l.Valor),
+            periodo.Where(l => l.Tipo == TipoLancamento.Pagar).Sum(l => l.Valor),
+            anterior.Where(l => l.Tipo == TipoLancamento.Receber).Sum(l => l.Valor),
+            anterior.Where(l => l.Tipo == TipoLancamento.Pagar).Sum(l => l.Valor),
+            listaMeses, PorCategoria(TipoLancamento.Pagar), PorCategoria(TipoLancamento.Receber), previsao,
+            abertas.Where(l => l.Tipo == TipoLancamento.Receber && l.Vencimento < hoje).Sum(l => l.Valor),
+            abertas.Where(l => l.Tipo == TipoLancamento.Pagar && l.Vencimento < hoje).Sum(l => l.Valor));
+    }
+
     // ===================== AUXILIARES =====================
 
     private static string? Limpar(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
