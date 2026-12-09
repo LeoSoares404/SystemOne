@@ -123,13 +123,22 @@ function blocoVendas(v, hoje) {
 }
 
 function blocoEstoque(e) {
-  const parados = e.maisAntigos.length
-    ? `<ul class="lista-painel">${e.maisAntigos.map((c) => `
-        <li><a href="veiculo.html?id=${c.id}">
-          <span><strong>${esc(c.nome)}</strong><small>${c.placa ? formato.placa(c.placa) : "sem placa"} · ${din(c.preco)}</small></span>
-          <span class="text-end"><strong class="${c.dias > 60 ? "valor-falta" : ""}">${c.dias} ${c.dias === 1 ? "dia" : "dias"}</strong><small>no pátio</small></span>
-        </a></li>`).join("")}</ul>`
+  const ranking = e.maisAntigos.length
+    ? `<div class="table-responsive"><table class="table tabela-estoque tabela-ranking mb-0">
+        <thead><tr>
+          <th scope="col">Placa</th><th scope="col">Modelo</th>
+          <th scope="col" class="text-end">Valor anunciado</th><th scope="col" class="text-end">No pátio</th>
+        </tr></thead>
+        <tbody>${e.maisAntigos.map((c) => `
+          <tr data-href="veiculo.html?id=${c.id}" tabindex="0" role="link" aria-label="Abrir ${esc(c.nome)}">
+            <td>${c.placa ? `<span class="placa-chip">${formato.placa(c.placa)}</span>` : '<span class="text-secondary">sem placa</span>'}</td>
+            <td class="fw-semibold">${esc(c.nome)}</td>
+            <td class="text-end text-nowrap">${c.preco ? din(c.preco) : '<span class="text-secondary">sem preço</span>'}</td>
+            <td class="text-end text-nowrap fw-semibold ${c.dias > 60 ? "valor-falta" : ""}">${c.dias} ${c.dias === 1 ? "dia" : "dias"}</td>
+          </tr>`).join("")}</tbody></table></div>`
     : '<p class="text-secondary small mb-0">Nenhum carro disponível.</p>';
+  const aviso = e.paradosMais60 > 0
+    ? `<span class="valor-falta small fw-normal">${e.paradosMais60} ${e.paradosMais60 === 1 ? "carro parado" : "carros parados"} há mais de 60 dias</span>` : "";
 
   return `
     <section class="painel-bloco" aria-labelledby="t-estoque">
@@ -138,19 +147,23 @@ function blocoEstoque(e) {
         ${numero("Carros disponíveis", e.disponiveis, { href: "estoque.html" })}
         ${numero("Em negociação", e.emNegociacao, { href: "vendas.html" })}
         ${numero("Valor anunciado", din(e.valorAnunciado), { detalhe: e.custo !== null && e.custo !== undefined ? `custo dos próprios ${din(e.custo)}` : "" })}
-        ${numero("Tempo médio no pátio", `${e.mediaDias} ${e.mediaDias === 1 ? "dia" : "dias"}`, {
-          classe: e.paradosMais60 > 0 ? "numero-fin--atencao" : "",
-          detalhe: e.paradosMais60 > 0 ? `${e.paradosMais60} ${e.paradosMais60 === 1 ? "carro parado" : "carros parados"} há mais de 60 dias` : "",
-        })}
       </div>
-      <div class="painel-grade">
-        <div class="painel-cartao">
-          <h3 class="painel-cartao__titulo">Há mais tempo no pátio</h3>
-          ${parados}
-        </div>
+      <div class="painel-cartao">
+        <h3 class="painel-cartao__titulo d-flex flex-wrap justify-content-between gap-2">Há mais tempo no pátio ${aviso}</h3>
+        ${ranking}
       </div>
     </section>`;
 }
+
+// Linhas do ranking abrem o veículo
+document.addEventListener("click", (ev) => {
+  const tr = ev.target.closest("tr[data-href]");
+  if (tr) location.href = tr.dataset.href;
+});
+document.addEventListener("keydown", (ev) => {
+  const tr = ev.target.closest("tr[data-href]");
+  if (tr && ev.key === "Enter") location.href = tr.dataset.href;
+});
 
 // ---------------------------------------------------------
 // Início

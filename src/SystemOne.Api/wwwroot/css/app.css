@@ -773,3 +773,6 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .lista-painel a:hover strong:first-child { color: var(--azul-placa); text-decoration: underline; }
 .lista-painel span { display: grid; min-width: 0; }
 .lista-painel small { color: #5a6170; }
+.tabela-ranking tbody tr { cursor: pointer; }
+.tabela-ranking tbody tr:focus-visible { outline: 3px solid var(--amarelo-faixa); outline-offset: -3px; }
+.tabela-ranking td.valor-falta { color: #a4361b; }

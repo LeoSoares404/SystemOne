@@ -66,7 +66,7 @@ public class PainelController(SystemOneDbContext db, AcessoAtual acesso) : Contr
             custos ? disponiveis.Where(v => v.Operacao == OperacaoVeiculo.Proprio).Sum(v => v.CustoTotal) : null,
             disponiveis.Count == 0 ? 0 : (int)Math.Round(disponiveis.Average(v => v.DiasEmEstoque(hoje))),
             disponiveis.Count(v => v.DiasEmEstoque(hoje) > 60),
-            disponiveis.OrderByDescending(v => v.DiasEmEstoque(hoje)).Take(5)
+            disponiveis.OrderByDescending(v => v.DiasEmEstoque(hoje)).Take(10)
                 .Select(v => new CarroParado(v.Id, $"{v.Marca} {v.Modelo} {v.AnoFormatado}", v.Placa, v.DiasEmEstoque(hoje), v.PrecoVenda))
                 .ToList());
     }
