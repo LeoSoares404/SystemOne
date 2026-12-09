@@ -701,6 +701,12 @@ namespace SystemOne.Infrastructure.Data.Migrations
                     b.Property<Guid?>("LogoArquivoId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("MargemDesejadaPercentual")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(15m);
+
                     b.Property<string>("NomeFantasia")
                         .IsRequired()
                         .HasMaxLength(150)
