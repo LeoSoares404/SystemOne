@@ -158,10 +158,7 @@ const layout = (() => {
     casca.innerHTML = `
       <aside class="lateral" id="lateral" aria-label="Menu principal">
         <a class="lateral__marca" href="painel.html" aria-label="SystemOne - ir para o painel">
-          <div class="placa placa--mini">
-            <div class="placa__faixa"></div>
-            <div class="placa__texto">SYSTEM1</div>
-          </div>
+          <img class="logo logo--mini" src="img/logo-pequeno.png" width="360" height="125" alt="">
         </a>
         <nav>
           <ul class="menu">${htmlMenu(paginaAtiva)}</ul>
