@@ -14,17 +14,17 @@
 </head>
 <body class="tela-app" data-pagina="painel">
 
-  <main id="conteudo" class="conteudo">
-    <h1 class="conteudo__titulo" id="saudacao">Painel</h1>
-
-    <section class="painel-vazio">
-      <h2 class="h5">Seu painel vai mostrar o resumo da loja</h2>
-      <p>Carros em estoque, vendas e lucro do mês, e contas vencendo nos próximos dias.
-         Os números aparecem aqui conforme cada módulo for liberado.</p>
-    </section>
+  <main id="conteudo" class="conteudo conteudo--largo">
+    <div class="painel-topo">
+      <h1 class="conteudo__titulo mb-0" id="saudacao">Painel</h1>
+      <span class="text-secondary" id="data-hoje"></span>
+    </div>
+    <div id="alerta" class="alert alert-danger d-none" role="alert"></div>
+    <div id="painel" aria-live="polite"><p class="text-secondary">Carregando…</p></div>
   </main>
 
   <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/painel.js"></script>
 </body>

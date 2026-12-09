@@ -528,7 +528,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso,
             .FirstOrDefaultAsync(v => v.Id == id);
 
     /// <summary>Lucro da loja: próprio = venda − custo; consignado = % da loja − despesas da loja com o carro.</summary>
-    private static decimal? LucroDa(Venda venda, Veiculo carro)
+    internal static decimal? LucroDa(Venda venda, Veiculo carro)
     {
         decimal ganho;
         if (carro.Operacao == OperacaoVeiculo.Consignado)

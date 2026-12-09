@@ -90,7 +90,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 5. [x] Funcionários / vendedores (comissão, salário, férias)
 6. [~] Negociação / venda — feito: origem, desconto, retorno em %, parcelas, negociação, troca, despesas, pagamentos, reserva, conclusão, cancelamento, dados da loja. contrato de venda. Falta: contrato de compra (e consignação, aguardando Ana)
 7. [~] Financeiro — feito: contas a pagar/receber, contas automáticas das vendas e despesas, caixa e bancos. Falta: retorno líquido com impostos (planilha da Ana + contador) e relatórios
-8. [ ] Painel com os números da loja
+8. [x] Painel — dinheiro (saldo, hoje, vencidos, 7 dias), vendas do mês (comparando com o mês anterior, lucro, por vendedor, origem, 6 meses, próximas entregas) e estoque (tempo no pátio, carros parados). Cada bloco respeita as permissões
 
 ### Depois: guardado para não perder o foco
 - **Duas lojas com o mesmo login** (Alex, dois CNPJ): escolher a loja no login. Leo vai explicar como funciona.
