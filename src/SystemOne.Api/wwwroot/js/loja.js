@@ -34,6 +34,7 @@ function coletar() {
   for (const el of form.elements) {
     if (!el.name) continue;
     const v = SO_DIGITOS.has(el.name) ? campos.digitos(el.value) : el.value.trim();
+    if (el.type === "number") { definir(dados, el.name, v === "" ? 0 : Number(v)); continue; }
     definir(dados, el.name, v === "" ? null : v);
   }
   return dados;

@@ -106,13 +106,16 @@ public record VeiculoListaItem(
     decimal? CustoTotal,      // null = usuário sem permissão "ver custo e lucro"
     decimal? LucroPrevisto,
     int DiasEmEstoque,
-    DateOnly DataEntrada);
+    DateOnly DataEntrada,
+    decimal? ValorFipe,
+    decimal? PrecoSugerido);  // custo + margem da loja; null sem permissão de custo ou sem preço de compra
 
 public record VeiculoListaResponse(
     List<VeiculoListaItem> Itens,
     int Quantidade,
     decimal SomaPrecoVenda,
-    decimal? SomaCusto);
+    decimal? SomaCusto,
+    decimal? MargemDesejadaPercentual);
 
 public record DespesaResponse(
     Guid Id, DateOnly Data, CategoriaDespesa Categoria, string Descricao, decimal Valor, PagadorDespesa Pagador);

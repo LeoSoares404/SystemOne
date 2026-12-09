@@ -26,30 +26,53 @@ function etiquetaStatus(status) {
   return `<span class="etiqueta etiqueta--${status.toLowerCase()}">${formato.nomes.status[status]}</span>`;
 }
 
+/** FIPE e quanto o anunciado está acima/abaixo dela. */
+function celulaFipe(v) {
+  if (!v.valorFipe) return '<span class="text-secondary">—</span>';
+  if (!v.precoVenda) return formato.dinheiro(v.valorFipe);
+  const pct = Math.round(((v.precoVenda - v.valorFipe) / v.valorFipe) * 1000) / 10;
+  const texto = pct === 0 ? "igual à FIPE" : `${formato.percentual(Math.abs(pct))} ${pct > 0 ? "acima" : "abaixo"}`;
+  return `${formato.dinheiro(v.valorFipe)}<div class="small text-secondary">${texto}</div>`;
+}
+
+/** Preço para ganhar a margem da loja; avisa se o anunciado está abaixo dele. */
+function celulaSugerido(v) {
+  if (v.precoSugerido == null) {
+    return `<span class="text-secondary" title="${v.operacao === "Consignado" ? "Consignado: o preço é combinado com o dono" : "Informe o preço de compra"}">—</span>`;
+  }
+  const abaixo = v.precoVenda != null && v.precoVenda < v.precoSugerido;
+  return `${formato.dinheiro(v.precoSugerido)}${abaixo
+    ? `<div class="small valor-falta">${formato.dinheiro(v.precoSugerido - v.precoVenda)} abaixo</div>`
+    : v.precoVenda != null ? '<div class="small text-secondary">margem ok</div>' : ""}`;
+}
+
 function linha(v) {
   const alerta = v.diasEmEstoque >= DIAS_ALERTA && (v.status === "Disponivel" || v.status === "Reservado");
   const detalhes = [v.anoFormatado, v.cor, v.km != null ? `${formato.numero(v.km)} km` : null]
-    .filter(Boolean).map(formato.escapar).join(" · ");
+    .filter(Boolean).map(formato.escapar).join(" · ") +
+    (v.operacao === "Consignado" ? ' · <span class="etiqueta etiqueta--consignado">consignado</span>' : "");
   const lucro = v.lucroPrevisto == null ? "—"
     : `<span class="${v.lucroPrevisto < 0 ? "text-danger" : ""}">${formato.dinheiro(v.lucroPrevisto)}</span>`;
 
   return `
     <tr data-id="${v.id}" tabindex="0" role="link" aria-label="Abrir ${formato.escapar(v.modelo)}">
       <td class="d-none d-sm-table-cell">${v.placa ? `<span class="placa-chip">${formato.placa(v.placa)}</span>` : '<span class="text-secondary">sem placa</span>'}</td>
+      <td class="d-none d-lg-table-cell fabricante">${formato.escapar(v.marca)}</td>
       <td>
         <div class="d-sm-none d-flex gap-2 align-items-center mb-1">
           ${v.placa ? `<span class="placa-chip">${formato.placa(v.placa)}</span>` : ""}${etiquetaStatus(v.status)}
         </div>
-        <div class="fw-semibold">${formato.escapar(v.marca)} ${formato.escapar(v.modelo)}</div>
+        <div class="fw-semibold"><span class="d-lg-none">${formato.escapar(v.marca)} </span>${formato.escapar(v.modelo)}</div>
         <div class="small text-secondary">${detalhes}</div>
       </td>
-      <td class="d-none d-md-table-cell">${formato.nomes.operacao[v.operacao]}</td>
-      <td class="text-end d-none d-lg-table-cell ${alerta ? "dias-alerta" : ""}"
+      <td class="text-end text-nowrap d-none d-lg-table-cell ${alerta ? "dias-alerta" : ""}"
           ${alerta ? `title="Parado há mais de ${DIAS_ALERTA} dias"` : ""}>
         ${v.diasEmEstoque} ${v.diasEmEstoque === 1 ? "dia" : "dias"}
       </td>
-      <td class="text-end text-nowrap">${formato.dinheiro(v.precoVenda)}</td>
-      ${layout.pode("estoque.custos") ? `<td class="text-end text-nowrap d-none d-lg-table-cell">${lucro}</td>` : ""}
+      <td class="text-end text-nowrap fw-semibold">${formato.dinheiro(v.precoVenda)}</td>
+      <td class="text-end text-nowrap d-none d-md-table-cell">${celulaFipe(v)}</td>
+      ${layout.pode("estoque.custos") ? `<td class="text-end text-nowrap d-none d-lg-table-cell">${celulaSugerido(v)}</td>` : ""}
+      ${layout.pode("estoque.custos") ? `<td class="text-end text-nowrap d-none d-xl-table-cell">${lucro}</td>` : ""}
       <td class="d-none d-sm-table-cell">${etiquetaStatus(v.status)}</td>
     </tr>`;
 }
@@ -57,13 +80,18 @@ function linha(v) {
 async function carregar() {
   const r = await api.get(montarUrl());
   if (!r.ok) {
-    corpo.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-5">
+    corpo.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-5">
       ${formato.escapar(api.mensagemDeErro(r, "Não foi possível carregar o estoque."))}</td></tr>`;
     resumo.textContent = "";
     return;
   }
 
-  const { itens, quantidade, somaPrecoVenda, somaCusto } = r.dados;
+  const { itens, quantidade, somaPrecoVenda, somaCusto, margemDesejadaPercentual } = r.dados;
+  if (margemDesejadaPercentual != null) {
+    const $col = document.getElementById("col-sugerido");
+    $col.textContent = `Sugerido (${formato.percentual(margemDesejadaPercentual)})`;
+    $col.title = "Custo do carro + a margem que a loja quer ganhar (Configurações › Dados da loja)";
+  }
 
   resumo.innerHTML = `
     <div><strong>${quantidade}</strong> ${quantidade === 1 ? "veículo" : "veículos"}</div>
@@ -72,7 +100,7 @@ async function carregar() {
 
   if (itens.length === 0) {
     const filtrando = campoBusca.value.trim() || campoSituacao.value || campoOperacao.value;
-    corpo.innerHTML = `<tr><td colspan="7" class="vazio">
+    corpo.innerHTML = `<tr><td colspan="9" class="vazio">
       ${filtrando
         ? "Nenhum veículo encontrado com esses filtros."
         : layout.pode("estoque.editar") ? 'O estoque está vazio. <a href="veiculo.html">Cadastre o primeiro veículo</a>.' : "O estoque está vazio."}

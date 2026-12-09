@@ -130,6 +130,17 @@ public class Veiculo : EntidadeDaLoja
     public decimal? MargemPercentual =>
         LucroPrevisto is { } lucro && PrecoVenda is > 0 ? Math.Round(lucro / PrecoVenda.Value * 100m, 2) : null;
 
+    /// <summary>
+    /// Preço para ganhar a margem desejada sobre o custo (compra + despesas da loja),
+    /// arredondado para cima nos R$ 100. Só para carro próprio com preço de compra.
+    /// </summary>
+    public static decimal? PrecoSugerido(OperacaoVeiculo operacao, decimal? precoCompra, decimal custoTotal, decimal margemPercentual)
+    {
+        if (operacao != OperacaoVeiculo.Proprio || precoCompra is null || custoTotal <= 0) return null;
+        var preco = custoTotal * (1 + margemPercentual / 100m);
+        return Math.Ceiling(preco / 100m) * 100m;
+    }
+
     public int DiasEmEstoque(DateOnly hoje)
     {
         var fim = DataVenda ?? hoje;

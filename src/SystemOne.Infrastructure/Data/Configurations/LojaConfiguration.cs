@@ -16,6 +16,7 @@ public class LojaConfiguration : IEntityTypeConfiguration<Loja>
         builder.Property(l => l.InscricaoEstadual).HasMaxLength(20);
         builder.Property(l => l.Telefone).HasMaxLength(20);
         builder.Property(l => l.Email).HasMaxLength(150);
+        builder.Property(l => l.MargemDesejadaPercentual).HasPrecision(5, 2).HasDefaultValue(15m);
 
         builder.HasIndex(l => l.Cnpj).IsUnique();
 

@@ -61,6 +61,7 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 | 48 | Recebido sincronizado | Marcar "Recebido" na venda dá baixa na conta (na conta financeira padrão) e vice-versa. Estornar o único valor de uma venda reservada é bloqueado | Uma informação só, sem divergência |
 | 49 | Caixa e bancos | Cada loja cadastra suas contas (caixa, bancos) com saldo inicial; toda baixa diz de qual conta saiu/entrou; saldo = inicial + recebidos − pagos. Uma conta é a padrão | Saldo por conta já na primeira versão |
 | 50 | Contas manuais | Aluguel, luz, salários etc. com categoria; dá para lançar em X vezes dividindo o valor ou repetindo todo mês. Baixa com valor diferente guarda juros/desconto | Uso do dia a dia |
+| 51 | Estoque: referências de preço | Lista mostra fabricante, preço anunciado, FIPE (com % acima/abaixo) e preço sugerido = custo (compra + despesas da loja) + margem desejada da loja, arredondado para cima nos R$ 100; avisa quando o anunciado está abaixo. Margem padrão 15%, editável em Dados da loja. Sugerido só para próprio com preço de compra e só para quem vê custos | Pedido do Leo em 09/12 |
 | 13 | Produção | Banco gerenciado + réplica (disponibilidade) + backup automático com cópia externa (recuperação) | réplica não substitui backup |
 
 ## Regras de negócio levantadas

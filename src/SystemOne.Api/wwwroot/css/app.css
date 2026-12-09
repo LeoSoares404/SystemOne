@@ -776,3 +776,8 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .tabela-ranking tbody tr { cursor: pointer; }
 .tabela-ranking tbody tr:focus-visible { outline: 3px solid var(--amarelo-faixa); outline-offset: -3px; }
 .tabela-ranking td.valor-falta { color: #a4361b; }
+.fabricante { font-weight: 600; font-size: .85rem; letter-spacing: .02em; color: #4b5160; }
+.tabela-estoque td.valor-falta, .tabela-estoque .valor-falta { color: #a4361b; }
+.col-modelo { min-width: 11rem; }
+.tabela-estoque .placa-chip { min-width: 0; }
+.etiqueta--consignado { background: #e6ebf7; color: var(--azul-placa); }

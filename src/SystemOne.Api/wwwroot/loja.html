@@ -94,6 +94,24 @@
           </div>
         </section>
 
+        <section class="bloco">
+          <h2 class="bloco__titulo">Preços</h2>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="margem">Margem desejada</label>
+              <div class="input-group">
+                <input class="form-control" id="margem" name="margemDesejadaPercentual" type="number" min="0" max="100" step="0.5"
+                       data-erro="A margem vai de 0% a 100%.">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-md-8 d-flex align-items-end">
+              <p class="form-text mb-0">Usada no <strong>preço sugerido</strong> do estoque: custo do carro (compra + despesas) mais essa margem.
+                Ex.: custo R$ 50.000 com 15% → sugere R$ 57.500.</p>
+            </div>
+          </div>
+        </section>
+
         <div class="barra-acoes">
           <button type="submit" class="btn btn-primary ms-auto" id="btn-salvar">Salvar dados da loja</button>
         </div>

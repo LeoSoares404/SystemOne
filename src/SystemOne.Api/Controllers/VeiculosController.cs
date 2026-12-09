@@ -76,6 +76,9 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
 
         var hoje = Relogio.Hoje();
         var verCustos = await acesso.PodeAsync(Permissoes.EstoqueCustos);
+        var lojaId = (await acesso.ObterAsync())!.LojaId!.Value;
+        var margem = await db.Lojas.AsNoTracking().Where(x => x.Id == lojaId)
+            .Select(x => x.MargemDesejadaPercentual).FirstAsync();
         var itens = linhas.Select(l =>
         {
             var v = l.Veiculo;
@@ -87,14 +90,16 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
 
             return new VeiculoListaItem(
                 v.Id, v.Operacao, v.Status, v.Tipo, v.Marca, v.Modelo, v.AnoFormatado, v.Placa, v.Cor, v.Km,
-                v.PrecoVenda, verCustos ? custo : null, verCustos ? lucro : null, v.DiasEmEstoque(hoje), v.DataEntrada);
+                v.PrecoVenda, verCustos ? custo : null, verCustos ? lucro : null, v.DiasEmEstoque(hoje), v.DataEntrada,
+                v.ValorFipe, verCustos ? Veiculo.PrecoSugerido(v.Operacao, v.PrecoCompra, custo, margem) : null);
         }).ToList();
 
         return new VeiculoListaResponse(
             itens,
             itens.Count,
             itens.Sum(i => i.PrecoVenda ?? 0),
-            verCustos ? itens.Sum(i => i.CustoTotal ?? 0) : null);
+            verCustos ? itens.Sum(i => i.CustoTotal ?? 0) : null,
+            verCustos ? margem : null);
     }
 
     // ===================== DETALHE =====================

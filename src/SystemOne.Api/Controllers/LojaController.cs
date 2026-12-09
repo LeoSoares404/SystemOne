@@ -25,6 +25,7 @@ public class LojaController(SystemOneDbContext db, ArquivoService arquivos, Aces
         [MaxLength(20)] public string? Telefone { get; set; }
         [MaxLength(150)][EmailAddress(ErrorMessage = "E-mail inválido.")] public string? Email { get; set; }
         public Endereco Endereco { get; set; } = new();
+        [Range(0, 100, ErrorMessage = "A margem vai de 0% a 100%.")] public decimal MargemDesejadaPercentual { get; set; } = 15m;
     }
 
     public class LojaResponse : LojaForm
@@ -49,6 +50,7 @@ public class LojaController(SystemOneDbContext db, ArquivoService arquivos, Aces
         Telefone = l.Telefone,
         Email = l.Email,
         Endereco = l.Endereco,
+        MargemDesejadaPercentual = l.MargemDesejadaPercentual,
         TemLogo = l.LogoArquivoId is not null
     };
 
@@ -76,6 +78,7 @@ public class LojaController(SystemOneDbContext db, ArquivoService arquivos, Aces
         loja.InscricaoEstadual = L(form.InscricaoEstadual);
         loja.Telefone = DocumentoBr.SoDigitos(form.Telefone);
         loja.Email = L(form.Email)?.ToLowerInvariant();
+        loja.MargemDesejadaPercentual = Math.Round(form.MargemDesejadaPercentual, 2);
         var e = form.Endereco ?? new Endereco();
         loja.Endereco.Cep = DocumentoBr.SoDigitos(e.Cep);
         loja.Endereco.Logradouro = L(e.Logradouro);

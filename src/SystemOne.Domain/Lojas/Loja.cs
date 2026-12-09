@@ -22,6 +22,9 @@ public class Loja : EntidadeBase
     /// <summary>Logo usada no sistema e nos contratos (aponta para a tabela Arquivo, a ser criada).</summary>
     public Guid? LogoArquivoId { get; set; }
 
+    /// <summary>Margem que a loja quer ganhar nos carros próprios. Usada no "preço sugerido" do estoque.</summary>
+    public decimal MargemDesejadaPercentual { get; set; } = 15m;
+
     /// <summary>Se false, ninguém da loja consegue logar (ex.: cliente parou de pagar).</summary>
     public bool Ativa { get; set; } = true;
 }
