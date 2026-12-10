@@ -867,6 +867,70 @@ namespace SystemOne.Infrastructure.Data.Migrations
                     b.ToTable("UsuarioLojas", (string)null);
                 });
 
+            modelBuilder.Entity("SystemOne.Domain.Veiculos.ConsultaPlaca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ConsultadaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Dados")
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("Encontrado")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Excluido")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ExcluidoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Gratis")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("IdFornecedor")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Placa")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<decimal?>("Preco")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UsuarioNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId");
+
+                    b.HasIndex("LojaId", "ConsultadaEm");
+
+                    b.HasIndex("LojaId", "Placa", "ConsultadaEm");
+
+                    b.ToTable("ConsultasPlaca", (string)null);
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Veiculos.Veiculo", b =>
                 {
                     b.Property<Guid>("Id")
