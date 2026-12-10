@@ -25,7 +25,7 @@ async function mostrarResultado(r) {
     acoes = `
       <a class="btn btn-outline-primary btn-sm" href="veiculo.html?id=${existente.id}">Abrir o veículo no estoque</a>
       <span class="small text-secondary">Essa placa já está cadastrada
-        (${formato.escapar(existente.marca)} ${formato.escapar(existente.modelo)} · ${formato.escapar(formato.nomes.status?.[existente.status] ?? existente.status)}).</span>`;
+        (${formato.escapar(existente.marca)} ${formato.escapar(existente.modelo)} · ${formato.escapar(formato.nomes.status?.[existente.status] ?? existente.status)}${existente.empresaNome && layout.variasEmpresas() ? ` · ${formato.escapar(existente.empresaNome)}` : ""}).</span>`;
   } else if (r.encontrado) {
     acoes = `
       <button type="button" class="btn btn-primary btn-sm" id="btn-cadastrar">Cadastrar no estoque com esses dados</button>

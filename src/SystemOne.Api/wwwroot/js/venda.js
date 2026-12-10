@@ -191,7 +191,9 @@ function renderizar() {
   const v = venda;
   document.title = `Venda nº ${v.numero} · Origin Systems`;
   $("titulo").textContent = `Negociação nº ${v.numero}`;
-  $("titulo-status").innerHTML = `<span class="etiqueta etiqueta--${v.status.toLowerCase()}">${formato.nomes.statusVenda[v.status]}</span>`;
+  $("titulo-status").innerHTML = `<span class="etiqueta etiqueta--${v.status.toLowerCase()}">${formato.nomes.statusVenda[v.status]}</span>`
+    + (v.empresaNome && layout.variasEmpresas()
+      ? ` <span class="etiqueta-empresa" title="Empresa que vende (a dona do carro): contrato e contas saem nela">${formato.escapar(v.empresaNome)}</span>` : "");
 
   renderPartes();
   if (!formVenda.contains(document.activeElement) || !editavel()) preencherCabecalho();

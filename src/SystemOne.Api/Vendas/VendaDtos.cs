@@ -75,7 +75,7 @@ public class CancelarForm
 public record VendaListaItem(
     Guid Id, int Numero, StatusVenda Status, DateOnly DataNegociacao, DateOnly? DataEntregaPrevista, DateOnly? DataConclusao,
     string Cliente, string Veiculo, string? Placa, string? Vendedor,
-    decimal ValorVenda, decimal TotalCliente, decimal Falta, decimal? Lucro);
+    decimal ValorVenda, decimal TotalCliente, decimal Falta, decimal? Lucro, string? EmpresaNome);
 
 public record VendaListaResponse(IReadOnlyList<VendaListaItem> Itens, int Total);
 
@@ -108,7 +108,8 @@ public record VendaDetalhe(
     string? Origem, DateOnly DataNegociacao, DateOnly? DataReserva, DateOnly? DataEntregaPrevista, DateOnly? DataConclusao,
     DateOnly? DataCancelamento, string? MotivoCancelamento, string? Observacoes, string? ObservacaoInterna,
     IReadOnlyList<DespesaVendaResponse> Despesas, IReadOnlyList<PagamentoResponse> Pagamentos, IReadOnlyList<TrocaResponse> Trocas,
-    TotaisVenda Totais);
+    TotaisVenda Totais,
+    Guid? EmpresaId, string? EmpresaNome);
 
 /// <summary>Funcionário que pode ser escolhido como vendedor, com a regra de comissão para sugerir o valor.</summary>
 public record VendedorOpcao(Guid Id, string Nome, string? Cargo, TipoComissao TipoComissao, decimal? ValorComissao);

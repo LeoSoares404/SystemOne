@@ -67,6 +67,9 @@ public class ContaFinanceira : EntidadeDaLoja
     /// <summary>Saldo no dia em que a loja começou a usar o sistema.</summary>
     public decimal SaldoInicial { get; set; }
 
+    /// <summary>Empresa (CNPJ) dona do caixa/banco. O financeiro de cada empresa é separado.</summary>
+    public Guid? EmpresaId { get; set; }
+
     /// <summary>Usada quando algo é marcado como pago sem escolher conta (ex.: "Recebido" na tela da venda).</summary>
     public bool Padrao { get; set; }
 
@@ -76,6 +79,9 @@ public class ContaFinanceira : EntidadeDaLoja
 /// <summary>Uma conta a pagar ou a receber.</summary>
 public class Lancamento : EntidadeDaLoja
 {
+    /// <summary>Empresa (CNPJ) da conta. Conta de veículo/venda: a empresa do carro.</summary>
+    public Guid? EmpresaId { get; set; }
+
     public TipoLancamento Tipo { get; set; }
     public CategoriaLancamento Categoria { get; set; } = CategoriaLancamento.Outros;
     public required string Descricao { get; set; }

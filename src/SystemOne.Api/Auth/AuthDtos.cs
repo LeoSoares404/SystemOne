@@ -22,11 +22,13 @@ public record UsuarioLogadoResponse(
     string? LojaNome,
     bool Dono,
     string? Perfil,
-    IEnumerable<string> Permissoes)
+    IEnumerable<string> Permissoes,
+    IReadOnlyList<EmpresaAcesso> Empresas,
+    Guid? EmpresaAtual)
 {
     public static UsuarioLogadoResponse De(Acesso a) => new(
         a.UsuarioId, a.Nome, a.Email, a.AdministradorPlataforma, a.LojaId, a.LojaNome, a.Dono, a.PerfilNome,
-        a.Dono ? Domain.Usuarios.Permissoes.Todas : a.Permissoes.OrderBy(p => p));
+        a.Dono ? Domain.Usuarios.Permissoes.Todas : a.Permissoes.OrderBy(p => p), a.Empresas, a.EmpresaAtual);
 }
 
 public record TrocarSenhaRequest(

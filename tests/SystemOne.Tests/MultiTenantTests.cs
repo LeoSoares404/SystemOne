@@ -106,4 +106,21 @@ public class MultiTenantTests
             Assert.NotNull(noBanco.ExcluidoEm);
         }
     }
+
+    [Fact]
+    public void Empresas_CNPJ_de_uma_loja_nao_aparecem_na_outra()
+    {
+        var banco = Guid.NewGuid().ToString();
+        var (castelo, primo) = CriarDuasLojasComUmPerfilCada(banco);
+        using (var ctx = CriarContexto(banco, lojaId: null))
+        {
+            ctx.Empresas.Add(new Empresa { LojaId = castelo.Id, Nome = "Castelo 1", Principal = true });
+            ctx.Empresas.Add(new Empresa { LojaId = castelo.Id, Nome = "Castelo 2" });
+            ctx.Empresas.Add(new Empresa { LojaId = primo.Id, Nome = "Primo", Principal = true });
+            ctx.SaveChanges();
+        }
+
+        using var daCastelo = CriarContexto(banco, castelo.Id);
+        Assert.Equal(new[] { "Castelo 1", "Castelo 2" }, daCastelo.Empresas.OrderBy(e => e.Nome).Select(e => e.Nome).ToArray());
+    }
 }

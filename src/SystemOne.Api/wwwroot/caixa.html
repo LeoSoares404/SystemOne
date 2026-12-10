@@ -41,6 +41,10 @@
     <form id="form" method="dialog" novalidate>
       <h2 class="janela__titulo" id="janela-titulo">Nova conta</h2>
       <div class="row g-3">
+        <div class="col-12" id="campo-empresa" hidden>
+          <label class="form-label" for="empresa">Empresa (CNPJ) dona da conta</label>
+          <select class="form-select" id="empresa"></select>
+        </div>
         <div class="col-md-8">
           <label class="form-label" for="nome">Nome <span class="obrigatorio">*</span></label>
           <input class="form-control" id="nome" required maxlength="80" placeholder="ex.: Bradesco, Caixa da loja">

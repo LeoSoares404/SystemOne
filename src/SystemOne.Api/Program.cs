@@ -112,6 +112,9 @@ else
     app.UseHttpsRedirection();
 }
 
+// Toda loja com a empresa principal e nada sem empresa (veículos, vendas, contas)
+await SystemOne.Api.Lojas.EmpresasDaLoja.AjustarAsync(app.Services);
+
 // Front-end (HTML/JS/CSS) servido pela própria API a partir da pasta wwwroot.
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions

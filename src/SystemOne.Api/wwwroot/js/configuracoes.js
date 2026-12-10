@@ -105,6 +105,16 @@ function abrirFormUsuario(u) {
   opcoesPerfil(u?.perfilId ?? null);
   $("u-ativo").checked = u?.ativo ?? true;
 
+  // Empresas (CNPJ): só com mais de uma; dono vê todas. Nada marcado = todas.
+  const empresas = layout.empresas();
+  $("campo-empresas").hidden = empresas.length < 2 || !!u?.dono;
+  const marcadas = u?.empresaIds?.length ? u.empresaIds : empresas.map((e) => e.id);
+  $("u-empresas").innerHTML = empresas.map((e) => `
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="u-emp-${e.id}" value="${e.id}" ${marcadas.includes(e.id) ? "checked" : ""}>
+      <label class="form-check-label" for="u-emp-${e.id}">${formato.escapar(e.nome)}</label>
+    </div>`).join("");
+
   // Dono: não tem perfil (pode tudo) e não pode ser desativado
   $("campo-perfil").classList.toggle("d-none", !!u?.dono);
   $("campo-ativo").classList.toggle("d-none", novo || !!u?.dono || !!u?.souEu);
@@ -138,8 +148,11 @@ function validarUsuario() {
       marcar("u-senha", "A senha precisa ter pelo menos 8 caracteres, com letras e números.");
   }
   if (!usuarioEditando?.dono && !$("u-perfil").value) marcar("u-perfil", "Escolha o perfil.");
+  if (!$("campo-empresas").hidden && !empresasMarcadas().length) erros.push("Marque pelo menos uma empresa.");
   return erros;
 }
+
+const empresasMarcadas = () => [...document.querySelectorAll("#u-empresas input:checked")].map((c) => c.value);
 
 $("form-usuario").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -151,12 +164,14 @@ $("form-usuario").addEventListener("submit", async (e) => {
         nome: $("u-nome").value.trim(),
         perfilId: $("u-perfil").value || null,
         ativo: $("u-ativo").checked,
+        empresaIds: $("campo-empresas").hidden ? null : empresasMarcadas(),
       })
     : await api.post("/api/equipe/usuarios", {
         nome: $("u-nome").value.trim(),
         email: $("u-email").value.trim(),
         senha: $("u-senha").value,
         perfilId: $("u-perfil").value,
+        empresaIds: $("campo-empresas").hidden ? null : empresasMarcadas(),
       });
 
   if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível salvar o usuário."));

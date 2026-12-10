@@ -144,6 +144,10 @@
         Esta conta foi criada pelo sistema. Valor e data mudam na origem (venda ou despesa do carro); aqui dá para mudar só a observação.
       </p>
       <div class="row g-3">
+        <div class="col-12" id="campo-conta-empresa" hidden>
+          <label class="form-label" for="conta-empresa">Empresa (CNPJ)</label>
+          <select class="form-select" id="conta-empresa"></select>
+        </div>
         <div class="col-12">
           <label class="form-label" for="conta-descricao">Descrição <span class="obrigatorio">*</span></label>
           <input class="form-control" id="conta-descricao" required maxlength="250" placeholder="ex.: Aluguel do pátio">

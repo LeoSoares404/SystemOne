@@ -11,7 +11,7 @@ using SystemOne.Infrastructure.Data;
 
 namespace SystemOne.Api.Controllers;
 
-/// <summary>Configurações › Dados da loja: o que aparece nos contratos (razão social, CNPJ, endereço, logo).</summary>
+/// <summary>Configurações › Dados da loja: nome que aparece no topo, logo e margem. CNPJ e endereço: em cada empresa (EmpresasController).</summary>
 [ApiController]
 [Route("api/loja")]
 public class LojaController(SystemOneDbContext db, ArquivoService arquivos, AcessoAtual acesso) : ControllerBase
@@ -62,31 +62,11 @@ public class LojaController(SystemOneDbContext db, ArquivoService arquivos, Aces
     [Permissao(Permissoes.ConfiguracoesLoja)]
     public async Task<ActionResult<LojaResponse>> Salvar(LojaForm form)
     {
-        static string? L(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
-
-        var cnpj = DocumentoBr.SoDigitos(form.Cnpj);
-        if (cnpj is not null && !DocumentoBr.CnpjValido(cnpj))
-            return BadRequest(new { mensagem = "CNPJ inválido. Confira os números." });
-
+        // CNPJ, razão social e endereço agora ficam em cada empresa (api/empresas).
+        // Aqui só o nome que aparece no topo e a margem do preço sugerido.
         var loja = await LojaAtual();
-        if (cnpj is not null && await db.Lojas.AnyAsync(l => l.Cnpj == cnpj && l.Id != loja.Id))
-            return BadRequest(new { mensagem = "Este CNPJ já está cadastrado em outra loja do sistema." });
-
         loja.NomeFantasia = form.NomeFantasia.Trim();
-        loja.RazaoSocial = L(form.RazaoSocial);
-        loja.Cnpj = cnpj;
-        loja.InscricaoEstadual = L(form.InscricaoEstadual);
-        loja.Telefone = DocumentoBr.SoDigitos(form.Telefone);
-        loja.Email = L(form.Email)?.ToLowerInvariant();
         loja.MargemDesejadaPercentual = Math.Round(form.MargemDesejadaPercentual, 2);
-        var e = form.Endereco ?? new Endereco();
-        loja.Endereco.Cep = DocumentoBr.SoDigitos(e.Cep);
-        loja.Endereco.Logradouro = L(e.Logradouro);
-        loja.Endereco.Numero = L(e.Numero);
-        loja.Endereco.Complemento = L(e.Complemento);
-        loja.Endereco.Bairro = L(e.Bairro);
-        loja.Endereco.Cidade = L(e.Cidade);
-        loja.Endereco.Uf = L(e.Uf)?.ToUpperInvariant();
 
         await db.SaveChangesAsync();
         return Resposta(loja);

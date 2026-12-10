@@ -127,6 +127,10 @@ public class ContratosController(SystemOneDbContext db, AcessoAtual acesso) : Co
         var c = await db.Clientes.AsNoTracking().IgnoreQueryFilters().FirstAsync(x => x.Id == venda.ClienteId);
         var v = await db.Veiculos.AsNoTracking().IgnoreQueryFilters().FirstAsync(x => x.Id == venda.VeiculoId);
         var (modelo, padrao) = await ModeloDaLoja(TipoContrato.Venda);
+        // Quem vende é a empresa (CNPJ) do carro; sem empresa (dado antigo), a principal
+        var empresaId = venda.EmpresaId ?? v.EmpresaId;
+        var empresa = await db.Empresas.AsNoTracking()
+            .Where(e => e.Id == empresaId || (empresaId == null && e.Principal)).FirstOrDefaultAsync();
 
         static string? Endereco(Domain.Comum.Endereco e)
         {
@@ -142,8 +146,12 @@ public class ContratosController(SystemOneDbContext db, AcessoAtual acesso) : Co
 
         return new ContratoVendaResponse(
             venda.Numero, venda.Status, data,
-            new ParteContrato(loja.RazaoSocial ?? loja.NomeFantasia, loja.Cnpj, null, loja.Telefone, Endereco(loja.Endereco),
-                loja.Endereco.Cidade, loja.Endereco.Uf),
+            empresa is not null
+                ? new ParteContrato(empresa.RazaoSocial ?? empresa.Nome, empresa.Cnpj, null, empresa.Telefone ?? loja.Telefone,
+                    Endereco(empresa.Endereco) ?? Endereco(loja.Endereco), empresa.Endereco.Cidade ?? loja.Endereco.Cidade,
+                    empresa.Endereco.Uf ?? loja.Endereco.Uf)
+                : new ParteContrato(loja.RazaoSocial ?? loja.NomeFantasia, loja.Cnpj, null, loja.Telefone, Endereco(loja.Endereco),
+                    loja.Endereco.Cidade, loja.Endereco.Uf),
             loja.LogoArquivoId is not null,
             new ParteContrato(c.Nome, c.CpfCnpj, c.Rg, c.Celular ?? c.TelefoneFixo, Endereco(c.Endereco), c.Endereco.Cidade, c.Endereco.Uf),
             new VeiculoContrato(v.Marca, v.Modelo, v.AnoFabricacao, v.AnoModelo, v.Combustivel?.ToString(), v.Cor, v.Placa, v.Renavam,

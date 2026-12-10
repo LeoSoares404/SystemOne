@@ -29,6 +29,9 @@ public class Veiculo : EntidadeDaLoja
 
     /// <summary>Sempre em maiúsculas e sem hífen, ex.: "ABC1D23".</summary>
     public string? Placa { get; set; }
+
+    /// <summary>Empresa (CNPJ) dona do carro. O estoque é da loja toda; as contas do carro vão para esta empresa.</summary>
+    public Guid? EmpresaId { get; set; }
     public string? Chassi { get; set; }
     public string? Renavam { get; set; }
     public string? NumeroCrv { get; set; }

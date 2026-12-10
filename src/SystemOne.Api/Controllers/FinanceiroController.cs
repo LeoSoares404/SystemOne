@@ -17,8 +17,23 @@ namespace SystemOne.Api.Controllers;
 [ApiController]
 [Route("api/financeiro")]
 [Permissao(Permissoes.FinanceiroVer)]
-public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro sincronizador) : ControllerBase
+public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro sincronizador, AcessoAtual acesso) : ControllerBase
 {
+    // O financeiro de cada empresa (CNPJ) é separado: tudo aqui olha só as empresas escolhidas no topo.
+    private async Task<Acesso> AcessoDoUsuario() => (await acesso.ObterAsync())!;
+
+    private async Task<IQueryable<Lancamento>> Lancamentos()
+    {
+        var visiveis = (await AcessoDoUsuario()).EmpresasVisiveis.ToArray();
+        return db.Lancamentos.Where(l => l.EmpresaId != null && visiveis.Contains(l.EmpresaId.Value));
+    }
+
+    private async Task<IQueryable<ContaFinanceira>> Caixas()
+    {
+        var visiveis = (await AcessoDoUsuario()).EmpresasVisiveis.ToArray();
+        return db.ContasFinanceiras.Where(c => c.EmpresaId != null && visiveis.Contains(c.EmpresaId.Value));
+    }
+
     // ===================== DTOs =====================
 
     public class LancamentoForm
@@ -34,6 +49,8 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         /// <summary>Só na criação: em vez de dividir, repete o mesmo valor todo mês (aluguel, internet...).</summary>
         public bool Repetir { get; set; }
         [MaxLength(500)] public string? Observacao { get; set; }
+        /// <summary>Empresa (CNPJ) da conta. Vazio: a escolhida no topo (ou a principal).</summary>
+        public Guid? EmpresaId { get; set; }
     }
 
     public class BaixaForm
@@ -51,6 +68,8 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         [Range(-99_999_999, 99_999_999, ErrorMessage = "Saldo inicial inválido.")] public decimal SaldoInicial { get; set; }
         public bool Padrao { get; set; }
         public bool Ativa { get; set; } = true;
+        /// <summary>Empresa (CNPJ) dona do caixa/banco. Vazio: a escolhida no topo (ou a principal).</summary>
+        public Guid? EmpresaId { get; set; }
     }
 
     public record LancamentoResponse(
@@ -58,14 +77,14 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         decimal Valor, DateOnly Vencimento, bool Pago, DateOnly? DataPagamento, decimal? ValorPago,
         Guid? ContaFinanceiraId, string? ContaNome, FormaPagamento? Forma, string? Observacao,
         OrigemLancamento Origem, bool Automatico, Guid? VendaId, int? VendaNumero, Guid? VeiculoId, bool Vencido,
-        string? VeiculoPlaca, string? VeiculoNome);
+        string? VeiculoPlaca, string? VeiculoNome, Guid? EmpresaId, string? EmpresaNome);
 
     public record TotaisLista(decimal EmAberto, decimal Vencido, decimal VenceHoje, decimal PagoNoPeriodo, int Quantidade);
 
     public record ListaResponse(IReadOnlyList<LancamentoResponse> Itens, TotaisLista Totais);
 
     public record ContaResponse(Guid Id, string Nome, TipoContaFinanceira Tipo, decimal SaldoInicial, decimal Saldo,
-        bool Padrao, bool Ativa, int Movimentos);
+        bool Padrao, bool Ativa, int Movimentos, Guid? EmpresaId, string? EmpresaNome);
 
     public record ResumoResponse(decimal SaldoTotal, decimal ReceberHoje, decimal PagarHoje, decimal ReceberVencido,
         decimal PagarVencido, decimal Receber7Dias, decimal Pagar7Dias, IReadOnlyList<ContaResponse> Contas);
@@ -83,7 +102,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         DateOnly? ate = null, string? busca = null, CategoriaLancamento? categoria = null, Guid? contaId = null)
     {
         var hoje = Relogio.Hoje();
-        var q = db.Lancamentos.AsNoTracking().Where(l => l.Tipo == tipo);
+        var q = (await Lancamentos()).AsNoTracking().Where(l => l.Tipo == tipo);
 
         if (categoria is not null) q = q.Where(l => l.Categoria == categoria);
         if (contaId is not null) q = q.Where(l => l.ContaFinanceiraId == contaId);
@@ -137,7 +156,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     [HttpGet("lancamentos/{id:guid}")]
     public async Task<ActionResult<LancamentoResponse>> Obter(Guid id)
     {
-        var l = await db.Lancamentos.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        var l = await (await Lancamentos()).AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (l is null) return NotFound();
         return (await Respostas([l]))[0];
     }
@@ -150,6 +169,9 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     public async Task<ActionResult<IReadOnlyList<LancamentoResponse>>> Criar(LancamentoForm form)
     {
         if (!Enum.IsDefined(form.Tipo)) return Erro("Escolha se é a pagar ou a receber.");
+        var a = await AcessoDoUsuario();
+        var empresaId = form.EmpresaId ?? a.EmpresaParaLancar;
+        if (!a.VeEmpresa(empresaId)) return Erro("Escolha a empresa (CNPJ) da conta.");
         var quantidade = form.Parcelas ?? 1;
         var valores = form.Repetir
             ? Enumerable.Repeat(Math.Round(form.Valor, 2), quantidade).ToList()
@@ -167,7 +189,8 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
                 Favorecido = Limpar(form.Favorecido),
                 Valor = valores[i],
                 Vencimento = form.Vencimento!.Value.AddMonths(i),
-                Observacao = Limpar(form.Observacao)
+                Observacao = Limpar(form.Observacao),
+                EmpresaId = empresaId
             };
             db.Lancamentos.Add(l);
             criados.Add(l);
@@ -180,7 +203,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     [Permissao(Permissoes.FinanceiroLancar)]
     public async Task<ActionResult<LancamentoResponse>> Editar(Guid id, LancamentoForm form)
     {
-        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        var l = await (await Lancamentos()).FirstOrDefaultAsync(x => x.Id == id);
         if (l is null) return NotFound();
 
         if (l.Automatico)
@@ -196,6 +219,12 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
             l.Valor = Math.Round(form.Valor, 2);
             l.Vencimento = form.Vencimento!.Value;
             l.Observacao = Limpar(form.Observacao);
+            if (form.EmpresaId is { } novaEmpresa && novaEmpresa != l.EmpresaId)
+            {
+                if (l.Pago) return Erro("Conta já paga: estorne antes de trocar a empresa.");
+                if (!(await AcessoDoUsuario()).VeEmpresa(novaEmpresa)) return Erro("Empresa não encontrada.");
+                l.EmpresaId = novaEmpresa;
+            }
         }
         await db.SaveChangesAsync();
         return (await Respostas([l]))[0];
@@ -205,7 +234,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     [Permissao(Permissoes.FinanceiroLancar)]
     public async Task<IActionResult> Excluir(Guid id)
     {
-        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        var l = await (await Lancamentos()).FirstOrDefaultAsync(x => x.Id == id);
         if (l is null) return NotFound();
         if (l.Automatico) return Erro("Esta conta foi criada pelo sistema. Altere ou remova na origem (venda ou despesa do carro).");
         if (l.Pago) return Erro("Conta já paga. Estorne o pagamento antes de excluir.");
@@ -221,12 +250,12 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     [Permissao(Permissoes.FinanceiroBaixar)]
     public async Task<ActionResult<LancamentoResponse>> Baixar(Guid id, BaixaForm form)
     {
-        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        var l = await (await Lancamentos()).FirstOrDefaultAsync(x => x.Id == id);
         if (l is null) return NotFound();
         if (l.Pago) return Erro("Esta conta já está paga.");
         if (form.Data > Relogio.Hoje()) return Erro("A data do pagamento não pode ser no futuro.");
-        if (!await db.ContasFinanceiras.AnyAsync(c => c.Id == form.ContaFinanceiraId && c.Ativa))
-            return Erro("Conta (caixa ou banco) não encontrada.");
+        if (!await db.ContasFinanceiras.AnyAsync(c => c.Id == form.ContaFinanceiraId && c.Ativa && c.EmpresaId == l.EmpresaId))
+            return Erro("Escolha um caixa ou banco da mesma empresa (CNPJ) da conta.");
 
         l.Baixar(form.Data!.Value, form.ValorPago, form.ContaFinanceiraId, form.Forma);
         await EspelharNaVenda(l);
@@ -238,7 +267,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     [Permissao(Permissoes.FinanceiroBaixar)]
     public async Task<ActionResult<LancamentoResponse>> Estornar(Guid id)
     {
-        var l = await db.Lancamentos.FirstOrDefaultAsync(x => x.Id == id);
+        var l = await (await Lancamentos()).FirstOrDefaultAsync(x => x.Id == id);
         if (l is null) return NotFound();
         if (!l.Pago) return Erro("Esta conta não está paga.");
 
@@ -278,11 +307,17 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     [Permissao(Permissoes.FinanceiroLancar)]
     public async Task<ActionResult<ContaResponse>> CriarConta(ContaForm form)
     {
-        if (await db.ContasFinanceiras.AnyAsync(c => c.Nome == form.Nome.Trim()))
-            return Erro("Já existe uma conta com esse nome.");
-        var temPadrao = await db.ContasFinanceiras.AnyAsync(c => c.Padrao);
-        var conta = new ContaFinanceira { Nome = form.Nome.Trim(), Tipo = form.Tipo, SaldoInicial = Math.Round(form.SaldoInicial, 2), Ativa = true };
-        // A primeira conta vira a padrão automaticamente
+        var a = await AcessoDoUsuario();
+        var empresaId = form.EmpresaId ?? a.EmpresaParaLancar;
+        if (!a.VeEmpresa(empresaId)) return Erro("Escolha a empresa (CNPJ) dona do caixa ou banco.");
+        if (await db.ContasFinanceiras.AnyAsync(c => c.Nome == form.Nome.Trim() && c.EmpresaId == empresaId))
+            return Erro("Já existe uma conta com esse nome nesta empresa.");
+        var temPadrao = await db.ContasFinanceiras.AnyAsync(c => c.Padrao && c.EmpresaId == empresaId);
+        var conta = new ContaFinanceira
+        {
+            Nome = form.Nome.Trim(), Tipo = form.Tipo, SaldoInicial = Math.Round(form.SaldoInicial, 2), Ativa = true, EmpresaId = empresaId
+        };
+        // A primeira conta da empresa vira a padrão automaticamente
         await DefinirPadrao(conta, form.Padrao || !temPadrao);
         db.ContasFinanceiras.Add(conta);
         await db.SaveChangesAsync();
@@ -293,10 +328,10 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     [Permissao(Permissoes.FinanceiroLancar)]
     public async Task<ActionResult<ContaResponse>> EditarConta(Guid id, ContaForm form)
     {
-        var conta = await db.ContasFinanceiras.FirstOrDefaultAsync(c => c.Id == id);
+        var conta = await (await Caixas()).FirstOrDefaultAsync(c => c.Id == id);
         if (conta is null) return NotFound();
-        if (await db.ContasFinanceiras.AnyAsync(c => c.Nome == form.Nome.Trim() && c.Id != id))
-            return Erro("Já existe uma conta com esse nome.");
+        if (await db.ContasFinanceiras.AnyAsync(c => c.Nome == form.Nome.Trim() && c.Id != id && c.EmpresaId == conta.EmpresaId))
+            return Erro("Já existe uma conta com esse nome nesta empresa.");
         if (!form.Ativa && (form.Padrao || conta.Padrao))
             return Erro("A conta padrão não pode ser desativada. Escolha outra como padrão antes.");
 
@@ -312,16 +347,17 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     private async Task DefinirPadrao(ContaFinanceira conta, bool padrao)
     {
         if (!padrao) return;
-        foreach (var outra in await db.ContasFinanceiras.Where(c => c.Padrao && c.Id != conta.Id).ToListAsync())
+        // Uma padrão por empresa
+        foreach (var outra in await db.ContasFinanceiras.Where(c => c.Padrao && c.Id != conta.Id && c.EmpresaId == conta.EmpresaId).ToListAsync())
             outra.Padrao = false;
         conta.Padrao = true;
     }
 
     private async Task<List<ContaResponse>> ContasComSaldo(bool todas)
     {
-        var contas = await db.ContasFinanceiras.AsNoTracking()
+        var contas = await (await Caixas()).AsNoTracking()
             .Where(c => todas || c.Ativa).OrderByDescending(c => c.Padrao).ThenBy(c => c.Nome).ToListAsync();
-        var movimentos = await db.Lancamentos.AsNoTracking()
+        var movimentos = await (await Lancamentos()).AsNoTracking()
             .Where(l => l.Pago && l.ContaFinanceiraId != null)
             .GroupBy(l => l.ContaFinanceiraId)
             .Select(g => new
@@ -332,13 +368,20 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
                 Quantidade = g.Count()
             }).ToDictionaryAsync(x => x.ContaId);
 
+        var nomes = await NomesEmpresas();
         return contas.Select(c =>
         {
             var m = movimentos.GetValueOrDefault(c.Id);
             return new ContaResponse(c.Id, c.Nome, c.Tipo, c.SaldoInicial,
-                c.SaldoInicial + (m?.Entradas ?? 0) - (m?.Saidas ?? 0), c.Padrao, c.Ativa, m?.Quantidade ?? 0);
+                c.SaldoInicial + (m?.Entradas ?? 0) - (m?.Saidas ?? 0), c.Padrao, c.Ativa, m?.Quantidade ?? 0,
+                c.EmpresaId, c.EmpresaId is { } e ? nomes.GetValueOrDefault(e) : null);
         }).ToList();
     }
+
+    private async Task<Dictionary<Guid, string>> NomesEmpresas() =>
+        await db.Empresas.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Nome);
+
+
 
     // ===================== RESUMO / RECALCULAR =====================
 
@@ -347,7 +390,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
     {
         var hoje = Relogio.Hoje();
         var semana = hoje.AddDays(7);
-        var abertas = db.Lancamentos.AsNoTracking().Where(l => !l.Pago);
+        var abertas = (await Lancamentos()).AsNoTracking().Where(l => !l.Pago);
 
         async Task<decimal> Soma(IQueryable<Lancamento> q) => await q.SumAsync(l => (decimal?)l.Valor) ?? 0;
 
@@ -401,7 +444,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         // Período anterior do mesmo tamanho, até o mesmo dia do mês (comparação justa no mês corrente)
         var ateAnterior = hoje.AddMonths(-meses);
 
-        var pagos = await db.Lancamentos.AsNoTracking()
+        var pagos = await (await Lancamentos()).AsNoTracking()
             .Where(l => l.Pago && l.DataPagamento >= deAnterior && l.DataPagamento <= hoje)
             .Select(l => new { l.Tipo, l.Categoria, Data = l.DataPagamento!.Value, Valor = l.ValorPago ?? l.Valor })
             .ToListAsync();
@@ -424,7 +467,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         var contas = await ContasComSaldo(todas: false);
         var saldo = contas.Sum(c => c.Saldo);
         var fim = hoje.AddDays(30);
-        var abertas = await db.Lancamentos.AsNoTracking()
+        var abertas = await (await Lancamentos()).AsNoTracking()
             .Where(l => !l.Pago && l.Vencimento <= fim)
             .Select(l => new { l.Tipo, l.Vencimento, l.Valor })
             .ToListAsync();
@@ -474,13 +517,13 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         var deAnterior = de.AddMonths(-meses);
         var ateAnterior = hoje.AddMonths(-meses);
 
-        var pagos = await db.Lancamentos.AsNoTracking()
+        var pagos = await (await Lancamentos()).AsNoTracking()
             .Where(l => l.Tipo == tipo && l.Pago && l.DataPagamento >= deAnterior && l.DataPagamento <= hoje)
             .Select(l => new { l.Categoria, l.Favorecido, Data = l.DataPagamento!.Value, Valor = l.ValorPago ?? l.Valor })
             .ToListAsync();
         var periodo = pagos.Where(l => l.Data >= de).ToList();
 
-        var abertas = await db.Lancamentos.AsNoTracking()
+        var abertas = await (await Lancamentos()).AsNoTracking()
             .Where(l => l.Tipo == tipo && !l.Pago).ToListAsync();
         var vencidas = abertas.Where(l => l.Vencimento < hoje).OrderBy(l => l.Vencimento).ThenByDescending(l => l.Valor).ToList();
 
@@ -548,12 +591,13 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         var hoje = Relogio.Hoje();
         var contaIds = lista.Where(l => l.ContaFinanceiraId != null).Select(l => l.ContaFinanceiraId!.Value).Distinct().ToList();
         var vendaIds = lista.Where(l => l.VendaId != null).Select(l => l.VendaId!.Value).Distinct().ToList();
-        var contas = await db.ContasFinanceiras.AsNoTracking().IgnoreQueryFilters()
+        var contas = await (await Caixas()).AsNoTracking().IgnoreQueryFilters()
             .Where(c => contaIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Nome);
         var vendas = await db.Vendas.AsNoTracking().IgnoreQueryFilters()
             .Where(v => vendaIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Numero);
 
         var veiculos = await PlacasDosVeiculos(lista);
+        var empresas = await NomesEmpresas();
 
         return lista.Select(l => new LancamentoResponse(
             l.Id, l.Tipo, l.Categoria, l.Descricao, l.Favorecido, l.Valor, l.Vencimento, l.Pago, l.DataPagamento, l.ValorPago,
@@ -561,7 +605,8 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
             l.Origem, l.Automatico, l.VendaId, l.VendaId is { } vid && vendas.TryGetValue(vid, out var n) ? n : null,
             l.VeiculoId, l.Vencido(hoje),
             l.VeiculoId is { } vei && veiculos.TryGetValue(vei, out var ve) ? ve.Placa : null,
-            l.VeiculoId is { } vei2 && veiculos.TryGetValue(vei2, out var ve2) ? ve2.Nome : null)).ToList();
+            l.VeiculoId is { } vei2 && veiculos.TryGetValue(vei2, out var ve2) ? ve2.Nome : null,
+            l.EmpresaId, l.EmpresaId is { } emp ? empresas.GetValueOrDefault(emp) : null)).ToList();
     }
 
     /// <summary>Placa e nome (marca + modelo) dos veículos ligados às contas, lidos do cadastro atual.</summary>

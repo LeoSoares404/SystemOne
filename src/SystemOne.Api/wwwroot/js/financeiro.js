@@ -75,12 +75,16 @@ function placaDa(c) {
     : `<a href="veiculo.html?id=${c.veiculoId}" class="etiqueta etiqueta--reservada placa-link" data-ignorar title="Cadastrar a placa do veículo">sem placa</a>`;
 }
 
+/** Vendo as duas empresas juntas: cada conta mostra de qual empresa é. */
+const mostrarEmpresa = () => layout.variasEmpresas() && !layout.empresaAtual();
+
 function linha(l) {
   const podeBaixar = layout.pode("financeiro.baixar");
   const data = l.pago ? l.dataPagamento : l.vencimento;
   const valor = l.pago && l.valorPago != null
     ? `${din(l.valorPago)}<div class="small text-secondary text-decoration-line-through">${din(l.valor)}</div>` : din(l.valor);
-  const detalhes = [l.favorecido ? esc(l.favorecido) : null, origem(l), l.pago && l.contaNome ? esc(l.contaNome) : null]
+  const detalhes = [mostrarEmpresa() && l.empresaNome ? `<span class="etiqueta-empresa">${esc(l.empresaNome)}</span>` : null,
+    l.favorecido ? esc(l.favorecido) : null, origem(l), l.pago && l.contaNome ? esc(l.contaNome) : null]
     .filter(Boolean).join(" · ");
   return `
     <tr data-id="${l.id}" class="${l.vencido ? "linha-vencida" : ""}">
@@ -293,7 +297,8 @@ document.querySelectorAll("dialog [data-fechar]").forEach((b) => b.addEventListe
 // ----- Baixa -----
 function abrirBaixa(l) {
   atual = l;
-  const semConta = !contas.some((c) => c.ativa);
+  const daEmpresa = contas.filter((c) => c.ativa && (!l.empresaId || c.empresaId === l.empresaId));
+  const semConta = !daEmpresa.length;
   $("baixa-sem-conta").classList.toggle("d-none", !semConta);
   $("baixa-campos").classList.toggle("d-none", semConta);
   $("btn-confirmar-baixa").classList.toggle("d-none", semConta);
@@ -301,8 +306,8 @@ function abrirBaixa(l) {
   $("baixa-descricao").textContent = `${l.descricao} · ${din(l.valor)} · venc. ${formato.data(l.vencimento)}`;
   $("baixa-data").value = formato.hojeIso();
   campos.escreverMoeda($("baixa-valor"), l.valor);
-  $("baixa-conta").innerHTML = contas.filter((c) => c.ativa)
-    .map((c) => `<option value="${c.id}" ${c.padrao ? "selected" : ""}>${esc(c.nome)}</option>`).join("");
+  $("baixa-conta").innerHTML = daEmpresa
+    .map((c) => `<option value="${c.id}" ${c.padrao ? "selected" : ""}>${esc(c.nome)}${mostrarEmpresa() && c.empresaNome ? ` (${esc(c.empresaNome)})` : ""}</option>`).join("");
   $("baixa-forma").value = l.forma ?? "";
   $("baixa-diferenca").textContent = "";
   $("btn-confirmar-baixa").textContent = receber ? "Confirmar recebimento" : "Confirmar pagamento";
@@ -351,6 +356,12 @@ function abrirConta(l = null) {
   $("campo-parcelas").classList.toggle("d-none", !!l);
   $("btn-excluir-conta").classList.toggle("d-none", !l || auto || l.pago);
   ["conta-descricao", "conta-categoria", "conta-favorecido", "conta-valor", "conta-vencimento"].forEach((id) => { $(id).disabled = auto; });
+  // Empresa: escolhe só quando vê mais de uma; conta automática segue o carro, paga não troca
+  const empresas = layout.empresas();
+  $("campo-conta-empresa").hidden = empresas.length < 2;
+  $("conta-empresa").innerHTML = empresas.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join("");
+  $("conta-empresa").value = l?.empresaId || layout.empresaAtual() || (empresas.find((e) => e.principal) || empresas[0])?.id || "";
+  $("conta-empresa").disabled = auto || !!l?.pago;
   if (l) {
     $("conta-descricao").value = l.descricao;
     if (![...$("conta-categoria").options].some((o) => o.value === l.categoria))
@@ -383,6 +394,7 @@ $("form-conta").addEventListener("submit", async (e) => {
     parcelas: Number($("conta-parcelas").value || 1),
     repetir: $("conta-modo").value === "repetir",
     observacao: $("conta-observacao").value.trim() || null,
+    empresaId: $("conta-empresa").value || null,
   };
   const r = atual
     ? await api.requisitar("PUT", `/api/financeiro/lancamentos/${atual.id}`, corpo)

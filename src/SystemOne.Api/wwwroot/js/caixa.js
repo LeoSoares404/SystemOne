@@ -26,6 +26,7 @@ function cartao(c) {
     <article class="conta-fin ${c.ativa ? "" : "conta-fin--inativa"}">
       <div class="conta-fin__topo">
         <span class="conta-fin__nome"><i class="bi bi-${c.tipo === "Caixa" ? "cash-stack" : "bank"} me-1" aria-hidden="true"></i>${esc(c.nome)}</span>
+        ${layout.variasEmpresas() && !layout.empresaAtual() && c.empresaNome ? `<span class="etiqueta-empresa">${esc(c.empresaNome)}</span>` : ""}
         ${c.padrao ? '<span class="etiqueta etiqueta--disponivel">Padrão</span>' : ""}${c.ativa ? "" : '<span class="etiqueta etiqueta--cancelada">Inativa</span>'}
       </div>
       <div class="conta-fin__saldo ${c.saldo < 0 ? "conta-fin__saldo--negativo" : ""}">${din(c.saldo)}</div>
@@ -62,6 +63,10 @@ function abrir(c = null) {
   $("form").reset();
   $("janela-titulo").textContent = c ? `Editar ${c.nome}` : "Nova conta";
   $("campo-ativa").classList.toggle("d-none", !c);
+  const empresas = layout.empresas();
+  $("campo-empresa").hidden = empresas.length < 2 || !!c; // a empresa de um caixa já criado não muda
+  $("empresa").innerHTML = empresas.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join("");
+  $("empresa").value = c?.empresaId || layout.empresaAtual() || (empresas.find((e) => e.principal) || empresas[0])?.id || "";
   if (c) {
     $("nome").value = c.nome;
     $("tipo").value = c.tipo;
@@ -70,7 +75,7 @@ function abrir(c = null) {
     $("padrao").checked = c.padrao;
     $("ativa").checked = c.ativa;
   } else {
-    $("padrao").checked = contas.length === 0;
+    $("padrao").checked = !contas.some((x) => x.empresaId === $("empresa").value);
   }
   $("janela").showModal();
   $("nome").focus();
@@ -80,7 +85,8 @@ $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!$("nome").value.trim()) { $("nome").focus(); return mostrarErro("Informe o nome da conta."); }
   const saldo = (campos.lerMoeda($("saldo-inicial")) ?? 0) * ($("negativo").checked ? -1 : 1);
-  const corpo = { nome: $("nome").value.trim(), tipo: $("tipo").value, saldoInicial: saldo, padrao: $("padrao").checked, ativa: editando ? $("ativa").checked : true };
+  const corpo = { nome: $("nome").value.trim(), tipo: $("tipo").value, saldoInicial: saldo, padrao: $("padrao").checked, ativa: editando ? $("ativa").checked : true,
+    empresaId: editando ? editando.empresaId : ($("empresa").value || null) };
   const r = editando
     ? await api.requisitar("PUT", `/api/financeiro/contas/${editando.id}`, corpo)
     : await api.post("/api/financeiro/contas", corpo);

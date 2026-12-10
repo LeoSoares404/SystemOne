@@ -15,6 +15,9 @@ public class Venda : EntidadeDaLoja
     public Guid VeiculoId { get; set; }
     public Guid ClienteId { get; set; }
 
+    /// <summary>Empresa (CNPJ) que vende: sempre a empresa do carro. Sai no contrato e leva as contas.</summary>
+    public Guid? EmpresaId { get; set; }
+
     /// <summary>Quem vendeu (funcionário que recebe comissão). Opcional: o dono pode vender sem comissão.</summary>
     public Guid? VendedorId { get; set; }
 

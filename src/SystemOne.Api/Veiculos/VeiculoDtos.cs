@@ -9,6 +9,9 @@ public class VeiculoForm
     // A situação (disponível, em negociação, vendido) NÃO é editada no cadastro:
     // ela muda pelo fluxo de negociação/venda.
     public OperacaoVeiculo Operacao { get; set; } = OperacaoVeiculo.Proprio;
+
+    /// <summary>Empresa (CNPJ) dona do carro. Vazio no cadastro novo: a escolhida no topo (ou a principal).</summary>
+    public Guid? EmpresaId { get; set; }
     public TipoVeiculo Tipo { get; set; } = TipoVeiculo.Automovel;
 
     [Required(ErrorMessage = "Informe a marca.")]
@@ -108,7 +111,9 @@ public record VeiculoListaItem(
     int DiasEmEstoque,
     DateOnly DataEntrada,
     decimal? ValorFipe,
-    decimal? PrecoSugerido);  // custo + margem da loja; null sem permissão de custo ou sem preço de compra
+    decimal? PrecoSugerido,   // custo + margem da loja; null sem permissão de custo ou sem preço de compra
+    Guid? EmpresaId,
+    string? EmpresaNome);
 
 public record VeiculoListaResponse(
     List<VeiculoListaItem> Itens,

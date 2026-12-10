@@ -35,9 +35,11 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
     /// <param name="todos">true = inclui vendidos e devolvidos.</param>
     [HttpGet]
     public async Task<ActionResult<VeiculoListaResponse>> Listar(
-        string? busca, StatusVeiculo? status, OperacaoVeiculo? operacao, bool todos = false)
+        string? busca, StatusVeiculo? status, OperacaoVeiculo? operacao, bool todos = false, Guid? empresaId = null)
     {
+        // Estoque compartilhado: mostra os carros de todas as empresas da loja (filtro opcional por empresa)
         var query = db.Veiculos.AsNoTracking().AsQueryable();
+        if (empresaId is not null) query = query.Where(v => v.EmpresaId == empresaId);
 
         if (status is not null)
             query = query.Where(v => v.Status == status);
@@ -79,6 +81,7 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
         var lojaId = (await acesso.ObterAsync())!.LojaId!.Value;
         var margem = await db.Lojas.AsNoTracking().Where(x => x.Id == lojaId)
             .Select(x => x.MargemDesejadaPercentual).FirstAsync();
+        var empresas = await db.Empresas.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Nome);
         var itens = linhas.Select(l =>
         {
             var v = l.Veiculo;
@@ -91,7 +94,8 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
             return new VeiculoListaItem(
                 v.Id, v.Operacao, v.Status, v.Tipo, v.Marca, v.Modelo, v.AnoFormatado, v.Placa, v.Cor, v.Km,
                 v.PrecoVenda, verCustos ? custo : null, verCustos ? lucro : null, v.DiasEmEstoque(hoje), v.DataEntrada,
-                v.ValorFipe, verCustos ? Veiculo.PrecoSugerido(v.Operacao, v.PrecoCompra, custo, margem) : null);
+                v.ValorFipe, verCustos ? Veiculo.PrecoSugerido(v.Operacao, v.PrecoCompra, custo, margem) : null,
+                v.EmpresaId, v.EmpresaId is { } e ? empresas.GetValueOrDefault(e) : null);
         }).ToList();
 
         return new VeiculoListaResponse(
@@ -120,6 +124,7 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
     {
         var veiculo = new Veiculo { Marca = form.Marca, Modelo = form.Modelo };
         VeiculoMapper.Aplicar(form, veiculo, Relogio.Hoje());
+        veiculo.EmpresaId ??= await EmpresaPadrao();
         if (!await acesso.PodeAsync(Permissoes.EstoqueCustos))
             veiculo.PrecoCompra = null; // quem não vê custo também não define custo
 
@@ -145,7 +150,14 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
 
         var antes = VeiculoMapper.Fotografar(veiculo);
         var precoCompraAnterior = veiculo.PrecoCompra;
+        var empresaAnterior = veiculo.EmpresaId;
         VeiculoMapper.Aplicar(form, veiculo, Relogio.Hoje());
+        veiculo.EmpresaId ??= await EmpresaPadrao();
+        if (veiculo.EmpresaId != empresaAnterior && veiculo.Status == StatusVeiculo.Vendido)
+        {
+            ModelState.AddModelError(nameof(form.EmpresaId), "Carro já vendido: a empresa não pode mais ser trocada.");
+            return ValidationProblem(ModelState);
+        }
         if (!await acesso.PodeAsync(Permissoes.EstoqueCustos))
             veiculo.PrecoCompra = precoCompraAnterior; // a tela dele não mostra o campo: não pode apagar o valor
 
@@ -155,6 +167,18 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
         var mudancas = VeiculoMapper.Diferencas(antes, VeiculoMapper.Fotografar(veiculo));
         foreach (var mudanca in mudancas)
             RegistrarHistorico(id, mudanca);
+
+        if (veiculo.EmpresaId != empresaAnterior)
+        {
+            var nomes = await db.Empresas.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Nome);
+            RegistrarHistorico(id, $"Empresa: {(empresaAnterior is { } a ? nomes.GetValueOrDefault(a) : "-")} → {nomes.GetValueOrDefault(veiculo.EmpresaId!.Value)}");
+            // As contas em aberto do carro (despesas e venda em andamento) vão para a nova empresa
+            foreach (var d in await db.VeiculoDespesas.Where(d => d.VeiculoId == id).ToListAsync())
+                await financeiro.SincronizarDespesaVeiculoAsync(d, veiculo);
+            foreach (var venda in await db.Vendas.Include(v => v.Despesas).Include(v => v.Pagamentos).AsSplitQuery()
+                         .Where(v => v.VeiculoId == id && v.Status != Domain.Vendas.StatusVenda.Concluida).ToListAsync())
+                await financeiro.SincronizarVendaAsync(venda);
+        }
 
         await db.SaveChangesAsync();
         return await Detalhe((await CarregarCompleto(id))!);
@@ -316,8 +340,16 @@ public partial class VeiculosController(SystemOneDbContext db, ArquivoService ar
             .AsSplitQuery()
             .FirstOrDefaultAsync(v => v.Id == id);
 
+    /// <summary>Empresa de um carro novo: a escolhida no topo, senão a principal.</summary>
+    private async Task<Guid?> EmpresaPadrao() =>
+        (await acesso.ObterAsync())?.EmpresaParaLancar
+        ?? await db.Empresas.Where(e => e.Principal).Select(e => (Guid?)e.Id).FirstOrDefaultAsync();
+
     private async Task<bool> Validar(Veiculo v, Guid? idAtual)
     {
+        if (v.EmpresaId is null || !await db.Empresas.AnyAsync(e => e.Id == v.EmpresaId && e.Ativa))
+            ModelState.AddModelError("EmpresaId", "Escolha a empresa (CNPJ) dona do carro.");
+
         if (v.AnoModelo < v.AnoFabricacao || v.AnoModelo > v.AnoFabricacao + 1)
             ModelState.AddModelError(nameof(v.AnoModelo), "O ano do modelo deve ser igual ao de fabricação ou o ano seguinte.");
 

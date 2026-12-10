@@ -30,6 +30,7 @@ public class CriacaoDeLoja(SystemOneDbContext db, IPasswordHasher<Usuario> hashe
         if (erroSenha is not null) return new(null, erroSenha);
 
         db.Lojas.Add(loja);
+        db.Empresas.Add(EmpresasDaLoja.PrincipalDe(loja));
 
         foreach (var (nome, descricao, permissoes) in Permissoes.PerfisPadrao)
             db.Perfis.Add(new Perfil { LojaId = loja.Id, Nome = nome, Descricao = descricao, Permissoes = [.. permissoes] });

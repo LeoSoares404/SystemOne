@@ -918,3 +918,15 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .numero-fin__link { display: block; margin-top: .15rem; font-size: .82rem; text-align: left; }
 .placa-link { text-decoration: none; line-height: 1; }
 .placa-link:hover .placa-chip, .placa-link:focus-visible .placa-chip { border-top-color: var(--dourado); }
+
+/* Seletor de empresa (CNPJ) no topo */
+.topo__empresa { display: flex; align-items: center; gap: .4rem; margin: 0; color: #4b5160; }
+.topo__empresa select { min-width: 11rem; font-weight: 600; border-color: var(--dourado); }
+.etiqueta-empresa { display: inline-block; font-size: .78rem; padding: .1rem .5rem; border-radius: 999px; background: #eef0f4; color: #3b4150; white-space: nowrap; }
+table:not(.com-empresa) .col-empresa { display: none !important; }
+/* Configurações › Empresas (CNPJ) */
+.empresas { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.empresa { border: 1px solid #d6dbe3; border-radius: 10px; padding: .8rem 1rem; display: grid; gap: .2rem; }
+.empresa--inativa { opacity: .65; }
+.empresa__topo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.janela--larga { width: min(760px, calc(100vw - 2rem)); }

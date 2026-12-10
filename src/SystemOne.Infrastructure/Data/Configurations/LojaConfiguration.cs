@@ -24,3 +24,25 @@ public class LojaConfiguration : IEntityTypeConfiguration<Loja>
         builder.Navigation(l => l.Endereco).IsRequired();
     }
 }
+
+public class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
+{
+    public void Configure(EntityTypeBuilder<Empresa> builder)
+    {
+        builder.ToTable("Empresas");
+
+        builder.Property(e => e.Nome).HasMaxLength(150).IsRequired();
+        builder.Property(e => e.RazaoSocial).HasMaxLength(200);
+        builder.Property(e => e.Cnpj).HasMaxLength(14);
+        builder.Property(e => e.InscricaoEstadual).HasMaxLength(20);
+        builder.Property(e => e.Telefone).HasMaxLength(20);
+        builder.Property(e => e.Email).HasMaxLength(150);
+
+        // Mesmo CNPJ não se repete dentro da loja
+        builder.HasIndex(e => new { e.LojaId, e.Cnpj }).IsUnique().HasFilter("\"Excluido\" = false AND \"Cnpj\" IS NOT NULL");
+        builder.HasIndex(e => e.LojaId);
+
+        builder.OwnsOne(e => e.Endereco, en => EnderecoConfiguration.Configurar(en));
+        builder.Navigation(e => e.Endereco).IsRequired();
+    }
+}

@@ -57,6 +57,7 @@ function linha(v) {
   return `
     <tr data-id="${v.id}" tabindex="0" role="link" aria-label="Abrir ${formato.escapar(v.modelo)}">
       <td class="d-none d-sm-table-cell">${v.placa ? `<span class="placa-chip">${formato.placa(v.placa)}</span>` : '<span class="text-secondary">sem placa</span>'}</td>
+      <td class="d-none d-md-table-cell col-empresa"><span class="etiqueta-empresa">${formato.escapar(v.empresaNome || "—")}</span></td>
       <td class="d-none d-lg-table-cell fabricante">${formato.escapar(v.marca)}</td>
       <td>
         <div class="d-sm-none d-flex gap-2 align-items-center mb-1">
@@ -80,13 +81,16 @@ function linha(v) {
 async function carregar() {
   const r = await api.get(montarUrl());
   if (!r.ok) {
-    corpo.innerHTML = `<tr><td colspan="9" class="text-center text-danger py-5">
+    corpo.innerHTML = `<tr><td colspan="10" class="text-center text-danger py-5">
       ${formato.escapar(api.mensagemDeErro(r, "Não foi possível carregar o estoque."))}</td></tr>`;
     resumo.textContent = "";
     return;
   }
 
   const { itens, quantidade, somaPrecoVenda, somaCusto, margemDesejadaPercentual } = r.dados;
+  // Estoque compartilhado entre empresas (CNPJ): coluna "Loja" quando há mais de uma
+  const variasEmpresas = layout.variasEmpresas() || new Set(itens.map((v) => v.empresaNome)).size > 1;
+  document.getElementById("tabela-estoque").classList.toggle("com-empresa", variasEmpresas);
   if (margemDesejadaPercentual != null) {
     const $col = document.getElementById("col-sugerido");
     $col.textContent = `Sugerido (${formato.percentual(margemDesejadaPercentual)})`;
@@ -100,7 +104,7 @@ async function carregar() {
 
   if (itens.length === 0) {
     const filtrando = campoBusca.value.trim() || campoSituacao.value || campoOperacao.value;
-    corpo.innerHTML = `<tr><td colspan="9" class="vazio">
+    corpo.innerHTML = `<tr><td colspan="10" class="vazio">
       ${filtrando
         ? "Nenhum veículo encontrado com esses filtros."
         : layout.pode("estoque.editar") ? 'O estoque está vazio. <a href="veiculo.html">Cadastre o primeiro veículo</a>.' : "O estoque está vazio."}

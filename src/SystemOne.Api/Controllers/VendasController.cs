@@ -81,6 +81,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso,
             .Where(f => vendedorIds.Contains(f.Id)).ToDictionaryAsync(f => f.Id, f => f.Nome);
 
         var custos = await VerCustos();
+        var empresas = await db.Empresas.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.Nome);
         var itens = vendas.Select(v =>
         {
             var carro = veiculos[v.VeiculoId];
@@ -90,7 +91,8 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso,
                 $"{carro.Marca} {carro.Modelo} {carro.AnoFormatado}", carro.Placa,
                 v.VendedorId is { } vid ? vendedores.GetValueOrDefault(vid) : null,
                 v.ValorVenda, v.TotalCliente, v.Falta,
-                custos ? LucroDa(v, carro) : null);
+                custos ? LucroDa(v, carro) : null,
+                v.EmpresaId is { } emp ? empresas.GetValueOrDefault(emp) : null);
         }).ToList();
 
         return new VendaListaResponse(itens, itens.Count);
@@ -439,6 +441,7 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso,
         {
             var novo = new Veiculo
             {
+                EmpresaId = veiculo.EmpresaId, // o carro da troca entra na empresa que vendeu
                 Operacao = OperacaoVeiculo.Proprio,
                 Status = StatusVeiculo.Disponivel,
                 Marca = t.Marca,
@@ -569,7 +572,9 @@ public partial class VendasController(SystemOneDbContext db, AcessoAtual acesso,
                     t.Cor, t.Km, t.Renavam, t.Chassi, t.ValorAvaliado, t.SaldoDevedor, t.Observacao, t.VeiculoGeradoId)).ToList(),
             new TotaisVenda(v.ValorVenda, v.TotalDespesasCliente, v.TotalDespesasLoja, v.TotalCliente,
                 v.TotalTrocas, v.TotalPagamentos, v.TotalRecebido, v.Falta, v.TotalRetorno, v.ComissaoValor,
-                custos ? LucroDa(v, carro) : null));
+                custos ? LucroDa(v, carro) : null),
+            v.EmpresaId,
+            v.EmpresaId is { } emp ? await db.Empresas.AsNoTracking().Where(e => e.Id == emp).Select(e => e.Nome).FirstOrDefaultAsync() : null);
     }
 
     private static string? ValidarPagamento(PagamentoForm f)

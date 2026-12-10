@@ -138,6 +138,24 @@ const layout = (() => {
       .join("");
   }
 
+  /** Seletor de empresa (CNPJ) no topo: só aparece quando o usuário vê mais de uma. Muda o financeiro. */
+  function htmlSeletorEmpresa(usuario) {
+    const empresas = usuario.empresas || [];
+    if (empresas.length < 2) return "";
+    const atual = usuario.empresaAtual || "todas";
+    const opcoes = empresas.map((e) =>
+      `<option value="${e.id}" ${e.id === atual ? "selected" : ""}>${escapar(e.nome)}</option>`).join("");
+    return `
+      <label class="topo__empresa" title="Empresa (CNPJ): muda o financeiro, as vendas e o painel. O estoque é das duas.">
+        <span class="visually-hidden">Empresa</span>
+        <i class="bi bi-buildings" aria-hidden="true"></i>
+        <select id="seletor-empresa" class="form-select form-select-sm">
+          ${opcoes}
+          <option value="todas" ${atual === "todas" ? "selected" : ""}>${empresas.length === 2 ? "As duas" : "Todas"}</option>
+        </select>
+      </label>`;
+  }
+
   function montar(usuario) {
     const paginaAtiva = document.body.dataset.pagina;
     const conteudo = document.getElementById("conteudo");
@@ -171,6 +189,7 @@ const layout = (() => {
             <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="topo__loja">${escapar(usuario.lojaNome)}</div>
+          ${htmlSeletorEmpresa(usuario)}
         </header>
       </div>
       <div class="app__fundo" id="app-fundo" hidden></div>`;
@@ -192,6 +211,11 @@ const layout = (() => {
     fundo.addEventListener("click", () => alternarMenu(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") alternarMenu(false); });
 
+
+    casca.querySelector("#seletor-empresa")?.addEventListener("change", (e) => {
+      try { localStorage.setItem(api.CHAVE_EMPRESA, e.target.value); } catch { /* sem armazenamento: fica na escolhida */ }
+      window.location.reload();
+    });
 
     casca.querySelector("#btn-sair").addEventListener("click", async () => {
       await api.post("/api/auth/logout");
@@ -250,6 +274,12 @@ const layout = (() => {
     }
 
     permissoes = new Set(r.dados.permissoes || []);
+    usuarioAtual = r.dados;
+    // Empresa guardada que o usuário não vê mais (tirada pelo dono): volta para o padrão
+    const guardada = api.empresaEscolhida();
+    if (guardada && guardada !== "todas" && !(r.dados.empresas || []).some((e) => e.id === guardada)) {
+      try { localStorage.removeItem(api.CHAVE_EMPRESA); } catch { /* ok */ }
+    }
     montar(r.dados);
     aplicarPermissoes();
 
@@ -273,5 +303,12 @@ const layout = (() => {
     });
   }
 
-  return { iniciar, pode, aplicarPermissoes, somenteLeitura, atualizarMenu };
+  let usuarioAtual = null;
+  /** Empresas (CNPJ) que o usuário vê; mais de uma = mostra as colunas/campos de "Loja". */
+  const empresas = () => usuarioAtual?.empresas || [];
+  const variasEmpresas = () => empresas().length > 1;
+  /** Empresa escolhida no topo (null = todas). */
+  const empresaAtual = () => usuarioAtual?.empresaAtual || null;
+
+  return { iniciar, pode, aplicarPermissoes, somenteLeitura, atualizarMenu, empresas, variasEmpresas, empresaAtual };
 })();

@@ -13,7 +13,7 @@ public class ContaFinanceiraConfiguration : IEntityTypeConfiguration<ContaFinanc
         builder.Property(c => c.Nome).HasMaxLength(80).IsRequired();
         builder.Property(c => c.Tipo).HasConversion<string>().HasMaxLength(20);
         builder.Property(c => c.SaldoInicial).HasPrecision(14, 2);
-        builder.HasIndex(c => new { c.LojaId, c.Nome }).IsUnique().HasFilter("\"Excluido\" = false");
+        builder.HasIndex(c => new { c.LojaId, c.EmpresaId, c.Nome }).IsUnique().HasFilter("\"Excluido\" = false");
         builder.HasOne<Loja>().WithMany().HasForeignKey(c => c.LojaId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -36,6 +36,7 @@ public class LancamentoConfiguration : IEntityTypeConfiguration<Lancamento>
         builder.HasIndex(l => new { l.LojaId, l.Tipo, l.Pago, l.Vencimento });
         builder.HasIndex(l => l.VendaId);
         builder.HasIndex(l => l.VeiculoId);
+        builder.HasIndex(l => new { l.LojaId, l.EmpresaId, l.Tipo, l.Pago });
         // Cada item de origem gera no máximo uma conta (a não ser que esteja excluída)
         builder.HasIndex(l => new { l.LojaId, l.Origem, l.OrigemId })
             .IsUnique().HasFilter("\"OrigemId\" IS NOT NULL AND \"Excluido\" = false");

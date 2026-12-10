@@ -44,10 +44,12 @@ public class PainelController(SystemOneDbContext db, AcessoAtual acesso) : Contr
         var hoje = Relogio.Hoje();
         var custos = await acesso.PodeAsync(Permissoes.EstoqueCustos);
 
+        // Estoque: da loja toda. Vendas e financeiro: das empresas escolhidas no topo.
+        var empresas = a.EmpresasVisiveis.ToArray();
         return new PainelResponse(hoje,
             await acesso.PodeAsync(Permissoes.EstoqueVer) ? await Estoque(hoje, custos) : null,
-            await acesso.PodeAsync(Permissoes.VendasVer) ? await Vendas(hoje, custos) : null,
-            await acesso.PodeAsync(Permissoes.FinanceiroVer) ? await Financeiro(hoje) : null);
+            await acesso.PodeAsync(Permissoes.VendasVer) ? await Vendas(hoje, custos, empresas) : null,
+            await acesso.PodeAsync(Permissoes.FinanceiroVer) ? await Financeiro(hoje, empresas) : null);
     }
 
     // ===================== ESTOQUE =====================
@@ -73,7 +75,7 @@ public class PainelController(SystemOneDbContext db, AcessoAtual acesso) : Contr
 
     // ===================== VENDAS =====================
 
-    private async Task<VendasPainel> Vendas(DateOnly hoje, bool custos)
+    private async Task<VendasPainel> Vendas(DateOnly hoje, bool custos, Guid[] empresas)
     {
         var inicioMes = new DateOnly(hoje.Year, hoje.Month, 1);
         var inicio6 = inicioMes.AddMonths(-5);
@@ -83,6 +85,7 @@ public class PainelController(SystemOneDbContext db, AcessoAtual acesso) : Contr
         var concluidas = await db.Vendas.AsNoTracking()
             .Include(v => v.Despesas).Include(v => v.Pagamentos).AsSplitQuery()
             .Where(v => v.Status == StatusVenda.Concluida && v.DataConclusao >= inicio6)
+            .Where(v => v.EmpresaId != null && empresas.Contains(v.EmpresaId.Value))
             .ToListAsync();
 
         var veiculoIds = concluidas.Select(v => v.VeiculoId).Distinct().ToList();
@@ -129,6 +132,7 @@ public class PainelController(SystemOneDbContext db, AcessoAtual acesso) : Contr
         var abertas = await db.Vendas.AsNoTracking()
             .Include(v => v.Despesas).Include(v => v.Pagamentos).Include(v => v.Trocas).AsSplitQuery()
             .Where(v => v.Status == StatusVenda.EmNegociacao || v.Status == StatusVenda.Reservada)
+            .Where(v => v.EmpresaId != null && empresas.Contains(v.EmpresaId.Value))
             .ToListAsync();
         var reservadas = abertas.Where(v => v.Status == StatusVenda.Reservada)
             .OrderBy(v => v.DataEntregaPrevista ?? DateOnly.MaxValue).Take(5).ToList();
@@ -147,15 +151,17 @@ public class PainelController(SystemOneDbContext db, AcessoAtual acesso) : Contr
 
     // ===================== FINANCEIRO =====================
 
-    private async Task<FinanceiroPainel> Financeiro(DateOnly hoje)
+    private async Task<FinanceiroPainel> Financeiro(DateOnly hoje, Guid[] empresas)
     {
         var semana = hoje.AddDays(7);
-        var abertas = db.Lancamentos.AsNoTracking().Where(l => !l.Pago);
+        var daEmpresa = db.Lancamentos.AsNoTracking().Where(l => l.EmpresaId != null && empresas.Contains(l.EmpresaId.Value));
+        var abertas = daEmpresa.Where(l => !l.Pago);
         async Task<decimal> Soma(IQueryable<Lancamento> q) => await q.SumAsync(l => (decimal?)l.Valor) ?? 0;
 
-        var contas = await db.ContasFinanceiras.AsNoTracking().Where(c => c.Ativa).ToListAsync();
+        var contas = await db.ContasFinanceiras.AsNoTracking()
+            .Where(c => c.Ativa && c.EmpresaId != null && empresas.Contains(c.EmpresaId.Value)).ToListAsync();
         var contaIds = contas.Select(c => c.Id).ToList();
-        var movimento = await db.Lancamentos.AsNoTracking()
+        var movimento = await daEmpresa
             .Where(l => l.Pago && l.ContaFinanceiraId != null && contaIds.Contains(l.ContaFinanceiraId.Value))
             .SumAsync(l => (decimal?)(l.Tipo == TipoLancamento.Receber ? (l.ValorPago ?? l.Valor) : -(l.ValorPago ?? l.Valor))) ?? 0;
 

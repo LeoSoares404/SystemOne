@@ -21,7 +21,7 @@ function linha(v, verLucro) {
       <td class="fw-semibold">${v.numero}</td>
       <td>
         <div class="fw-semibold">${formato.escapar(v.veiculo)}</div>
-        <div class="small text-secondary">${v.placa ? formato.placa(v.placa) : "sem placa"}<span class="d-md-none"> · ${formato.escapar(v.cliente)}</span></div>
+        <div class="small text-secondary">${v.placa ? formato.placa(v.placa) : "sem placa"}<span class="d-md-none"> · ${formato.escapar(v.cliente)}</span>${layout.variasEmpresas() && v.empresaNome ? ` · <span class="etiqueta-empresa">${formato.escapar(v.empresaNome)}</span>` : ""}</div>
       </td>
       <td class="d-none d-md-table-cell">${formato.escapar(v.cliente)}</td>
       <td class="d-none d-lg-table-cell">${v.vendedor ? formato.escapar(v.vendedor) : '<span class="text-secondary">—</span>'}</td>

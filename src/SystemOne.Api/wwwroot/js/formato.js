@@ -107,6 +107,7 @@ const formato = (() => {
     dataHora: (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"),
     /** Placa no padrão visual: ABC1D23 → ABC1D23, ABC1234 → ABC-1234 */
     placa: (p) => (!p ? "" : /^[A-Z]{3}[0-9]{4}$/.test(p) ? `${p.slice(0, 3)}-${p.slice(3)}` : p),
+    cnpj: (c) => (!c || c.length !== 14 ? c || "" : `${c.slice(0, 2)}.${c.slice(2, 5)}.${c.slice(5, 8)}/${c.slice(8, 12)}-${c.slice(12)}`),
     /** CPF/CNPJ formatado: 52998224725 → 529.982.247-25 */
     documento: (d) => {
       const n = String(d ?? "").replace(/\D/g, "");

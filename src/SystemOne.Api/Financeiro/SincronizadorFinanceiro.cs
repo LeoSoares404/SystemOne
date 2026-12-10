@@ -37,6 +37,11 @@ public class SincronizadorFinanceiro(SystemOneDbContext db)
     {
         var desejados = new List<Desejado>();
 
+        // A venda é da empresa (CNPJ) do carro. Concluída: fica onde foi vendida.
+        if (venda.Status != StatusVenda.Concluida || venda.EmpresaId is null)
+            venda.EmpresaId = await db.Veiculos.IgnoreQueryFilters()
+                .Where(c => c.Id == venda.VeiculoId).Select(c => c.EmpresaId).FirstOrDefaultAsync() ?? venda.EmpresaId;
+
         if (venda.Status is StatusVenda.Reservada or StatusVenda.Concluida)
         {
             var cliente = await db.Clientes.AsNoTracking().IgnoreQueryFilters()
@@ -100,7 +105,7 @@ public class SincronizadorFinanceiro(SystemOneDbContext db)
         }
 
         var existentes = await db.Lancamentos.Where(l => l.VendaId == venda.Id && l.Origem != OrigemLancamento.Manual).ToListAsync();
-        await Aplicar(desejados, existentes, l => { l.VendaId = venda.Id; l.VeiculoId = venda.VeiculoId; });
+        await Aplicar(desejados, existentes, venda.EmpresaId, l => { l.VendaId = venda.Id; l.VeiculoId = venda.VeiculoId; });
     }
 
     // ===================== DESPESA DO VEÍCULO =====================
@@ -116,7 +121,7 @@ public class SincronizadorFinanceiro(SystemOneDbContext db)
 
         var existentes = await db.Lancamentos
             .Where(l => l.Origem == OrigemLancamento.VeiculoDespesa && l.OrigemId == despesa.Id).ToListAsync();
-        await Aplicar(desejados, existentes, l => l.VeiculoId = veiculo.Id);
+        await Aplicar(desejados, existentes, veiculo.EmpresaId, l => l.VeiculoId = veiculo.Id);
     }
 
     // ===================== RECALCULAR TUDO =====================
@@ -138,11 +143,12 @@ public class SincronizadorFinanceiro(SystemOneDbContext db)
 
     // ===================== AUXILIARES =====================
 
-    private async Task Aplicar(List<Desejado> desejados, List<Lancamento> existentes, Action<Lancamento> ligar)
+    /// <param name="empresaId">Empresa (CNPJ) do carro: as contas vão para o financeiro dela.</param>
+    private async Task Aplicar(List<Desejado> desejados, List<Lancamento> existentes, Guid? empresaId, Action<Lancamento> ligar)
     {
         Guid? contaPadrao = null;
         async Task<Guid?> ContaPadrao() => contaPadrao ??= await db.ContasFinanceiras
-            .Where(c => c.Padrao && c.Ativa).Select(c => (Guid?)c.Id).FirstOrDefaultAsync();
+            .Where(c => c.Padrao && c.Ativa && c.EmpresaId == empresaId).Select(c => (Guid?)c.Id).FirstOrDefaultAsync();
 
         foreach (var d in desejados)
         {
@@ -153,6 +159,9 @@ public class SincronizadorFinanceiro(SystemOneDbContext db)
                 ligar(l);
                 db.Lancamentos.Add(l);
             }
+            // Carro mudou de empresa: a conta em aberto vai junto; a já paga fica onde o dinheiro saiu/entrou
+            if (!l.Pago && empresaId is not null) l.EmpresaId = empresaId;
+            l.EmpresaId ??= empresaId;
             l.Tipo = d.Tipo;
             l.Categoria = d.Categoria;
             l.Descricao = d.Descricao.Length > 250 ? d.Descricao[..250] : d.Descricao;

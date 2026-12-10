@@ -108,7 +108,7 @@ public class EquipeController(SystemOneDbContext db, IPasswordHasher<Usuario> ha
 
     public record UsuarioEquipeResponse(
         Guid Id, Guid UsuarioId, string Nome, string Email, bool Dono, Guid? PerfilId, string? PerfilNome,
-        bool Ativo, DateTime? UltimoAcesso, bool SouEu);
+        bool Ativo, DateTime? UltimoAcesso, bool SouEu, List<Guid> EmpresaIds);
 
     public class NovoUsuarioForm
     {
@@ -117,6 +117,8 @@ public class EquipeController(SystemOneDbContext db, IPasswordHasher<Usuario> ha
         public string Email { get; set; } = "";
         [Required(ErrorMessage = "Defina uma senha.")] public string Senha { get; set; } = "";
         [Required(ErrorMessage = "Escolha o perfil.")] public Guid? PerfilId { get; set; }
+        /// <summary>Empresas (CNPJ) que ele vê no financeiro. Vazio = todas.</summary>
+        public List<Guid>? EmpresaIds { get; set; }
     }
 
     public class EditarUsuarioForm
@@ -124,6 +126,17 @@ public class EquipeController(SystemOneDbContext db, IPasswordHasher<Usuario> ha
         [Required(ErrorMessage = "Informe o nome.")][MaxLength(150)] public string Nome { get; set; } = "";
         public Guid? PerfilId { get; set; }
         public bool Ativo { get; set; } = true;
+        /// <summary>Empresas (CNPJ) que ele vê no financeiro. Vazio = todas.</summary>
+        public List<Guid>? EmpresaIds { get; set; }
+    }
+
+    /// <summary>Só empresas da loja; marcar todas = sem restrição (vazio).</summary>
+    private async Task<List<Guid>> EmpresasValidas(List<Guid>? ids)
+    {
+        if (ids is null || ids.Count == 0) return [];
+        var daLoja = await db.Empresas.Where(e => e.Ativa).Select(e => e.Id).ToListAsync();
+        var validas = ids.Where(daLoja.Contains).Distinct().ToList();
+        return validas.Count == daLoja.Count ? [] : validas;
     }
 
     public record NovaSenhaForm([Required(ErrorMessage = "Defina a nova senha.")] string Senha);
@@ -160,7 +173,11 @@ public class EquipeController(SystemOneDbContext db, IPasswordHasher<Usuario> ha
         usuario.SenhaHash = hasher.HashPassword(usuario, form.Senha);
         db.Usuarios.Add(usuario);
 
-        var vinculo = new UsuarioLoja { UsuarioId = usuario.Id, Usuario = usuario, PerfilId = perfil.Id, Perfil = perfil };
+        var vinculo = new UsuarioLoja
+        {
+            UsuarioId = usuario.Id, Usuario = usuario, PerfilId = perfil.Id, Perfil = perfil,
+            EmpresaIds = await EmpresasValidas(form.EmpresaIds)
+        };
         db.UsuarioLojas.Add(vinculo);
         await db.SaveChangesAsync();
 
@@ -193,6 +210,7 @@ public class EquipeController(SystemOneDbContext db, IPasswordHasher<Usuario> ha
             vinculo.PerfilId = perfil.Id;
             vinculo.Perfil = perfil;
             vinculo.Ativo = form.Ativo;
+            if (form.EmpresaIds is not null) vinculo.EmpresaIds = await EmpresasValidas(form.EmpresaIds);
         }
 
         vinculo.Usuario.Nome = form.Nome.Trim();
@@ -221,5 +239,6 @@ public class EquipeController(SystemOneDbContext db, IPasswordHasher<Usuario> ha
 
     private static UsuarioEquipeResponse Resposta(UsuarioLoja v, Guid eu) => new(
         v.Id, v.UsuarioId, v.Usuario.Nome, v.Usuario.Email, v.Dono, v.PerfilId,
-        v.Dono ? "Dono" : v.Perfil?.Nome, v.Ativo && v.Usuario.Ativo, v.Usuario.UltimoAcesso, v.UsuarioId == eu);
+        v.Dono ? "Dono" : v.Perfil?.Nome, v.Ativo && v.Usuario.Ativo, v.Usuario.UltimoAcesso, v.UsuarioId == eu,
+        v.Dono ? [] : v.EmpresaIds);
 }

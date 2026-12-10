@@ -602,8 +602,22 @@ function trazerDaConsultaDePlaca() {
 // ---------------------------------------------------------
 // Início
 // ---------------------------------------------------------
+/** Empresas (CNPJ) da loja: com mais de uma, o carro escolhe a sua. */
+async function prepararEmpresas() {
+  const r = await api.get("/api/empresas");
+  const lista = r.ok ? r.dados : [];
+  const ativas = lista.filter((e) => e.ativa);
+  if (ativas.length < 2) return;
+  $("empresaId").innerHTML = lista.map((e) =>
+    `<option value="${e.id}" ${e.ativa ? "" : "disabled"}>${formato.escapar(e.nome)}${e.cnpj ? ` · ${formato.cnpj(e.cnpj)}` : ""}</option>`).join("");
+  // Cadastro novo: a empresa escolhida no topo, senão a principal
+  $("empresaId").value = layout.empresaAtual() || (ativas.find((e) => e.principal) || ativas[0]).id;
+  $("campo-empresa").hidden = false;
+}
+
 layout.iniciar().then(async () => {
   prepararConsultaPlaca();
+  await prepararEmpresas();
   if (!veiculoId && !layout.pode("estoque.editar")) {
     window.location.replace("estoque.html"); // sem permissão para cadastrar
     return;
@@ -628,6 +642,7 @@ layout.iniciar().then(async () => {
 
   veiculoAtual = r.dados;
   preencher(veiculoAtual);
+  if (veiculoAtual.status === "Vendido") $("empresaId").disabled = true; // vendido: a empresa não muda mais
   anoModeloEditado = true;
   if (!layout.pode("estoque.editar")) layout.somenteLeitura(form, "Você pode ver este veículo, mas não alterar.");
   $("despesa-data").value = formato.hojeIso();

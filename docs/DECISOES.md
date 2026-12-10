@@ -129,6 +129,19 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - A busca das contas também acha pela placa (com ou sem traço).
 - A placa saiu do texto da descrição das contas automáticas (o chip já mostra); as antigas se ajustam ao "conferir contas automáticas".
 
+### 61. Duas empresas (CNPJ) na mesma loja: estoque junto, financeiro separado (10/12/2026)
+Caso da Castelo (Alex): duas empresas no mesmo lugar.
+- A loja continua sendo um tenant só; dentro dela, a tabela `Empresas` (nome, razão social, CNPJ, endereço). A primeira é a **principal**.
+- Cada **veículo** tem `EmpresaId` (campo "Loja" no cadastro, só aparece com mais de uma empresa). O estoque mostra os carros de todas, com coluna "Loja".
+- **Despesa do carro, venda, comissão, repasse e recebimentos** vão para a empresa do carro, não para a que está no topo. O contrato sai com o CNPJ dela. Carro da troca entra na empresa que vendeu.
+- Trocar a empresa de um carro leva junto as contas em aberto dele (as pagas ficam onde o dinheiro entrou/saiu). Carro vendido não troca de empresa.
+- **Seletor no topo** (Loja 1 / Loja 2 / As duas), guardado no navegador e enviado no cabeçalho `X-Empresa`. Muda: contas a pagar/receber, caixa e bancos, visão geral e os blocos de vendas e financeiro do Painel. "As duas" soma tudo.
+- Caixa/banco é de uma empresa; a baixa só aceita caixa da mesma empresa da conta. Uma conta padrão por empresa.
+- **Clientes e funcionários** são da loja (compartilhados). Lista de vendas mostra todas, com a empresa.
+- **Usuário**: o dono marca quais empresas cada um vê (Configurações › Usuários). Nada marcado = todas. Dono vê todas.
+- Ao subir a API, `EmpresasDaLoja.AjustarAsync` cria a principal de quem não tem (com os dados antigos da loja) e liga a ela tudo que estiver sem empresa.
+- CNPJ, razão social e endereço saíram de "Dados da loja" e foram para cada empresa (a loja guarda só o nome do topo, logo e margem).
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 

@@ -19,7 +19,7 @@
       <i class="bi bi-shop titulo-pagina__icone" aria-hidden="true"></i>
       <div>
         <h1 class="titulo-pagina__nome">Dados da loja</h1>
-        <p class="titulo-pagina__texto">É o que sai no cabeçalho dos contratos e recibos.</p>
+        <p class="titulo-pagina__texto">Nome da loja, logo, margem e as empresas (CNPJ) que saem nos contratos.</p>
       </div>
     </div>
 
@@ -27,14 +27,82 @@
     <div id="sucesso" class="alert alert-success d-none" role="status"></div>
 
     <div class="ficha">
+      <div class="ficha__form">
       <form id="form-loja" class="ficha__form" novalidate>
         <section class="bloco">
-          <h2 class="bloco__titulo">Empresa</h2>
+          <h2 class="bloco__titulo">Loja</h2>
           <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label" for="nomeFantasia">Nome fantasia <span class="obrigatorio">*</span></label>
+            <div class="col-md-8">
+              <label class="form-label" for="nomeFantasia">Nome da loja <span class="obrigatorio">*</span></label>
               <input class="form-control" id="nomeFantasia" name="nomeFantasia" required maxlength="150">
+              <div class="form-text">Aparece no topo do sistema. O que sai no contrato é a empresa (CNPJ) do carro, logo abaixo.</div>
             </div>
+          </div>
+        </section>
+
+        <section class="bloco">
+          <h2 class="bloco__titulo">Preços</h2>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label" for="margem">Margem desejada</label>
+              <div class="input-group">
+                <input class="form-control" id="margem" name="margemDesejadaPercentual" type="number" min="0" max="100" step="0.5"
+                       data-erro="A margem vai de 0% a 100%.">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-md-8 d-flex align-items-end">
+              <p class="form-text mb-0">Usada no <strong>preço sugerido</strong> do estoque: custo do carro (compra + despesas) mais essa margem.
+                Ex.: custo R$ 50.000 com 15% → sugere R$ 57.500.</p>
+            </div>
+          </div>
+        </section>
+
+        <div class="barra-acoes">
+          <button type="submit" class="btn btn-primary ms-auto" id="btn-salvar">Salvar dados da loja</button>
+        </div>
+      </form>
+
+      <section class="bloco" aria-labelledby="titulo-empresas">
+        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+          <h2 class="bloco__titulo mb-0" id="titulo-empresas">Empresas (CNPJ)</h2>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="btn-nova-empresa">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Adicionar empresa</button>
+        </div>
+        <p class="form-text">Duas empresas no mesmo lugar? O estoque fica junto e o financeiro separado: cada carro é de uma empresa,
+          e o contrato sai com o CNPJ dela.</p>
+        <div class="empresas" id="empresas"><p class="text-secondary">Carregando…</p></div>
+      </section>
+      </div>
+
+      <aside class="ficha__lado">
+        <section class="bloco">
+          <h2 class="bloco__titulo">Logo</h2>
+          <div class="logo-loja" id="logo-area">
+            <img id="logo-img" alt="Logo da loja" hidden>
+            <span id="logo-vazio" class="text-secondary small">Sem logo. Os contratos saem só com o nome da loja.</span>
+          </div>
+          <div class="d-grid gap-2 mt-3">
+            <input type="file" id="logo-input" class="visually-hidden" accept="image/jpeg,image/png,image/webp">
+            <label class="btn btn-outline-primary envio__botao" for="logo-input">
+              <i class="bi bi-upload" aria-hidden="true"></i> <span id="logo-texto-botao">Enviar logo</span>
+            </label>
+            <button type="button" class="btn btn-outline-danger btn-sm" id="btn-remover-logo" hidden>Remover logo</button>
+          </div>
+          <p class="form-text mb-0 mt-2">JPG, PNG ou WEBP. De preferência com fundo branco ou transparente.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog class="janela janela--larga" id="janela-empresa" aria-labelledby="empresa-titulo">
+    <form id="form-empresa" method="dialog" novalidate>
+      <h2 class="janela__titulo" id="empresa-titulo">Nova empresa</h2>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="nome">Nome (aparece no seletor e no estoque) <span class="obrigatorio">*</span></label>
+          <input class="form-control" id="nome" name="nome" required maxlength="150" placeholder="ex.: Castelo Automóveis">
+        </div>
             <div class="col-md-6">
               <label class="form-label" for="razaoSocial">Razão social</label>
               <input class="form-control" id="razaoSocial" name="razaoSocial" maxlength="200">
@@ -55,12 +123,7 @@
               <label class="form-label" for="email">E-mail</label>
               <input class="form-control" id="email" name="email" type="email" maxlength="150" data-erro="E-mail inválido.">
             </div>
-          </div>
-        </section>
-
-        <section class="bloco">
-          <h2 class="bloco__titulo">Endereço</h2>
-          <div class="row g-3">
+        <div class="col-12"><h3 class="h6 mt-2 mb-0">Endereço</h3></div>
             <div class="col-6 col-md-3">
               <label class="form-label" for="cep">CEP</label>
               <input class="form-control" id="cep" name="endereco.cep" inputmode="numeric" maxlength="9" data-mascara="cep">
@@ -91,51 +154,19 @@
               <input class="form-control text-uppercase" id="uf" name="endereco.uf" maxlength="2" data-filtro="uf"
                      pattern="[A-Za-z]{2}" data-erro="UF: use a sigla do estado, como MS.">
             </div>
+        <div class="col-12" id="campo-ativa">
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="ativa" name="ativa" checked>
+            <label class="form-check-label" for="ativa">Ativa</label>
           </div>
-        </section>
-
-        <section class="bloco">
-          <h2 class="bloco__titulo">Preços</h2>
-          <div class="row g-3">
-            <div class="col-md-4">
-              <label class="form-label" for="margem">Margem desejada</label>
-              <div class="input-group">
-                <input class="form-control" id="margem" name="margemDesejadaPercentual" type="number" min="0" max="100" step="0.5"
-                       data-erro="A margem vai de 0% a 100%.">
-                <span class="input-group-text">%</span>
-              </div>
-            </div>
-            <div class="col-md-8 d-flex align-items-end">
-              <p class="form-text mb-0">Usada no <strong>preço sugerido</strong> do estoque: custo do carro (compra + despesas) mais essa margem.
-                Ex.: custo R$ 50.000 com 15% → sugere R$ 57.500.</p>
-            </div>
-          </div>
-        </section>
-
-        <div class="barra-acoes">
-          <button type="submit" class="btn btn-primary ms-auto" id="btn-salvar">Salvar dados da loja</button>
         </div>
-      </form>
-
-      <aside class="ficha__lado">
-        <section class="bloco">
-          <h2 class="bloco__titulo">Logo</h2>
-          <div class="logo-loja" id="logo-area">
-            <img id="logo-img" alt="Logo da loja" hidden>
-            <span id="logo-vazio" class="text-secondary small">Sem logo. Os contratos saem só com o nome da loja.</span>
-          </div>
-          <div class="d-grid gap-2 mt-3">
-            <input type="file" id="logo-input" class="visually-hidden" accept="image/jpeg,image/png,image/webp">
-            <label class="btn btn-outline-primary envio__botao" for="logo-input">
-              <i class="bi bi-upload" aria-hidden="true"></i> <span id="logo-texto-botao">Enviar logo</span>
-            </label>
-            <button type="button" class="btn btn-outline-danger btn-sm" id="btn-remover-logo" hidden>Remover logo</button>
-          </div>
-          <p class="form-text mb-0 mt-2">JPG, PNG ou WEBP. De preferência com fundo branco ou transparente.</p>
-        </section>
-      </aside>
-    </div>
-  </main>
+      </div>
+      <div class="janela__acoes">
+        <button type="button" class="btn btn-outline-secondary" data-fechar>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar empresa</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="js/api.js"></script>
   <script src="js/formato.js"></script>

@@ -4,11 +4,20 @@
 // o navegador envia o cookie sozinho em cada requisição.
 // =========================================================
 const api = {
+  /** Empresa (CNPJ) escolhida no seletor do topo: vai em toda requisição. "todas" = as duas. */
+  CHAVE_EMPRESA: "origin-empresa",
+  empresaEscolhida() {
+    try { return localStorage.getItem(this.CHAVE_EMPRESA) || ""; } catch { return ""; }
+  },
+
   async requisitar(metodo, url, corpo) {
+    const cabecalhos = corpo ? { "Content-Type": "application/json" } : {};
+    const empresa = this.empresaEscolhida();
+    if (empresa) cabecalhos["X-Empresa"] = empresa;
     const resposta = await fetch(url, {
       method: metodo,
       credentials: "same-origin",
-      headers: corpo ? { "Content-Type": "application/json" } : {},
+      headers: cabecalhos,
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
 
@@ -23,7 +32,10 @@ const api = {
 
   /** Envia arquivo(s) como formulário multipart. O navegador monta o cabeçalho sozinho. */
   async enviarFormulario(url, formData) {
-    const resposta = await fetch(url, { method: "POST", credentials: "same-origin", body: formData });
+    const empresa = this.empresaEscolhida();
+    const resposta = await fetch(url, {
+      method: "POST", credentials: "same-origin", body: formData, headers: empresa ? { "X-Empresa": empresa } : {},
+    });
     const tipo = resposta.headers.get("content-type") || "";
     const dados = tipo.includes("json") ? await resposta.json() : null;
     return { ok: resposta.ok, status: resposta.status, dados };

@@ -24,6 +24,9 @@ public class UsuarioLoja : EntidadeDaLoja
     /// <summary>Opcional: se o usuário também é funcionário (será ligado no módulo de funcionários).</summary>
     public Guid? FuncionarioId { get; set; }
 
+    /// <summary>Empresas (CNPJ) da loja que este usuário vê no financeiro. Vazio = todas.</summary>
+    public List<Guid> EmpresaIds { get; set; } = [];
+
     /// <summary>O que este vínculo pode fazer. Dono: tudo.</summary>
     public IReadOnlyCollection<string> PermissoesEfetivas() =>
         Dono ? Permissoes.Todas : (IReadOnlyCollection<string>?)Perfil?.Permissoes ?? [];

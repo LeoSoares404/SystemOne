@@ -26,6 +26,7 @@ public static class VeiculoMapper
         v.Cilindradas = Limpar(f.Cilindradas);
         v.NumeroMotor = Limpar(f.NumeroMotor);
         v.Placa = f.Placa;
+        if (f.EmpresaId is not null) v.EmpresaId = f.EmpresaId;
         v.Chassi = f.Chassi;
         v.Renavam = f.Renavam;
         v.NumeroCrv = Limpar(f.NumeroCrv);
@@ -102,6 +103,7 @@ public static class VeiculoMapper
         Cilindradas = v.Cilindradas,
         NumeroMotor = v.NumeroMotor,
         Placa = v.Placa,
+        EmpresaId = v.EmpresaId,
         Chassi = v.Chassi,
         Renavam = v.Renavam,
         NumeroCrv = v.NumeroCrv,
