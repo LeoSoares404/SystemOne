@@ -38,6 +38,9 @@ public class UsuarioLojaConfiguration : IEntityTypeConfiguration<UsuarioLoja>
 
         builder.HasOne<Loja>().WithMany().HasForeignKey(v => v.LojaId).OnDelete(DeleteBehavior.Restrict);
 
+        // Empresas que o usuário vê. Lista vazia = todas (os vínculos que já existiam entram vazios).
+        builder.Property(v => v.EmpresaIds).HasDefaultValueSql("'{}'::uuid[]");
+
         builder.HasOne(v => v.Perfil)
             .WithMany()
             .HasForeignKey(v => v.PerfilId)
