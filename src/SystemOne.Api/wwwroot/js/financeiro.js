@@ -86,10 +86,12 @@ function linha(l) {
     <tr data-id="${l.id}" class="${l.vencido ? "linha-vencida" : ""}">
       <td class="text-nowrap">${formato.data(data)}${l.pago ? `<div class="small text-secondary">venc. ${formato.data(l.vencimento)}</div>` : ""}</td>
       <td>
-        <div class="fw-semibold d-flex align-items-start gap-2">${placaDa(l)}<span>${l.automatico ? '<i class="bi bi-arrow-repeat text-secondary me-1" title="Criada pelo sistema" aria-label="Automática"></i>' : ""}${esc(l.descricao)}</span></div>
+        <div class="fw-semibold">${l.automatico ? '<i class="bi bi-arrow-repeat text-secondary me-1" title="Criada pelo sistema" aria-label="Automática"></i>' : ""}${esc(l.descricao)}</div>
         ${detalhes ? `<div class="small text-secondary">${detalhes}</div>` : ""}
+        ${l.veiculoId ? `<div class="d-md-none mt-1">${placaDa(l)}</div>` : ""}
         <div class="d-sm-none mt-1">${situacao(l)}</div>
       </td>
+      <td class="d-none d-md-table-cell text-nowrap">${placaDa(l) || '<span class="text-secondary">—</span>'}</td>
       <td class="d-none d-lg-table-cell">${formato.nomes.categoriaLancamento[l.categoria]}</td>
       <td class="text-end text-nowrap fw-semibold">${valor}</td>
       <td class="d-none d-sm-table-cell">${situacao(l)}</td>
@@ -168,13 +170,14 @@ function graficoFavorecidos(lista) {
 function tabelaVencidas(lista, total) {
   if (!lista.length) return `<p class="text-secondary small mb-0">Nenhuma conta ${receber ? "a receber" : "a pagar"} vencida. </p>`;
   return `<div class="table-responsive"><table class="table tabela-estoque mb-0">
-    <thead><tr><th scope="col">${receber ? "Quem deve" : "Para quem"}</th><th scope="col" class="text-end">Valor</th>
+    <thead><tr><th scope="col">${receber ? "Quem deve" : "Para quem"}</th><th scope="col" class="d-none d-md-table-cell">Placa</th><th scope="col" class="text-end">Valor</th>
       <th scope="col" class="d-none d-md-table-cell">Vencimento</th><th scope="col" class="text-end">Atraso</th><th scope="col">Situação</th>
       ${layout.pode("financeiro.baixar") ? '<th scope="col"><span class="visually-hidden">Ação</span></th>' : ""}</tr></thead>
     <tbody>${lista.map((c) => `
       <tr>
-        <td><div class="fw-semibold d-flex flex-wrap align-items-center gap-2">${placaDa(c)}<span>${esc(c.favorecido || c.descricao)}</span></div>
+        <td><div class="fw-semibold">${esc(c.favorecido || c.descricao)}</div>
           <div class="small text-secondary">${c.favorecido ? esc(c.descricao) : ""}${c.vendaId ? ` · <a href="venda.html?id=${c.vendaId}">venda nº ${c.vendaNumero}</a>` : ""}</div></td>
+        <td class="d-none d-md-table-cell text-nowrap">${placaDa(c) || '<span class="text-secondary">—</span>'}</td>
         <td class="text-end text-nowrap fw-semibold">${din(c.valor)}</td>
         <td class="d-none d-md-table-cell">${formato.data(c.vencimento)}</td>
         <td class="text-end text-nowrap">${c.diasAtraso} ${c.diasAtraso === 1 ? "dia" : "dias"}</td>
@@ -273,13 +276,13 @@ async function carregar() {
 
   const r = await api.get(`/api/financeiro/lancamentos?${p}`);
   if (!r.ok) {
-    $("linhas").innerHTML = `<tr><td colspan="6" class="text-center text-danger py-5">${esc(api.mensagemDeErro(r, "Não foi possível carregar as contas."))}</td></tr>`;
+    $("linhas").innerHTML = `<tr><td colspan="7" class="text-center text-danger py-5">${esc(api.mensagemDeErro(r, "Não foi possível carregar as contas."))}</td></tr>`;
     return;
   }
   itens = r.dados.itens;
   const vazio = sit === "abertas" ? `Nenhuma conta ${receber ? "a receber" : "a pagar"} em aberto.`
     : `Nada encontrado com esses filtros.${sit !== "todas" ? " Tente a aba Todas." : ""}`;
-  $("linhas").innerHTML = itens.length ? itens.map(linha).join("") : `<tr><td colspan="6" class="vazio">${vazio}</td></tr>`;
+  $("linhas").innerHTML = itens.length ? itens.map(linha).join("") : `<tr><td colspan="7" class="vazio">${vazio}</td></tr>`;
 }
 
 // ---------------------------------------------------------
