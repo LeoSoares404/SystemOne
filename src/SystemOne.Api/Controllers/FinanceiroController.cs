@@ -57,7 +57,8 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         Guid Id, TipoLancamento Tipo, CategoriaLancamento Categoria, string Descricao, string? Favorecido,
         decimal Valor, DateOnly Vencimento, bool Pago, DateOnly? DataPagamento, decimal? ValorPago,
         Guid? ContaFinanceiraId, string? ContaNome, FormaPagamento? Forma, string? Observacao,
-        OrigemLancamento Origem, bool Automatico, Guid? VendaId, int? VendaNumero, Guid? VeiculoId, bool Vencido);
+        OrigemLancamento Origem, bool Automatico, Guid? VendaId, int? VendaNumero, Guid? VeiculoId, bool Vencido,
+        string? VeiculoPlaca, string? VeiculoNome);
 
     public record TotaisLista(decimal EmAberto, decimal Vencido, decimal VenceHoje, decimal PagoNoPeriodo, int Quantidade);
 
@@ -89,7 +90,13 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         if (!string.IsNullOrWhiteSpace(busca))
         {
             var padrao = $"%{busca.Trim()}%";
-            q = q.Where(l => EF.Functions.ILike(l.Descricao, padrao) || (l.Favorecido != null && EF.Functions.ILike(l.Favorecido, padrao)));
+            // Placa também acha a conta (com ou sem traço): busca pelo veículo ligado a ela
+            var placa = new string(busca.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+            var veiculosDaPlaca = placa.Length >= 3
+                ? db.Veiculos.Where(v => v.Placa != null && v.Placa.Contains(placa)).Select(v => v.Id)
+                : db.Veiculos.Where(v => false).Select(v => v.Id);
+            q = q.Where(l => EF.Functions.ILike(l.Descricao, padrao) || (l.Favorecido != null && EF.Functions.ILike(l.Favorecido, padrao))
+                || (l.VeiculoId != null && veiculosDaPlaca.Contains(l.VeiculoId.Value)));
         }
 
         // Totais do tipo inteiro (não dependem do filtro de situação/período)
@@ -447,7 +454,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
 
     public record FavorecidoValor(string Nome, decimal Valor, int Quantidade);
     public record ContaAtrasada(Guid Id, string Descricao, string? Favorecido, decimal Valor, DateOnly Vencimento, int DiasAtraso,
-        Guid? VendaId, int? VendaNumero);
+        Guid? VendaId, int? VendaNumero, Guid? VeiculoId, string? VeiculoPlaca);
     public record ResumoTipoResponse(
         DateOnly De, decimal PagoNoPeriodo, decimal PagoAnterior, decimal EmAberto, int QuantidadeAberta,
         decimal Proximos7Dias, decimal Vencido, int QuantidadeVencida,
@@ -480,6 +487,7 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         var vendaIds = vencidas.Take(10).Where(l => l.VendaId != null).Select(l => l.VendaId!.Value).Distinct().ToList();
         var numeros = await db.Vendas.AsNoTracking().IgnoreQueryFilters()
             .Where(v => vendaIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Numero);
+        var placasVencidas = await PlacasDosVeiculos(vencidas.Take(10).ToList());
 
         var listaMeses = Enumerable.Range(0, meses).Select(i => de.AddMonths(i)).Select(m =>
         {
@@ -505,7 +513,8 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
             listaMeses, porFavorecido,
             vencidas.Take(10).Select(l => new ContaAtrasada(l.Id, l.Descricao, l.Favorecido, l.Valor, l.Vencimento,
                 hoje.DayNumber - l.Vencimento.DayNumber, l.VendaId,
-                l.VendaId is { } vid && numeros.TryGetValue(vid, out var n) ? n : null)).ToList());
+                l.VendaId is { } vid && numeros.TryGetValue(vid, out var n) ? n : null,
+                l.VeiculoId, l.VeiculoId is { } vei && placasVencidas.TryGetValue(vei, out var pv) ? pv.Placa : null)).ToList());
     }
 
     private static string NomeCategoria(CategoriaLancamento c) => c switch
@@ -544,10 +553,24 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
         var vendas = await db.Vendas.AsNoTracking().IgnoreQueryFilters()
             .Where(v => vendaIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Numero);
 
+        var veiculos = await PlacasDosVeiculos(lista);
+
         return lista.Select(l => new LancamentoResponse(
             l.Id, l.Tipo, l.Categoria, l.Descricao, l.Favorecido, l.Valor, l.Vencimento, l.Pago, l.DataPagamento, l.ValorPago,
             l.ContaFinanceiraId, l.ContaFinanceiraId is { } cid ? contas.GetValueOrDefault(cid) : null, l.Forma, l.Observacao,
             l.Origem, l.Automatico, l.VendaId, l.VendaId is { } vid && vendas.TryGetValue(vid, out var n) ? n : null,
-            l.VeiculoId, l.Vencido(hoje))).ToList();
+            l.VeiculoId, l.Vencido(hoje),
+            l.VeiculoId is { } vei && veiculos.TryGetValue(vei, out var ve) ? ve.Placa : null,
+            l.VeiculoId is { } vei2 && veiculos.TryGetValue(vei2, out var ve2) ? ve2.Nome : null)).ToList();
+    }
+
+    /// <summary>Placa e nome (marca + modelo) dos veículos ligados às contas, lidos do cadastro atual.</summary>
+    private async Task<Dictionary<Guid, (string? Placa, string Nome)>> PlacasDosVeiculos(List<Lancamento> lista)
+    {
+        var ids = lista.Where(l => l.VeiculoId != null).Select(l => l.VeiculoId!.Value).Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, (string? Placa, string Nome)>();
+        var dados = await db.Veiculos.AsNoTracking().IgnoreQueryFilters()
+            .Where(v => ids.Contains(v.Id)).Select(v => new { v.Id, v.Placa, v.Marca, v.Modelo }).ToListAsync();
+        return dados.ToDictionary(v => v.Id, v => (v.Placa, $"{v.Marca} {v.Modelo}"));
     }
 }

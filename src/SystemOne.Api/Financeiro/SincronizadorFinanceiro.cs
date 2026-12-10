@@ -43,7 +43,8 @@ public class SincronizadorFinanceiro(SystemOneDbContext db)
                 .Where(c => c.Id == venda.ClienteId).Select(c => c.Nome).FirstAsync();
             var veiculo = await db.Veiculos.IgnoreQueryFilters().Include(v => v.Despesas)
                 .FirstAsync(v => v.Id == venda.VeiculoId);
-            var carro = $"{veiculo.Marca} {veiculo.Modelo}" + (veiculo.Placa is null ? "" : $" ({veiculo.Placa})");
+            // A placa não vai no texto: a tela mostra a placa do cadastro do veículo (sempre atual) ao lado
+            var carro = $"{veiculo.Marca} {veiculo.Modelo}";
             var numero = $"Venda nº {venda.Numero}";
 
             var pagamentos = venda.Pagamentos.Where(Ativo).ToList();
@@ -110,7 +111,7 @@ public class SincronizadorFinanceiro(SystemOneDbContext db)
         var desejados = new List<Desejado>();
         if (Ativo(despesa) && despesa.Pagador == PagadorDespesa.Loja)
             desejados.Add(new Desejado(OrigemLancamento.VeiculoDespesa, despesa.Id, TipoLancamento.Pagar, CategoriaLancamento.DespesaVeiculo,
-                $"{despesa.Descricao} · {veiculo.Marca} {veiculo.Modelo}{(veiculo.Placa is null ? "" : $" ({veiculo.Placa})")}",
+                $"{despesa.Descricao} · {veiculo.Marca} {veiculo.Modelo}",
                 null, despesa.Valor, despesa.Data, null, null, null));
 
         var existentes = await db.Lancamentos

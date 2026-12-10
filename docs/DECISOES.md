@@ -123,6 +123,12 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - O bloco "Pago/Recebido no período" tem o link "Ver pagas/recebidas"; a mensagem depois da baixa diz em qual aba a conta passou a ficar.
 - "Limpar busca e datas" aparece quando há filtro; lista vazia sugere a aba Todas.
 
+### 60. Contas ligadas a veículo mostram a placa (10/12/2026)
+- Toda conta com veículo (despesa do carro, comissão, recebimentos da venda) mostra a placa do cadastro do veículo ao lado da descrição, como chip clicável que abre o veículo. Dois carros do mesmo modelo ficam fáceis de distinguir.
+- A placa vem do cadastro na hora de mostrar (não fica gravada no texto): se a placa for cadastrada ou corrigida depois, a conta já mostra a certa. Veículo sem placa aparece com "sem placa".
+- A busca das contas também acha pela placa (com ou sem traço).
+- A placa saiu do texto da descrição das contas automáticas (o chip já mostra); as antigas se ajustam ao "conferir contas automáticas".
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 

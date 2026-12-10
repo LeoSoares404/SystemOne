@@ -64,8 +64,15 @@ function situacao(l) {
 
 function origem(l) {
   if (l.vendaId) return `<a href="venda.html?id=${l.vendaId}" data-ignorar>venda nº ${l.vendaNumero}</a>`;
-  if (l.veiculoId) return `<a href="veiculo.html?id=${l.veiculoId}" data-ignorar>ver veículo</a>`;
   return "";
+}
+
+/** Placa do veículo ligado à conta (do cadastro atual). Sem placa: aviso para cadastrar. */
+function placaDa(c) {
+  if (!c.veiculoId) return "";
+  return c.veiculoPlaca
+    ? `<a href="veiculo.html?id=${c.veiculoId}" class="placa-link" data-ignorar title="Abrir o veículo"><span class="placa-chip">${formato.placa(c.veiculoPlaca)}</span></a>`
+    : `<a href="veiculo.html?id=${c.veiculoId}" class="etiqueta etiqueta--reservada placa-link" data-ignorar title="Cadastrar a placa do veículo">sem placa</a>`;
 }
 
 function linha(l) {
@@ -79,7 +86,7 @@ function linha(l) {
     <tr data-id="${l.id}" class="${l.vencido ? "linha-vencida" : ""}">
       <td class="text-nowrap">${formato.data(data)}${l.pago ? `<div class="small text-secondary">venc. ${formato.data(l.vencimento)}</div>` : ""}</td>
       <td>
-        <div class="fw-semibold">${l.automatico ? '<i class="bi bi-arrow-repeat text-secondary me-1" title="Criada pelo sistema" aria-label="Automática"></i>' : ""}${esc(l.descricao)}</div>
+        <div class="fw-semibold d-flex align-items-start gap-2">${placaDa(l)}<span>${l.automatico ? '<i class="bi bi-arrow-repeat text-secondary me-1" title="Criada pelo sistema" aria-label="Automática"></i>' : ""}${esc(l.descricao)}</span></div>
         ${detalhes ? `<div class="small text-secondary">${detalhes}</div>` : ""}
         <div class="d-sm-none mt-1">${situacao(l)}</div>
       </td>
@@ -166,7 +173,7 @@ function tabelaVencidas(lista, total) {
       ${layout.pode("financeiro.baixar") ? '<th scope="col"><span class="visually-hidden">Ação</span></th>' : ""}</tr></thead>
     <tbody>${lista.map((c) => `
       <tr>
-        <td><div class="fw-semibold">${esc(c.favorecido || c.descricao)}</div>
+        <td><div class="fw-semibold d-flex flex-wrap align-items-center gap-2">${placaDa(c)}<span>${esc(c.favorecido || c.descricao)}</span></div>
           <div class="small text-secondary">${c.favorecido ? esc(c.descricao) : ""}${c.vendaId ? ` · <a href="venda.html?id=${c.vendaId}">venda nº ${c.vendaNumero}</a>` : ""}</div></td>
         <td class="text-end text-nowrap fw-semibold">${din(c.valor)}</td>
         <td class="d-none d-md-table-cell">${formato.data(c.vencimento)}</td>

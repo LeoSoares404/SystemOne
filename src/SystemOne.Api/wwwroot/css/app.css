@@ -916,3 +916,5 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 /* Contas a pagar/receber: abas de situação acima dos filtros */
 .abas-situacao { margin-bottom: .6rem; flex-wrap: wrap; }
 .numero-fin__link { display: block; margin-top: .15rem; font-size: .82rem; text-align: left; }
+.placa-link { text-decoration: none; line-height: 1; }
+.placa-link:hover .placa-chip, .placa-link:focus-visible .placa-chip { border-top-color: var(--dourado); }
