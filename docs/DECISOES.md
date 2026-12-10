@@ -97,7 +97,14 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 7. [~] Financeiro — feito: contas a pagar/receber, contas automáticas das vendas e despesas, caixa e bancos. Falta: retorno líquido com impostos (planilha da Ana + contador) e relatórios
 8. [x] Painel — dinheiro (saldo, hoje, vencidos, 7 dias), vendas do mês (comparando com o mês anterior, lucro, por vendedor, origem, 6 meses, próximas entregas) e estoque (tempo no pátio, carros parados). Cada bloco respeita as permissões
 
-### Antes de subir para produção
+#### 56. Tela "Consultar placa" no menu (10/12/2026)
+- Item próprio logo abaixo do Painel (só para quem tem `estoque.editar`, o mesmo do botão no cadastro), para consultar sem abrir o cadastro do veículo.
+- Usa a mesma API (`/api/placas/consulta`): mesmas regras de custo e reaproveitamento de 30 dias.
+- Se a placa já está no estoque (qualquer situação), mostra o link para o veículo; se não, "Cadastrar no estoque com esses dados" abre o cadastro já preenchido.
+- Embaixo, o histórico dos últimos 30 dias com o total gasto; clicar numa placa consulta de novo (achada = sem custo).
+- O quadro do resultado virou peça comum (`js/consulta-placa.js`), usada pelas duas telas.
+
+## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 
 ## Depois: guardado para não perder o foco

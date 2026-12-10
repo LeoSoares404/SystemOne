@@ -14,6 +14,7 @@ const layout = (() => {
   // "itens": submenu que abre ao clicar no grupo.
   const menu = [
     { id: "painel", texto: "Painel", href: "painel.html", icone: "speedometer2", pronto: true },
+    { id: "placas", texto: "Consultar placa", href: "placas.html", icone: "search", pronto: true, permissao: "estoque.editar" },
     {
       id: "estoque", texto: "Estoque", icone: "car-front", pronto: true, permissao: "estoque.ver",
       itens: [

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <title>Consultar placa · Origin Systems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-app" data-pagina="placas">
+
+  <main id="conteudo" class="conteudo">
+    <h1 class="conteudo__titulo">Consultar placa</h1>
+    <div id="alerta" class="alert alert-danger d-none" role="alert"></div>
+
+    <section class="bloco consulta-tela" aria-labelledby="rotulo-placa">
+      <form id="form-placa" class="consulta-tela__form" novalidate>
+        <label id="rotulo-placa" for="placa" class="consulta-tela__rotulo">Digite a placa do veículo</label>
+        <div class="placa-campo">
+          <div class="placa-campo__faixa" aria-hidden="true">BRASIL</div>
+          <input id="placa" class="placa-campo__entrada" maxlength="8" autocomplete="off" spellcheck="false"
+                 placeholder="ABC1D23" aria-describedby="texto-placa" autofocus>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" id="btn-consultar">
+          <i class="bi bi-search me-1" aria-hidden="true"></i>Consultar
+        </button>
+        <p class="form-text mb-0" id="texto-placa">Marca, modelo, anos, cor, FIPE, roubo/furto e restrições.
+          Cada consulta tem custo; a mesma placa consultada nos últimos 30 dias sai de graça.</p>
+      </form>
+      <div id="indisponivel" class="alert alert-warning d-none mb-0" role="status">
+        A consulta de placa não está configurada neste servidor. Fale com o suporte da Origin Systems.
+      </div>
+    </section>
+
+    <div id="resultado" class="mb-4" aria-live="polite"></div>
+
+    <section aria-labelledby="titulo-historico">
+      <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+        <h2 class="h5 mb-0" id="titulo-historico">Consultas dos últimos 30 dias</h2>
+        <span class="text-secondary small" id="resumo-historico"></span>
+      </div>
+      <div id="historico"><p class="text-secondary">Carregando…</p></div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/consulta-placa.js"></script>
+  <script src="js/placas.js"></script>
+</body>
+</html>
