@@ -519,9 +519,122 @@ $("fipe-ano").addEventListener("change", async () => {
 });
 
 // ---------------------------------------------------------
+// Consulta de placa (consultadeplaca.net, pela API do SystemOne)
+// Cada consulta custa: só roda no clique; a mesma placa é reaproveitada por 30 dias.
+// ---------------------------------------------------------
+let ultimaConsulta = null;
+
+const simNao = (v, sim, nao) => (v === true ? sim : v === false ? nao : null);
+
+function renderResultadoPlaca(r) {
+  const caixa = $("resultado-placa");
+  caixa.classList.remove("d-none");
+  if (!r.encontrado) {
+    caixa.innerHTML = `<div class="consulta-placa consulta-placa--vazia">
+      <strong>Placa ${formato.placa(r.placa)} não encontrada.</strong> Preencha os dados à mão ou use a tabela FIPE acima.</div>`;
+    return;
+  }
+  const d = r.dados;
+  const restr = d.restricoes;
+  // Alertas: roubo/furto e restrições primeiro, porque mudam a decisão de comprar
+  const alertas = [];
+  if (d.rouboFurto === true) alertas.push('<li class="alerta-placa alerta-placa--critico"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Consta registro de <strong>roubo ou furto</strong>.</li>');
+  if (restr) {
+    const lista = [
+      restr.alienacaoFiduciaria && "alienação fiduciária (financiamento a quitar)",
+      restr.administrativa && "restrição administrativa",
+      restr.judicial && "restrição judicial",
+    ].filter(Boolean);
+    if (lista.length) alertas.push(`<li class="alerta-placa alerta-placa--atencao"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Restrições: ${lista.join(", ")}.</li>`);
+  }
+  const semRestricao = d.rouboFurto === false && restr && !restr.alienacaoFiduciaria && !restr.administrativa && !restr.judicial;
+  const naoInformado = d.rouboFurto == null || !restr;
+
+  const linhas = [
+    ["Marca", d.marca], ["Modelo", d.modelo],
+    ["Ano", d.anoFabricacao ? `${d.anoFabricacao}/${d.anoModelo ?? d.anoFabricacao}` : null],
+    ["Cor", d.cor], ["Combustível", d.combustivel ? formato.nomes.combustivel?.[d.combustivel] ?? d.combustivel : d.combustivelOriginal],
+    ["Cidade", d.cidade ? `${d.cidade}${d.uf ? `/${d.uf}` : ""}` : null],
+    ["FIPE", d.fipe?.valor ? `${formato.dinheiro(d.fipe.valor)}${d.fipe.codigo ? ` · ${formato.escapar(d.fipe.codigo)}` : ""}` : null],
+  ].filter(([, v]) => v);
+
+  caixa.innerHTML = `
+    <div class="consulta-placa">
+      <div class="consulta-placa__topo">
+        <span class="placa-chip">${formato.placa(r.placa)}</span>
+        <span class="small text-secondary">${r.reaproveitada
+          ? `Consulta de ${formato.dataHora(r.consultadaEm)}${r.consultadaPor ? ` por ${formato.escapar(r.consultadaPor)}` : ""}, reaproveitada (sem custo)`
+          : `Consultada agora${r.gratis ? " (grátis)" : r.preco ? ` · ${formato.dinheiro(r.preco)}` : ""}`}${r.chaveDeTeste ? " · <strong>chave de TESTE</strong>" : ""}</span>
+      </div>
+      ${alertas.length ? `<ul class="alertas-placa">${alertas.join("")}</ul>` : ""}
+      ${semRestricao ? '<p class="small valor-ok mb-2"><i class="bi bi-check-circle" aria-hidden="true"></i> Sem roubo/furto e sem restrições informadas pela base.</p>' : ""}
+      ${naoInformado ? '<p class="small text-secondary mb-2">A base não informou roubo/furto ou restrições (isso não quer dizer que não existam).</p>' : ""}
+      <dl class="consulta-placa__dados">${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${typeof v === "string" && k !== "FIPE" ? formato.escapar(v) : v}</dd></div>`).join("")}</dl>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-preencher-placa">Preencher o cadastro com esses dados</button>
+        <span class="small text-secondary">Confira depois: a base pode ter erros ou estar desatualizada.</span>
+      </div>
+    </div>`;
+}
+
+function preencherComPlaca(d) {
+  const definir = (id, valor) => { if (valor != null && valor !== "") $(id).value = valor; };
+  definir("marca", d.marca);
+  definir("modelo", d.modelo);
+  definir("anoFabricacao", d.anoFabricacao);
+  definir("anoModelo", d.anoModelo ?? d.anoFabricacao);
+  definir("cor", d.cor);
+  if (d.combustivel) definir("combustivel", d.combustivel);
+  if (d.tipo) definir("tipo", d.tipo);
+  if (d.fipe?.valor) {
+    campos.escreverMoeda($("valorFipe"), d.fipe.valor);
+    $("fipeCodigo").value = d.fipe.codigo || "";
+    $("fipeReferencia").value = "";
+    mostrarReferenciaFipe();
+    $("fipe-referencia-texto").textContent = `Pela consulta de placa${d.fipe.codigo ? ` · código ${d.fipe.codigo}` : ""}`;
+  }
+  anoModeloEditado = true;
+  form.dispatchEvent(new Event("input", { bubbles: true }));
+  recalcular();
+  mostrarSucesso("Cadastro preenchido com os dados da placa. Confira antes de salvar.");
+}
+
+$("btn-consultar-placa").addEventListener("click", async () => {
+  const placa = $("placa").value.replace(/[^a-z0-9]/gi, "").toUpperCase();
+  if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placa)) {
+    $("placa").classList.add("is-invalid");
+    $("placa").focus();
+    return mostrarErro("Digite a placa no formato ABC1234 ou ABC1D23 para consultar.");
+  }
+  const botao = $("btn-consultar-placa");
+  botao.disabled = true;
+  botao.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Consultando…';
+  const r = await api.post("/api/placas/consulta", { placa });
+  botao.disabled = false;
+  botao.innerHTML = '<i class="bi bi-search me-1" aria-hidden="true"></i>Consultar placa';
+  if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível consultar a placa."));
+  ultimaConsulta = r.dados;
+  renderResultadoPlaca(r.dados);
+});
+
+$("resultado-placa").addEventListener("click", (e) => {
+  if (e.target.id === "btn-preencher-placa" && ultimaConsulta?.dados) preencherComPlaca(ultimaConsulta.dados);
+});
+
+async function prepararConsultaPlaca() {
+  if (!layout.pode("estoque.editar")) return;
+  const r = await api.get("/api/placas/status");
+  const ok = r.ok && r.dados.disponivel;
+  $("btn-consultar-placa").classList.toggle("d-none", !ok);
+  $("texto-consulta-placa").classList.toggle("d-none", !ok);
+  if (ok && r.dados.chaveDeTeste) $("texto-consulta-placa").textContent = "Chave de TESTE: use as placas TST0001 (achada), TST0002 (não achada) ou TST0003 (fora do ar).";
+}
+
+// ---------------------------------------------------------
 // Início
 // ---------------------------------------------------------
 layout.iniciar().then(async () => {
+  prepararConsultaPlaca();
   if (!veiculoId && !layout.pode("estoque.editar")) {
     window.location.replace("estoque.html"); // sem permissão para cadastrar
     return;

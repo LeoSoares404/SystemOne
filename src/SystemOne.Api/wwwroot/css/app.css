@@ -819,3 +819,15 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 }
 .colunas--fin { height: 180px; }
 .resumo-tipo { margin-bottom: .5rem; }
+
+/* ---------- Consulta de placa (cadastro do veículo) ---------- */
+.consulta-placa { border: 1px solid #c9d3ec; background: #f6f8fd; border-radius: 10px; padding: .9rem 1rem; }
+.consulta-placa--vazia { background: #fff; border-color: #d6dbe3; }
+.consulta-placa__topo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .6rem; }
+.consulta-placa__dados { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem 1rem; margin: 0 0 .8rem; }
+.consulta-placa__dados dt { font-size: .8rem; font-weight: 400; color: #5a6170; }
+.consulta-placa__dados dd { margin: 0; font-weight: 600; }
+.alertas-placa { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .35rem; }
+.alerta-placa { padding: .45rem .7rem; border-radius: 8px; font-size: .92rem; }
+.alerta-placa--critico { background: #fbe1da; color: #7d2512; }
+.alerta-placa--atencao { background: #fff1c7; color: #6b4a00; }

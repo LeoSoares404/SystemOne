@@ -82,6 +82,13 @@ builder.Services.AddHttpClient(FipeController.NomeHttpClient, http =>
     http.Timeout = TimeSpan.FromSeconds(10);
 });
 
+// ----- Consulta de placa (consultadeplaca.net). Chave em ConsultaPlaca:ChaveApi, nunca no código -----
+builder.Services.AddHttpClient<SystemOne.Api.Placas.ServicoConsultaPlaca>(http =>
+{
+    http.BaseAddress = new Uri("https://consultadeplaca.net/api/v1/");
+    http.Timeout = TimeSpan.FromSeconds(30); // a documentação pede 30 s: a consulta pode levar alguns segundos
+});
+
 // ----- Proteção contra força bruta no login: 5 tentativas por minuto por IP -----
 builder.Services.AddRateLimiter(options =>
 {

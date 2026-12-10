@@ -92,3 +92,18 @@ public class VeiculoHistoricoConfiguration : IEntityTypeConfiguration<VeiculoHis
         builder.HasIndex(h => new { h.VeiculoId, h.Data });
     }
 }
+
+public class ConsultaPlacaConfiguration : IEntityTypeConfiguration<ConsultaPlaca>
+{
+    public void Configure(EntityTypeBuilder<ConsultaPlaca> builder)
+    {
+        builder.ToTable("ConsultasPlaca");
+        builder.Property(c => c.Placa).HasMaxLength(7).IsRequired();
+        builder.Property(c => c.UsuarioNome).HasMaxLength(150);
+        builder.Property(c => c.Preco).HasPrecision(10, 2);
+        builder.Property(c => c.IdFornecedor).HasMaxLength(60);
+        builder.Property(c => c.Dados).HasColumnType("jsonb");
+        builder.HasIndex(c => new { c.LojaId, c.Placa, c.ConsultadaEm });
+        builder.HasIndex(c => new { c.LojaId, c.ConsultadaEm });
+    }
+}

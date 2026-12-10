@@ -54,3 +54,16 @@ docs/
 
 ## Front-end
 Fica em `src/SystemOne.Api/wwwroot` (HTML + Bootstrap + JavaScript) e é servido pela própria API.
+
+## Consulta por placa (consultadeplaca.net)
+
+A chave da API **nunca** vai para o código nem para o GitHub. No PC de desenvolvimento, use o user-secrets:
+
+```
+dotnet user-secrets set "ConsultaPlaca:ChaveApi" "cdp_test_SUA_CHAVE" --project src/SystemOne.Api
+```
+
+- Chave de **teste** (`cdp_test_...`): só funcionam as placas `TST0001` (achada), `TST0002` (não achada) e `TST0003` (fora do ar). Não cobra.
+- Chave de **produção** (`cdp_live_...`): cobra do saldo. No servidor, configure a variável de ambiente `ConsultaPlaca__ChaveApi`.
+- Sem chave configurada, o botão "Consultar placa" simplesmente não aparece.
+- No painel do fornecedor: limite a chave aos IPs do servidor e defina um limite de gasto diário.
