@@ -443,6 +443,93 @@ public class FinanceiroController(SystemOneDbContext db, SincronizadorFinanceiro
             abertas.Where(l => l.Tipo == TipoLancamento.Pagar && l.Vencimento < hoje).Sum(l => l.Valor));
     }
 
+    // ===================== RESUMO DE PAGAR / RECEBER =====================
+
+    public record FavorecidoValor(string Nome, decimal Valor, int Quantidade);
+    public record ContaAtrasada(Guid Id, string Descricao, string? Favorecido, decimal Valor, DateOnly Vencimento, int DiasAtraso,
+        Guid? VendaId, int? VendaNumero);
+    public record ResumoTipoResponse(
+        DateOnly De, decimal PagoNoPeriodo, decimal PagoAnterior, decimal EmAberto, int QuantidadeAberta,
+        decimal Proximos7Dias, decimal Vencido, int QuantidadeVencida,
+        IReadOnlyList<MesFluxo> Meses, IReadOnlyList<FavorecidoValor> PorFavorecido, IReadOnlyList<ContaAtrasada> Vencidas);
+
+    /// <summary>
+    /// Resumo de um lado só (a pagar OU a receber): o que foi pago no período, o que está aberto e o que está atrasado.
+    /// No "a receber", a lista de vencidas é a lista de cobrança.
+    /// </summary>
+    [HttpGet("resumo-tipo")]
+    public async Task<ResumoTipoResponse> ResumoTipo(TipoLancamento tipo, int meses = 6)
+    {
+        meses = meses is 1 or 3 or 6 or 12 ? meses : 6;
+        var hoje = Relogio.Hoje();
+        var inicioMes = new DateOnly(hoje.Year, hoje.Month, 1);
+        var de = inicioMes.AddMonths(-(meses - 1));
+        var deAnterior = de.AddMonths(-meses);
+        var ateAnterior = hoje.AddMonths(-meses);
+
+        var pagos = await db.Lancamentos.AsNoTracking()
+            .Where(l => l.Tipo == tipo && l.Pago && l.DataPagamento >= deAnterior && l.DataPagamento <= hoje)
+            .Select(l => new { l.Categoria, l.Favorecido, Data = l.DataPagamento!.Value, Valor = l.ValorPago ?? l.Valor })
+            .ToListAsync();
+        var periodo = pagos.Where(l => l.Data >= de).ToList();
+
+        var abertas = await db.Lancamentos.AsNoTracking()
+            .Where(l => l.Tipo == tipo && !l.Pago).ToListAsync();
+        var vencidas = abertas.Where(l => l.Vencimento < hoje).OrderBy(l => l.Vencimento).ThenByDescending(l => l.Valor).ToList();
+
+        var vendaIds = vencidas.Take(10).Where(l => l.VendaId != null).Select(l => l.VendaId!.Value).Distinct().ToList();
+        var numeros = await db.Vendas.AsNoTracking().IgnoreQueryFilters()
+            .Where(v => vendaIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Numero);
+
+        var listaMeses = Enumerable.Range(0, meses).Select(i => de.AddMonths(i)).Select(m =>
+        {
+            var valor = periodo.Where(l => l.Data >= m && l.Data < m.AddMonths(1)).Sum(l => l.Valor);
+            return tipo == TipoLancamento.Receber
+                ? new MesFluxo($"{m.Year}-{m.Month:00}", valor, 0)
+                : new MesFluxo($"{m.Year}-{m.Month:00}", 0, valor);
+        }).ToList();
+
+        // Sem favorecido: agrupa pelo nome da categoria
+        var porFavorecido = periodo
+            .GroupBy(l => string.IsNullOrWhiteSpace(l.Favorecido) ? $"({NomeCategoria(l.Categoria)})" : l.Favorecido.Trim())
+            .Select(g => new FavorecidoValor(g.Key, g.Sum(l => l.Valor), g.Count()))
+            .OrderByDescending(f => f.Valor).Take(8).ToList();
+
+        return new ResumoTipoResponse(
+            de,
+            periodo.Sum(l => l.Valor),
+            pagos.Where(l => l.Data < de && l.Data <= ateAnterior).Sum(l => l.Valor),
+            abertas.Sum(l => l.Valor), abertas.Count,
+            abertas.Where(l => l.Vencimento >= hoje && l.Vencimento <= hoje.AddDays(7)).Sum(l => l.Valor),
+            vencidas.Sum(l => l.Valor), vencidas.Count,
+            listaMeses, porFavorecido,
+            vencidas.Take(10).Select(l => new ContaAtrasada(l.Id, l.Descricao, l.Favorecido, l.Valor, l.Vencimento,
+                hoje.DayNumber - l.Vencimento.DayNumber, l.VendaId,
+                l.VendaId is { } vid && numeros.TryGetValue(vid, out var n) ? n : null)).ToList());
+    }
+
+    private static string NomeCategoria(CategoriaLancamento c) => c switch
+    {
+        CategoriaLancamento.VendaVeiculo => "venda de veículo",
+        CategoriaLancamento.Financiamento => "financiamento",
+        CategoriaLancamento.RetornoFinanceira => "retorno da financeira",
+        CategoriaLancamento.OutrasReceitas => "outras receitas",
+        CategoriaLancamento.Comissao => "comissão",
+        CategoriaLancamento.DespesaVeiculo => "despesa de veículo",
+        CategoriaLancamento.DespesaVenda => "despesa de venda",
+        CategoriaLancamento.RepasseConsignado => "repasse de consignado",
+        CategoriaLancamento.CompraVeiculo => "compra de veículo",
+        CategoriaLancamento.Salarios => "salários",
+        CategoriaLancamento.Aluguel => "aluguel",
+        CategoriaLancamento.EnergiaAgua => "energia e água",
+        CategoriaLancamento.TelefoneInternet => "telefone e internet",
+        CategoriaLancamento.Impostos => "impostos",
+        CategoriaLancamento.Marketing => "marketing",
+        CategoriaLancamento.Manutencao => "manutenção da loja",
+        CategoriaLancamento.Sistemas => "sistemas",
+        _ => "outros"
+    };
+
     // ===================== AUXILIARES =====================
 
     private static string? Limpar(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

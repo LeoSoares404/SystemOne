@@ -817,3 +817,5 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
   position: absolute; top: 0; transform: translateX(-50%); background: var(--grafite); color: #fff; font-size: .8rem;
   padding: .35rem .6rem; border-radius: 6px; pointer-events: none; white-space: nowrap;
 }
+.colunas--fin { height: 180px; }
+.resumo-tipo { margin-bottom: .5rem; }

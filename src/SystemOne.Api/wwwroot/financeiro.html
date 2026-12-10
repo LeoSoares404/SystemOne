@@ -29,7 +29,21 @@
       Para dar baixa, cadastre antes o caixa e os bancos da loja em <a href="caixa.html">Caixa e bancos</a>.
     </div>
 
-    <div class="numeros-fin" id="numeros" aria-live="polite"></div>
+    <section class="resumo-tipo" aria-label="Resumo">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="periodos" role="group" aria-label="Período do resumo">
+          <button type="button" class="periodo" data-meses="1">Este mês</button>
+          <button type="button" class="periodo" data-meses="3">3 meses</button>
+          <button type="button" class="periodo" data-meses="6">6 meses</button>
+          <button type="button" class="periodo" data-meses="12">12 meses</button>
+        </div>
+        <button type="button" class="btn btn-link btn-sm ms-auto" id="btn-resumo" aria-expanded="true" aria-controls="resumo-graficos">
+          Esconder gráficos
+        </button>
+      </div>
+      <div class="numeros-fin" id="numeros" aria-live="polite"></div>
+      <div id="resumo-graficos"></div>
+    </section>
 
     <form class="filtros filtros--fin" id="filtros" role="search">
       <div class="filtros__busca">

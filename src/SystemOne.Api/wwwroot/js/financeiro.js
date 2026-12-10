@@ -94,15 +94,141 @@ function linha(l) {
     </tr>`;
 }
 
-function numeros(t) {
-  const n = (rotulo, valor, classe = "") => `<div class="numero-fin ${classe}"><span>${rotulo}</span><strong>${din(valor)}</strong></div>`;
+// ---------------------------------------------------------
+// Resumo (números + gráficos + vencidas) — some com "Esconder gráficos"
+// ---------------------------------------------------------
+const COR = receber ? "#2f55b8" : "#d0762a";
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+let mesesResumo = 6;
+let graficosVisiveis = true;
+try { graficosVisiveis = localStorage.getItem("fin-graficos") !== "0"; } catch { /* sem storage: mostra */ }
+
+function compacto(v) {
+  if (v >= 1_000_000) return `${(v / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+  if (v >= 1_000) return `${(v / 1_000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+  return String(Math.round(v));
+}
+
+function variacao(atual, anterior) {
+  if (!anterior) return '<span class="numero-fin__detalhe">sem período anterior para comparar</span>';
+  const pct = Math.round(((atual - anterior) / anterior) * 1000) / 10;
+  if (pct === 0) return '<span class="numero-fin__detalhe">igual ao período anterior</span>';
+  // Receber mais é bom; pagar mais, não
+  const bom = (pct > 0) === receber;
+  return `<span class="numero-fin__detalhe ${bom ? "valor-ok" : "valor-falta"}"><i class="bi bi-arrow-${pct > 0 ? "up" : "down"}" aria-hidden="true"></i>
+    ${formato.percentual(Math.abs(pct))} ${pct > 0 ? "a mais" : "a menos"} que o período anterior</span>`;
+}
+
+function numeros(r) {
+  const n = (rotulo, valor, detalhe = "", classe = "") =>
+    `<div class="numero-fin ${classe}"><span class="numero-fin__rotulo">${rotulo}</span><strong>${valor}</strong>${detalhe}</div>`;
   $("numeros").innerHTML = [
-    n("Vencido", t.vencido, t.vencido > 0 ? "numero-fin--alerta" : ""),
-    n("Vence hoje", t.venceHoje),
-    n("Total em aberto", t.emAberto),
-    $("filtro-situacao").value === "pagas" ? n(receber ? "Recebido no período" : "Pago no período", t.pagoNoPeriodo) : "",
+    n(receber ? "Recebido no período" : "Pago no período", din(r.pagoNoPeriodo), variacao(r.pagoNoPeriodo, r.pagoAnterior)),
+    n("Em aberto", din(r.emAberto), `<span class="numero-fin__detalhe">${r.quantidadeAberta} ${r.quantidadeAberta === 1 ? "conta" : "contas"}</span>`),
+    n("Próximos 7 dias", din(r.proximos7Dias), '<span class="numero-fin__detalhe">vence de hoje até daqui a 7 dias</span>'),
+    n("Vencidas", din(r.vencido), `<span class="numero-fin__detalhe">${r.quantidadeVencida ? `${r.quantidadeVencida} ${r.quantidadeVencida === 1 ? "conta precisa" : "contas precisam"} de ação` : "nenhuma"}</span>`,
+      r.vencido > 0 ? "numero-fin--alerta" : ""),
   ].join("");
 }
+
+function graficoMeses(lista) {
+  const valores = lista.map((m) => (receber ? m.entradas : m.saidas));
+  const max = Math.max(1, ...valores);
+  return `<div class="colunas colunas--fin" style="grid-template-columns:repeat(${lista.length},1fr)">${lista.map((m, i) => {
+    const [ano, mes] = m.mes.split("-").map(Number);
+    const v = valores[i];
+    const dica = `${MESES_LONGOS[mes - 1]} de ${ano}: ${din(v)}`;
+    return `<div class="coluna" tabindex="0" aria-label="${dica}" data-dica="${dica}">
+      <span class="coluna__valor">${v ? compacto(v) : ""}</span>
+      <span class="coluna__barra" style="height:${v ? Math.max(2, Math.round((v / max) * 100)) : 0}%;background:${COR}"></span>
+      <span class="coluna__mes">${MESES_CURTOS[mes - 1]}</span></div>`;
+  }).join("")}</div>`;
+}
+
+function graficoFavorecidos(lista) {
+  if (!lista.length) return '<p class="text-secondary small mb-0">Nada pago no período.</p>';
+  const max = lista[0].valor;
+  return `<ul class="barras">${lista.map((f) => `
+    <li class="barras__linha barras__linha--valor">
+      <span class="barras__nome" title="${esc(f.nome)}">${esc(f.nome)}</span>
+      <span class="barras__trilho"><span class="barras__barra" style="width:${Math.round((f.valor / max) * 100)}%;background:${COR}"></span></span>
+      <span class="barras__valor">${compacto(f.valor)}<small>${f.quantidade}×</small></span>
+    </li>`).join("")}</ul>`;
+}
+
+function tabelaVencidas(lista, total) {
+  if (!lista.length) return `<p class="text-secondary small mb-0">Nenhuma conta ${receber ? "a receber" : "a pagar"} vencida. </p>`;
+  return `<div class="table-responsive"><table class="table tabela-estoque mb-0">
+    <thead><tr><th scope="col">${receber ? "Quem deve" : "Para quem"}</th><th scope="col" class="text-end">Valor</th>
+      <th scope="col" class="d-none d-md-table-cell">Vencimento</th><th scope="col" class="text-end">Atraso</th><th scope="col">Situação</th>
+      ${layout.pode("financeiro.baixar") && contas.length ? '<th scope="col"><span class="visually-hidden">Ação</span></th>' : ""}</tr></thead>
+    <tbody>${lista.map((c) => `
+      <tr>
+        <td><div class="fw-semibold">${esc(c.favorecido || c.descricao)}</div>
+          <div class="small text-secondary">${c.favorecido ? esc(c.descricao) : ""}${c.vendaId ? ` · <a href="venda.html?id=${c.vendaId}">venda nº ${c.vendaNumero}</a>` : ""}</div></td>
+        <td class="text-end text-nowrap fw-semibold">${din(c.valor)}</td>
+        <td class="d-none d-md-table-cell">${formato.data(c.vencimento)}</td>
+        <td class="text-end text-nowrap">${c.diasAtraso} ${c.diasAtraso === 1 ? "dia" : "dias"}</td>
+        <td>${c.diasAtraso >= 15
+          ? '<span class="etiqueta etiqueta--vencida"><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>Crítico</span>'
+          : '<span class="etiqueta etiqueta--reservada"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Atenção</span>'}</td>
+        ${layout.pode("financeiro.baixar") && contas.length ? `<td class="text-end"><button type="button" class="btn btn-sm btn-outline-success" data-baixar-resumo="${c.id}">${receber ? "Receber" : "Pagar"}</button></td>` : ""}
+      </tr>`).join("")}</tbody></table></div>
+    ${total > lista.length ? `<p class="small text-secondary mt-2 mb-0">Mostrando as ${lista.length} mais antigas de ${total}. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="ver-todas-vencidas">Ver todas na lista</button></p>` : ""}`;
+}
+
+let resumoAtual = null;
+async function carregarResumo() {
+  document.querySelectorAll(".periodo").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.meses) === mesesResumo)));
+  const r = await api.get(`/api/financeiro/resumo-tipo?tipo=${tipo}&meses=${mesesResumo}`);
+  if (!r.ok) return;
+  resumoAtual = r.dados;
+  numeros(r.dados);
+  $("resumo-graficos").innerHTML = `
+    <div class="painel-grade mb-4">
+      <div class="painel-cartao">
+        <h2 class="painel-cartao__titulo">${receber ? "Recebido" : "Pago"} por mês</h2>
+        ${graficoMeses(r.dados.meses)}
+      </div>
+      <div class="painel-cartao">
+        <h2 class="painel-cartao__titulo">${receber ? "De quem mais recebemos" : "Para quem mais pagamos"}</h2>
+        ${graficoFavorecidos(r.dados.porFavorecido)}
+      </div>
+      <div class="painel-cartao painel-cartao--dobro">
+        <h2 class="painel-cartao__titulo">${receber ? "Cobrança: contas vencidas" : "Contas vencidas"}</h2>
+        ${tabelaVencidas(r.dados.vencidas, r.dados.quantidadeVencida)}
+      </div>
+    </div>`;
+  aplicarVisibilidade();
+}
+
+function aplicarVisibilidade() {
+  $("resumo-graficos").hidden = !graficosVisiveis;
+  $("btn-resumo").textContent = graficosVisiveis ? "Esconder gráficos" : "Mostrar gráficos";
+  $("btn-resumo").setAttribute("aria-expanded", String(graficosVisiveis));
+}
+$("btn-resumo").addEventListener("click", () => {
+  graficosVisiveis = !graficosVisiveis;
+  try { localStorage.setItem("fin-graficos", graficosVisiveis ? "1" : "0"); } catch { /* ignora */ }
+  aplicarVisibilidade();
+});
+document.querySelectorAll(".periodo").forEach((b) => b.addEventListener("click", () => {
+  mesesResumo = Number(b.dataset.meses);
+  carregarResumo();
+}));
+$("resumo-graficos").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-baixar-resumo]");
+  if (b) {
+    const c = resumoAtual.vencidas.find((x) => x.id === b.dataset.baixarResumo);
+    abrirBaixa({ ...c, forma: null });
+  }
+  if (e.target.id === "ver-todas-vencidas") {
+    $("filtro-situacao").value = "vencidas";
+    carregar();
+    $("filtros").scrollIntoView({ behavior: "smooth" });
+  }
+});
 
 async function carregar() {
   const sit = $("filtro-situacao").value;
@@ -120,7 +246,6 @@ async function carregar() {
     return;
   }
   itens = r.dados.itens;
-  numeros(r.dados.totais);
   const vazio = sit === "abertas" ? `Nenhuma conta ${receber ? "a receber" : "a pagar"} em aberto.` : "Nada encontrado com esses filtros.";
   $("linhas").innerHTML = itens.length ? itens.map(linha).join("") : `<tr><td colspan="6" class="vazio">${vazio}</td></tr>`;
 }
@@ -162,6 +287,7 @@ $("form-baixa").addEventListener("submit", async (e) => {
   $("janela-baixa").close();
   mostrarSucesso(`${receber ? "Recebimento" : "Pagamento"} registrado: ${atual.descricao}.`);
   carregar();
+  carregarResumo();
 });
 
 // ----- Nova / editar -----
@@ -226,6 +352,7 @@ $("form-conta").addEventListener("submit", async (e) => {
   $("janela-conta").close();
   mostrarSucesso(atual ? "Conta atualizada." : corpo.parcelas > 1 ? `${corpo.parcelas} contas lançadas.` : "Conta lançada.");
   carregar();
+  carregarResumo();
 });
 
 $("btn-excluir-conta").addEventListener("click", async () => {
@@ -255,6 +382,7 @@ $("linhas").addEventListener("click", async (e) => {
     if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível estornar."));
     mostrarSucesso("Estornado.");
     carregar();
+    carregarResumo();
   }
 });
 
@@ -277,4 +405,5 @@ layout.iniciar().then(async () => {
   contas = rc.ok ? rc.dados : [];
   $("aviso-contas").classList.toggle("d-none", contas.some((c) => c.ativa) || !layout.pode("financeiro.baixar"));
   carregar();
+  carregarResumo();
 });
