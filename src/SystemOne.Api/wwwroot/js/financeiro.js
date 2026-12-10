@@ -69,7 +69,7 @@ function origem(l) {
 }
 
 function linha(l) {
-  const podeBaixar = layout.pode("financeiro.baixar") && contas.length > 0;
+  const podeBaixar = layout.pode("financeiro.baixar");
   const data = l.pago ? l.dataPagamento : l.vencimento;
   const valor = l.pago && l.valorPago != null
     ? `${din(l.valorPago)}<div class="small text-secondary text-decoration-line-through">${din(l.valor)}</div>` : din(l.valor);
@@ -162,7 +162,7 @@ function tabelaVencidas(lista, total) {
   return `<div class="table-responsive"><table class="table tabela-estoque mb-0">
     <thead><tr><th scope="col">${receber ? "Quem deve" : "Para quem"}</th><th scope="col" class="text-end">Valor</th>
       <th scope="col" class="d-none d-md-table-cell">Vencimento</th><th scope="col" class="text-end">Atraso</th><th scope="col">Situação</th>
-      ${layout.pode("financeiro.baixar") && contas.length ? '<th scope="col"><span class="visually-hidden">Ação</span></th>' : ""}</tr></thead>
+      ${layout.pode("financeiro.baixar") ? '<th scope="col"><span class="visually-hidden">Ação</span></th>' : ""}</tr></thead>
     <tbody>${lista.map((c) => `
       <tr>
         <td><div class="fw-semibold">${esc(c.favorecido || c.descricao)}</div>
@@ -173,7 +173,7 @@ function tabelaVencidas(lista, total) {
         <td>${c.diasAtraso >= 15
           ? '<span class="etiqueta etiqueta--vencida"><i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>Crítico</span>'
           : '<span class="etiqueta etiqueta--reservada"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Atenção</span>'}</td>
-        ${layout.pode("financeiro.baixar") && contas.length ? `<td class="text-end"><button type="button" class="btn btn-sm btn-outline-success" data-baixar-resumo="${c.id}">${receber ? "Receber" : "Pagar"}</button></td>` : ""}
+        ${layout.pode("financeiro.baixar") ? `<td class="text-end"><button type="button" class="btn btn-sm btn-outline-success" data-baixar-resumo="${c.id}">${receber ? "Receber" : "Pagar"}</button></td>` : ""}
       </tr>`).join("")}</tbody></table></div>
     ${total > lista.length ? `<p class="small text-secondary mt-2 mb-0">Mostrando as ${lista.length} mais antigas de ${total}. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" id="ver-todas-vencidas">Ver todas na lista</button></p>` : ""}`;
 }
@@ -258,6 +258,10 @@ document.querySelectorAll("dialog [data-fechar]").forEach((b) => b.addEventListe
 // ----- Baixa -----
 function abrirBaixa(l) {
   atual = l;
+  const semConta = !contas.some((c) => c.ativa);
+  $("baixa-sem-conta").classList.toggle("d-none", !semConta);
+  $("baixa-campos").classList.toggle("d-none", semConta);
+  $("btn-confirmar-baixa").classList.toggle("d-none", semConta);
   $("baixa-titulo").textContent = receber ? "Registrar recebimento" : "Registrar pagamento";
   $("baixa-descricao").textContent = `${l.descricao} · ${din(l.valor)} · venc. ${formato.data(l.vencimento)}`;
   $("baixa-data").value = formato.hojeIso();

@@ -103,7 +103,12 @@
     <form id="form-baixa" method="dialog" novalidate>
       <h2 class="janela__titulo" id="baixa-titulo">Dar baixa</h2>
       <p class="small text-secondary" id="baixa-descricao"></p>
-      <div class="row g-3">
+      <div class="alert alert-warning d-none" id="baixa-sem-conta">
+        Para registrar o pagamento, o sistema precisa saber de onde o dinheiro saiu (ou onde entrou).
+        Cadastre antes o caixa da loja e os bancos.
+        <div class="mt-2"><a class="btn btn-sm btn-primary" href="caixa.html">Cadastrar caixa e bancos</a></div>
+      </div>
+      <div class="row g-3" id="baixa-campos">
         <div class="col-6">
           <label class="form-label" for="baixa-data">Data</label>
           <input class="form-control" id="baixa-data" type="date" required data-nao-futuro>
