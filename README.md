@@ -1,4 +1,6 @@
-# SystemOne
+# Origin Systems
+
+> Sistema de gestão para revendas de veículos. No código, os projetos continuam com o nome interno **SystemOne** (`SystemOne.Api`, `SystemOne.Domain`...): o nome que o cliente vê é **Origin Systems**.
 
 Sistema de gestão para revendas de veículos (estoque, vendas, contratos e financeiro), multi-tenant.
 

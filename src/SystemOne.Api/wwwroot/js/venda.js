@@ -189,7 +189,7 @@ function preencherSelects() {
 
 function renderizar() {
   const v = venda;
-  document.title = `Venda nº ${v.numero} · SystemOne`;
+  document.title = `Venda nº ${v.numero} · Origin Systems`;
   $("titulo").textContent = `Negociação nº ${v.numero}`;
   $("titulo-status").innerHTML = `<span class="etiqueta etiqueta--${v.status.toLowerCase()}">${formato.nomes.statusVenda[v.status]}</span>`;
 

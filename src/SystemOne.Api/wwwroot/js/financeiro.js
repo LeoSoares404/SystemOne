@@ -45,7 +45,7 @@ function textos() {
   $("btn-nova-texto").textContent = receber ? "Nova conta a receber" : "Nova conta a pagar";
   $("opcao-pagas").textContent = receber ? "Recebidas" : "Pagas";
   $("rotulo-favorecido").textContent = receber ? "De quem" : "Para quem";
-  document.title = `${$("titulo").textContent} · SystemOne`;
+  document.title = `${$("titulo").textContent} · Origin Systems`;
   const cats = receber ? CATEGORIAS_RECEBER : CATEGORIAS_PAGAR;
   $("conta-categoria").innerHTML = cats.map((c) => `<option value="${c}">${formato.nomes.categoriaLancamento[c]}</option>`).join("");
   $("baixa-forma").innerHTML = '<option value="">—</option>' +

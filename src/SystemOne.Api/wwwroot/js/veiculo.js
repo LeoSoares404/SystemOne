@@ -229,7 +229,7 @@ function atualizarCabecalho() {
   const v = veiculoAtual;
   if (!v) return;
 
-  document.title = `${v.marca} ${v.modelo} · SystemOne`;
+  document.title = `${v.marca} ${v.modelo} · Origin Systems`;
   $("titulo").textContent = `${v.marca} ${v.modelo} ${v.anoFormatado}`;
   const chip = $("titulo-placa");
   chip.textContent = formato.placa(v.placa);
@@ -519,7 +519,7 @@ $("fipe-ano").addEventListener("change", async () => {
 });
 
 // ---------------------------------------------------------
-// Consulta de placa (consultadeplaca.net, pela API do SystemOne)
+// Consulta de placa (consultadeplaca.net, pela API do Origin Systems)
 // Cada consulta custa: só roda no clique; a mesma placa é reaproveitada por 30 dias.
 // ---------------------------------------------------------
 let ultimaConsulta = null;

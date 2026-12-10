@@ -199,7 +199,7 @@ const docs = criarDocumentos({
 function atualizarCabecalho() {
   const c = clienteAtual;
   if (!c) return;
-  document.title = `${c.nome} · SystemOne`;
+  document.title = `${c.nome} · Origin Systems`;
   $("titulo").textContent = c.nome;
   const partes = [];
   if (c.cpfCnpj) partes.push(formato.documento(c.cpfCnpj));

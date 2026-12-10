@@ -235,7 +235,7 @@ const docs = criarDocumentos({
 function atualizarCabecalho() {
   const f = funcionarioAtual;
   if (!f) return;
-  document.title = `${f.nome} · SystemOne`;
+  document.title = `${f.nome} · Origin Systems`;
   $("titulo").textContent = f.nome;
   $("titulo-situacao").innerHTML = f.ativo
     ? '<span class="etiqueta etiqueta--disponivel">Trabalhando</span>'
