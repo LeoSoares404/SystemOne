@@ -45,20 +45,17 @@
       <div id="resumo-graficos"></div>
     </section>
 
+    <div class="periodos abas-situacao" role="group" aria-label="Quais contas mostrar" id="abas-situacao">
+      <button type="button" class="periodo" data-situacao="abertas" aria-pressed="true">Em aberto</button>
+      <button type="button" class="periodo" data-situacao="vencidas" aria-pressed="false">Vencidas</button>
+      <button type="button" class="periodo" data-situacao="pagas" aria-pressed="false" id="aba-pagas">Pagas</button>
+      <button type="button" class="periodo" data-situacao="todas" aria-pressed="false">Todas</button>
+    </div>
     <form class="filtros filtros--fin" id="filtros" role="search">
       <div class="filtros__busca">
         <label for="busca" class="visually-hidden">Buscar</label>
         <i class="bi bi-search" aria-hidden="true"></i>
         <input type="search" id="busca" class="form-control" placeholder="Descrição ou favorecido">
-      </div>
-      <div>
-        <label for="filtro-situacao" class="visually-hidden">Situação</label>
-        <select id="filtro-situacao" class="form-select">
-          <option value="abertas">Em aberto</option>
-          <option value="vencidas">Vencidas</option>
-          <option value="pagas" id="opcao-pagas">Pagas</option>
-          <option value="todas">Todas</option>
-        </select>
       </div>
       <div>
         <label for="filtro-de" class="visually-hidden">De</label>
@@ -72,7 +69,10 @@
         <i class="bi bi-plus-lg me-1" aria-hidden="true"></i><span id="btn-nova-texto">Nova conta</span>
       </button>
     </form>
-    <p class="form-text mt-0" id="texto-periodo"></p>
+    <p class="form-text mt-0 d-flex flex-wrap align-items-center gap-2">
+      <span id="texto-periodo"></span>
+      <button type="button" class="btn btn-link btn-sm p-0 d-none" id="btn-limpar-filtros">Limpar busca e datas</button>
+    </p>
 
     <div class="tabela-cartao">
       <table class="table tabela-estoque mb-0">

@@ -118,6 +118,11 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - Usuário (inicial, nome, perfil e botão Sair) fica no rodapé do menu; o topo mostra só o nome da loja.
 - Se a tela for baixa, só a lista rola (o usuário fica fixo embaixo) e ela já abre rolada até a opção atual.
 
+### 59. Contas a pagar/receber: abas de situação (10/12/2026)
+- A lista de seleção "Em aberto / Vencidas / Pagas / Todas" virou abas visíveis acima dos filtros: a conta paga sai de "Em aberto" e o usuário achava que tinha sumido.
+- O bloco "Pago/Recebido no período" tem o link "Ver pagas/recebidas"; a mensagem depois da baixa diz em qual aba a conta passou a ficar.
+- "Limpar busca e datas" aparece quando há filtro; lista vazia sugere a aba Todas.
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 

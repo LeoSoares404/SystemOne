@@ -43,7 +43,7 @@ function textos() {
     ? "O que clientes e financeiras devem para a loja."
     : "O que a loja tem para pagar: comissões, despesas, repasses e contas do dia a dia.";
   $("btn-nova-texto").textContent = receber ? "Nova conta a receber" : "Nova conta a pagar";
-  $("opcao-pagas").textContent = receber ? "Recebidas" : "Pagas";
+  $("aba-pagas").textContent = receber ? "Recebidas" : "Pagas";
   $("rotulo-favorecido").textContent = receber ? "De quem" : "Para quem";
   document.title = `${$("titulo").textContent} · Origin Systems`;
   const cats = receber ? CATEGORIAS_RECEBER : CATEGORIAS_PAGAR;
@@ -124,7 +124,8 @@ function numeros(r) {
   const n = (rotulo, valor, detalhe = "", classe = "") =>
     `<div class="numero-fin ${classe}"><span class="numero-fin__rotulo">${rotulo}</span><strong>${valor}</strong>${detalhe}</div>`;
   $("numeros").innerHTML = [
-    n(receber ? "Recebido no período" : "Pago no período", din(r.pagoNoPeriodo), variacao(r.pagoNoPeriodo, r.pagoAnterior)),
+    n(receber ? "Recebido no período" : "Pago no período", din(r.pagoNoPeriodo),
+      `${variacao(r.pagoNoPeriodo, r.pagoAnterior)}<button type="button" class="btn btn-link btn-sm p-0 numero-fin__link" data-ver-pagas>Ver ${receber ? "recebidas" : "pagas"}</button>`),
     n("Em aberto", din(r.emAberto), `<span class="numero-fin__detalhe">${r.quantidadeAberta} ${r.quantidadeAberta === 1 ? "conta" : "contas"}</span>`),
     n("Próximos 7 dias", din(r.proximos7Dias), '<span class="numero-fin__detalhe">vence de hoje até daqui a 7 dias</span>'),
     n("Vencidas", din(r.vencido), `<span class="numero-fin__detalhe">${r.quantidadeVencida ? `${r.quantidadeVencida} ${r.quantidadeVencida === 1 ? "conta precisa" : "contas precisam"} de ação` : "nenhuma"}</span>`,
@@ -224,14 +225,36 @@ $("resumo-graficos").addEventListener("click", (e) => {
     abrirBaixa({ ...c, forma: null });
   }
   if (e.target.id === "ver-todas-vencidas") {
-    $("filtro-situacao").value = "vencidas";
-    carregar();
+    mudarSituacao("vencidas");
     $("filtros").scrollIntoView({ behavior: "smooth" });
   }
 });
 
+// Abas "Em aberto / Vencidas / Pagas / Todas" (no lugar da lista de seleção, para a paga não "sumir")
+let situacaoAtual = "abertas";
+function mudarSituacao(sit) {
+  situacaoAtual = sit;
+  document.querySelectorAll("#abas-situacao [data-situacao]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.situacao === sit)));
+  carregar();
+}
+document.querySelectorAll("#abas-situacao [data-situacao]").forEach((b) =>
+  b.addEventListener("click", () => mudarSituacao(b.dataset.situacao)));
+
+$("numeros").addEventListener("click", (e) => {
+  if (!e.target.closest("[data-ver-pagas]")) return;
+  $("filtro-de").value = ""; $("filtro-ate").value = "";
+  mudarSituacao("pagas");
+  $("abas-situacao").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+$("btn-limpar-filtros").addEventListener("click", () => {
+  $("busca").value = ""; $("filtro-de").value = ""; $("filtro-ate").value = "";
+  carregar();
+});
+
 async function carregar() {
-  const sit = $("filtro-situacao").value;
+  const sit = situacaoAtual;
   const p = new URLSearchParams({ tipo, situacao: sit });
   if ($("busca").value.trim()) p.set("busca", $("busca").value.trim());
   if ($("filtro-de").value) p.set("de", $("filtro-de").value);
@@ -239,6 +262,7 @@ async function carregar() {
   $("col-data").textContent = sit === "pagas" ? (receber ? "Recebida em" : "Paga em") : "Vencimento";
   $("texto-periodo").textContent = $("filtro-de").value || $("filtro-ate").value
     ? `Período pela data ${sit === "pagas" ? "do pagamento" : "de vencimento"}.` : "";
+  $("btn-limpar-filtros").classList.toggle("d-none", !($("filtro-de").value || $("filtro-ate").value || $("busca").value.trim()));
 
   const r = await api.get(`/api/financeiro/lancamentos?${p}`);
   if (!r.ok) {
@@ -246,7 +270,8 @@ async function carregar() {
     return;
   }
   itens = r.dados.itens;
-  const vazio = sit === "abertas" ? `Nenhuma conta ${receber ? "a receber" : "a pagar"} em aberto.` : "Nada encontrado com esses filtros.";
+  const vazio = sit === "abertas" ? `Nenhuma conta ${receber ? "a receber" : "a pagar"} em aberto.`
+    : `Nada encontrado com esses filtros.${sit !== "todas" ? " Tente a aba Todas." : ""}`;
   $("linhas").innerHTML = itens.length ? itens.map(linha).join("") : `<tr><td colspan="6" class="vazio">${vazio}</td></tr>`;
 }
 
@@ -289,7 +314,7 @@ $("form-baixa").addEventListener("submit", async (e) => {
   });
   if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível dar baixa."));
   $("janela-baixa").close();
-  mostrarSucesso(`${receber ? "Recebimento" : "Pagamento"} registrado: ${atual.descricao}.`);
+  mostrarSucesso(`${receber ? "Recebimento" : "Pagamento"} registrado: ${atual.descricao}. Ela agora fica na aba ${receber ? "Recebidas" : "Pagas"}.`);
   carregar();
   carregarResumo();
 });
@@ -400,7 +425,7 @@ $("btn-recalcular").addEventListener("click", async () => {
 
 let espera;
 $("busca").addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(carregar, 300); });
-["filtro-situacao", "filtro-de", "filtro-ate"].forEach((id) => $(id).addEventListener("change", carregar));
+["filtro-de", "filtro-ate"].forEach((id) => $(id).addEventListener("change", carregar));
 $("filtros").addEventListener("submit", (e) => { e.preventDefault(); carregar(); });
 
 layout.iniciar().then(async () => {
