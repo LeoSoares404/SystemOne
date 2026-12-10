@@ -111,6 +111,11 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - Foco do teclado em dourado escuro (`--dourado-foco` #a07d24, contraste ≥ 3:1 no claro e no escuro).
 - Avisos de "atenção" (alert-warning, vencidas, restrições, etiquetas em negociação/reservado) passaram a laranja, para não se confundirem com o dourado da marca.
 
+### 58. Menu lateral com grupos sempre abertos (10/12/2026)
+- Sem setinha e sem abrir/fechar: cada grupo (Estoque, Vendas…) é um título fixo com as opções embaixo.
+- O grupo da tela atual fica com o título dourado; a opção aberta ganha a faixa dourada.
+- Se a tela for baixa, o menu rola sozinho.
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 

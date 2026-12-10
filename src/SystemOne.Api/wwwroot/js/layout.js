@@ -11,7 +11,7 @@
 const layout = (() => {
   // Itens do menu. "pronto: false" aparece desabilitado até o módulo existir.
   // "permissao": só aparece para quem tem a permissão (o dono tem todas).
-  // "itens": submenu que abre ao clicar no grupo.
+  // "itens": opções do grupo, sempre abertas embaixo do título.
   const menu = [
     { id: "painel", texto: "Painel", href: "painel.html", icone: "speedometer2", pronto: true },
     { id: "placas", texto: "Consultar placa", href: "placas.html", icone: "search", pronto: true, permissao: "estoque.editar" },
@@ -104,7 +104,7 @@ const layout = (() => {
                        ${ativo ? 'aria-current="page"' : ""}>${i.texto}</a></li>`;
       })
       .join("");
-    return `<ul class="submenu" id="submenu-${item.id}" ${aberto ? "" : "hidden"}>${subitens}</ul>`;
+    return `<ul class="submenu" id="submenu-${item.id}" aria-label="${item.texto}">${subitens}</ul>`;
   }
 
   function htmlMenu(paginaAtiva) {
@@ -125,30 +125,18 @@ const layout = (() => {
             </li>`;
         }
 
-        // Grupo com submenu: começa aberto se for o módulo da página atual
+        // Grupo: título fixo (sem clicar) com as opções sempre abertas embaixo
         return `
-          <li>
-            <button type="button" class="menu__item menu__grupo${ativo ? " menu__item--ativo" : ""}${item.pronto ? "" : " menu__item--breve"}"
-                    aria-expanded="${ativo}" aria-controls="submenu-${item.id}" data-grupo="${item.id}">
+          <li class="menu__secao">
+            <div class="menu__item menu__titulo${ativo ? " menu__titulo--ativo" : ""}${item.pronto ? "" : " menu__item--breve"}">
               <i class="bi bi-${item.icone}" aria-hidden="true"></i>
               <span>${item.texto}</span>
-              ${item.pronto ? '<i class="bi bi-chevron-down menu__seta" aria-hidden="true"></i>' : "<small>em breve</small>"}
-            </button>
-            ${htmlSubmenu(item, ativo)}
+              ${item.pronto ? "" : "<small>em breve</small>"}
+            </div>
+            ${htmlSubmenu(item, true)}
           </li>`;
       })
       .join("");
-  }
-
-  /** Abre/fecha um grupo. Abrir um fecha os outros (como um acordeão). */
-  function alternarGrupo(botao) {
-    const abrir = botao.getAttribute("aria-expanded") !== "true";
-    document.querySelectorAll(".menu__grupo").forEach((b) => {
-      const deste = b === botao;
-      const fica = deste ? abrir : false;
-      b.setAttribute("aria-expanded", String(fica));
-      document.getElementById(b.getAttribute("aria-controls")).hidden = !fica;
-    });
   }
 
   function montar(usuario) {
@@ -204,10 +192,6 @@ const layout = (() => {
     fundo.addEventListener("click", () => alternarMenu(false));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") alternarMenu(false); });
 
-    casca.querySelector(".menu").addEventListener("click", (e) => {
-      const grupo = e.target.closest(".menu__grupo");
-      if (grupo) alternarGrupo(grupo);
-    });
 
     casca.querySelector("#btn-sair").addEventListener("click", async () => {
       await api.post("/api/auth/logout");
