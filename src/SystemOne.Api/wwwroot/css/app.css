@@ -1,14 +1,21 @@
 /* =========================================================
    Origin Systems – estilos base
-   Identidade: a placa Mercosul (faixa azul + placa branca).
+   Identidade: a placa Mercosul (faixa azul + placa branca), em preto, azul e dourado.
+   Dourado é detalhe (item ativo, borda da placa, linha dos cartões), nunca texto em fundo claro.
+   Botões continuam azuis. Alertas de "atenção" são laranja, para não confundir com o dourado.
    ========================================================= */
 :root {
   --azul-placa: #1f3b8f;      /* faixa da placa Mercosul */
   --azul-placa-escuro: #172d6e;
   --branco-placa: #f7f8fa;
-  --grafite: #2b2f36;         /* asfalto */
-  --cinza-fundo: #e9ecf1;
-  --amarelo-faixa: #f2c230;   /* faixa de sinalização: usado só no foco */
+  --grafite: #2b2f36;         /* texto */
+  --preto: #111318;           /* menu, login, tooltips */
+  --preto-claro: #1d2129;     /* item ativo no menu preto */
+  --cinza-fundo: #ecedef;
+  --dourado: #c9a54c;         /* detalhe da marca (só em fundo escuro ou como linha) */
+  --dourado-claro: #e3c578;   /* texto dourado em fundo preto */
+  --dourado-foco: #a07d24;    /* contorno de foco: lê bem no claro e no escuro */
+  --amarelo-faixa: var(--dourado-foco); /* nome antigo, mantido para o foco */
 
   --bs-body-font-family: "Barlow", system-ui, sans-serif;
   --bs-body-color: var(--grafite);
@@ -17,6 +24,14 @@
 }
 
 body { font-family: var(--bs-body-font-family); }
+
+/* Avisos de "atenção" em laranja (o amarelo do Bootstrap se confundiria com o dourado da marca) */
+.alert-warning {
+  --bs-alert-bg: #fde6d3;
+  --bs-alert-border-color: #f0b48a;
+  --bs-alert-color: #7a3a0a;
+  --bs-alert-link-color: #5e2c06;
+}
 
 .btn-primary {
   --bs-btn-bg: var(--azul-placa);
@@ -91,7 +106,7 @@ body { font-family: var(--bs-body-font-family); }
 .login__marca {
   background:
     repeating-linear-gradient(90deg, transparent 0 60px, rgba(255,255,255,.04) 60px 61px),
-    var(--grafite);
+    var(--preto);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -159,7 +174,7 @@ body { font-family: var(--bs-body-font-family); }
   position: fixed;
   inset: 0 auto 0 0;
   width: 240px;
-  background: var(--grafite);
+  background: var(--preto);
   color: #fff;
   display: flex;
   flex-direction: column;
@@ -171,7 +186,8 @@ body { font-family: var(--bs-body-font-family); }
 .lateral--aberta { transform: none; }
 
 .lateral__marca { display: block; padding: .25rem .5rem 1.25rem; text-decoration: none; }
-.lateral__marca .placa--mini { width: 140px; }
+.lateral__marca .placa--mini { width: 140px; box-shadow: 0 0 0 2px var(--dourado); }
+.login__marca .placa { box-shadow: 0 0 0 3px var(--dourado), 0 18px 40px rgba(0, 0, 0, .5); }
 
 .menu { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .menu__item {
@@ -187,9 +203,9 @@ body { font-family: var(--bs-body-font-family); }
 .menu__item i { font-size: 1.1rem; width: 1.25rem; text-align: center; }
 a.menu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .menu__item--ativo {
-  background: rgba(255, 255, 255, .1);
-  color: #fff;
-  box-shadow: inset 3px 0 0 var(--amarelo-faixa); /* faixa amarela marca a tela atual */
+  background: var(--preto-claro);
+  color: var(--dourado-claro);
+  box-shadow: inset 3px 0 0 var(--dourado); /* faixa dourada marca a tela atual */
 }
 .menu__item--breve { color: rgba(255, 255, 255, .38); cursor: default; }
 .menu__item--breve small { margin-left: auto; font-size: .72rem; white-space: nowrap; }
@@ -301,7 +317,7 @@ a.menu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
   white-space: nowrap;
 }
 .etiqueta--disponivel { background: #dff3e6; color: #17603a; }
-.etiqueta--reservado  { background: #fff1c7; color: #7a5300; }
+.etiqueta--reservado  { background: #fde6d3; color: #7a3a0a; }
 .etiqueta--vendido    { background: #dde5f8; color: var(--azul-placa); }
 .etiqueta--devolvido  { background: #ececec; color: #4b5160; }
 
@@ -411,7 +427,7 @@ a.menu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 
 /* Números do carro */
 .numeros {
-  background: var(--grafite);
+  background: var(--preto);
   color: #fff;
   border-radius: 10px;
   padding: 1.25rem;
@@ -528,7 +544,7 @@ input[data-moeda] { text-align: right; font-variant-numeric: tabular-nums; }
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: var(--grafite);
+  background: var(--preto);
   color: #fff;
   padding: .7rem 1.25rem;
 }
@@ -611,11 +627,11 @@ a.submenu__item:hover { background: rgba(255, 255, 255, .07); color: #fff; }
 .logo-loja img { max-width: 100%; max-height: 8rem; object-fit: contain; }
 
 /* ---------- Vendas ---------- */
-.etiqueta--emnegociacao { background: #fff1c7; color: #7a5300; }
+.etiqueta--emnegociacao { background: #fde6d3; color: #7a3a0a; }
 .etiqueta--reservada    { background: #ffe0b8; color: #8a4300; }
 .etiqueta--concluida    { background: #dff3e6; color: #17603a; }
 .etiqueta--cancelada    { background: #ececec; color: #4b5160; }
-.etiqueta--sinal        { background: var(--amarelo-faixa); color: var(--grafite); }
+.etiqueta--sinal        { background: #f3e3b5; color: #5c4510; }
 
 .valor-falta { color: #a4361b; font-weight: 600; }
 .valor-ok { color: #17603a; font-weight: 600; }
@@ -736,13 +752,13 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .numero-fin--link { color: inherit; text-decoration: none; }
 .numero-fin--link:hover { border-color: var(--azul-placa); }
 .numero-fin--link:focus-visible { outline: 3px solid var(--amarelo-faixa); outline-offset: 2px; }
-.numero-fin--atencao { border-color: #e9cf8b; background: #fffaeb; }
+.numero-fin--atencao { border-color: #f0b48a; background: #fff4ec; }
 
 .painel-grade { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 992px) {
   .painel-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.painel-cartao { background: #fff; border: 1px solid #d6dbe3; border-radius: 10px; padding: 1rem 1.1rem; }
+.painel-cartao { background: #fff; border: 1px solid #d6dbe3; border-top: 3px solid var(--dourado); border-radius: 10px; padding: 1rem 1.1rem; }
 .painel-cartao__titulo { font-size: .95rem; font-weight: 600; margin: 0 0 .9rem; }
 
 /* Colunas: carros vendidos por mês (uma série, um tom) */
@@ -755,7 +771,7 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .coluna:hover .coluna__barra, .coluna:focus-visible .coluna__barra { outline: 2px solid var(--amarelo-faixa); outline-offset: 1px; }
 .coluna:hover::after, .coluna:focus-visible::after {
   content: attr(data-dica); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
-  white-space: nowrap; background: var(--grafite); color: #fff; font-size: .8rem; padding: .3rem .55rem; border-radius: 6px; z-index: 1;
+  white-space: nowrap; background: var(--preto); color: #fff; font-size: .8rem; padding: .3rem .55rem; border-radius: 6px; z-index: 1;
 }
 
 /* Barras ordenadas (vendedor, origem) */
@@ -799,7 +815,7 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .grupo:hover .grupo__barras, .grupo:focus-visible .grupo__barras { background: #f1f3f7; border-radius: 4px 4px 0 0; }
 .grupo:hover::after, .grupo:focus-visible::after {
   content: attr(data-dica); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 260px;
-  white-space: normal; background: var(--grafite); color: #fff; font-size: .8rem; padding: .35rem .6rem; border-radius: 6px; z-index: 2;
+  white-space: normal; background: var(--preto); color: #fff; font-size: .8rem; padding: .35rem .6rem; border-radius: 6px; z-index: 2;
 }
 .grupo:first-child:hover::after, .grupo:first-child:focus-visible::after { left: 0; transform: none; }
 .grupo:last-child:hover::after, .grupo:last-child:focus-visible::after { left: auto; right: 0; transform: none; }
@@ -814,7 +830,7 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .previsao .eixo { font-size: 11px; fill: #5a6170; }
 .previsao .cursor { stroke: #8a93a3; stroke-width: 1; }
 .previsao__dica {
-  position: absolute; top: 0; transform: translateX(-50%); background: var(--grafite); color: #fff; font-size: .8rem;
+  position: absolute; top: 0; transform: translateX(-50%); background: var(--preto); color: #fff; font-size: .8rem;
   padding: .35rem .6rem; border-radius: 6px; pointer-events: none; white-space: nowrap;
 }
 .colunas--fin { height: 180px; }
@@ -830,7 +846,7 @@ button.escolha:hover { border-color: var(--azul-placa); background: #f5f7fc; }
 .alertas-placa { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .35rem; }
 .alerta-placa { padding: .45rem .7rem; border-radius: 8px; font-size: .92rem; }
 .alerta-placa--critico { background: #fbe1da; color: #7d2512; }
-.alerta-placa--atencao { background: #fff1c7; color: #6b4a00; }
+.alerta-placa--atencao { background: #fde6d3; color: #7a3a0a; }
 
 /* ---------- Tela "Consultar placa": o campo é a própria placa ---------- */
 .consulta-tela { margin-bottom: 1rem; }

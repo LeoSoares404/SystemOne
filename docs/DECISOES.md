@@ -104,6 +104,13 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 - Embaixo, o histórico dos últimos 30 dias com o total gasto; clicar numa placa consulta de novo (achada = sem custo).
 - O quadro do resultado virou peça comum (`js/consulta-placa.js`), usada pelas duas telas.
 
+### 57. Paleta preto, azul e dourado (10/12/2026)
+- Menu lateral, login, admin e tooltips em preto (`--preto` #111318); texto segue grafite.
+- Azul-placa continua sendo a cor dos botões e da faixa da placa.
+- Dourado (`--dourado` #c9a54c) só como detalhe: item ativo do menu, aro da placa no fundo preto, linha no topo dos cartões do Painel. Nunca texto em fundo claro (lê mal).
+- Foco do teclado em dourado escuro (`--dourado-foco` #a07d24, contraste ≥ 3:1 no claro e no escuro).
+- Avisos de "atenção" (alert-warning, vencidas, restrições, etiquetas em negociação/reservado) passaram a laranja, para não se confundirem com o dourado da marca.
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 
