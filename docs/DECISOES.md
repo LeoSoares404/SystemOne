@@ -96,7 +96,10 @@ Primeiro cliente: **Castelo Automóveis** (hoje usa o CarSales).
 7. [~] Financeiro — feito: contas a pagar/receber, contas automáticas das vendas e despesas, caixa e bancos. Falta: retorno líquido com impostos (planilha da Ana + contador) e relatórios
 8. [x] Painel — dinheiro (saldo, hoje, vencidos, 7 dias), vendas do mês (comparando com o mês anterior, lucro, por vendedor, origem, 6 meses, próximas entregas) e estoque (tempo no pátio, carros parados). Cada bloco respeita as permissões
 
-### Depois: guardado para não perder o foco
+### Antes de subir para produção
+- [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
+
+## Depois: guardado para não perder o foco
 - **Duas lojas com o mesmo login** (Alex, dois CNPJ): escolher a loja no login. Leo vai explicar como funciona.
 - **Consulta por placa** (fornecedor pago): aguardando a chave da API.
 - **NF-e**: confirmar se a Castelo emite pelo CarSales.
