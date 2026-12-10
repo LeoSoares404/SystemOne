@@ -18,50 +18,50 @@ const layout = (() => {
     {
       id: "estoque", texto: "Estoque", icone: "car-front", pronto: true, permissao: "estoque.ver",
       itens: [
-        { texto: "Veículos no pátio", href: "estoque.html" },
-        { texto: "Cadastrar veículo", href: "veiculo.html", permissao: "estoque.editar" },
-        { texto: "Vendidos", href: "estoque.html?situacao=Vendido" },
+        { texto: "Veículos no pátio", href: "estoque.html", icone: "car-front" },
+        { texto: "Cadastrar veículo", href: "veiculo.html", permissao: "estoque.editar", icone: "plus-circle" },
+        { texto: "Vendidos", href: "estoque.html?situacao=Vendido", icone: "bag-check" },
       ],
     },
     {
       id: "vendas", texto: "Vendas", icone: "receipt", pronto: true, permissao: "vendas.ver",
       itens: [
-        { texto: "Nova negociação", href: "venda.html", permissao: "vendas.negociar" },
-        { texto: "Em andamento", href: "vendas.html" },
-        { texto: "Vendas concluídas", href: "vendas.html?situacao=concluidas" },
+        { texto: "Nova negociação", href: "venda.html", permissao: "vendas.negociar", icone: "cart-plus" },
+        { texto: "Em andamento", href: "vendas.html", icone: "hourglass-split" },
+        { texto: "Vendas concluídas", href: "vendas.html?situacao=concluidas", icone: "check2-circle" },
       ],
     },
     {
       id: "clientes", texto: "Clientes", icone: "people", pronto: true, permissao: "clientes.ver",
       itens: [
-        { texto: "Lista de clientes", href: "clientes.html" },
-        { texto: "Cadastrar cliente", href: "cliente.html", permissao: "clientes.editar" },
+        { texto: "Lista de clientes", href: "clientes.html", icone: "people" },
+        { texto: "Cadastrar cliente", href: "cliente.html", permissao: "clientes.editar", icone: "person-plus" },
       ],
     },
     {
       id: "funcionarios", texto: "Funcionários", icone: "person-badge", pronto: true, permissao: "funcionarios.ver",
       itens: [
-        { texto: "Lista de funcionários", href: "funcionarios.html" },
-        { texto: "Cadastrar funcionário", href: "funcionario.html", permissao: "funcionarios.editar" },
+        { texto: "Lista de funcionários", href: "funcionarios.html", icone: "person-badge" },
+        { texto: "Cadastrar funcionário", href: "funcionario.html", permissao: "funcionarios.editar", icone: "person-plus" },
       ],
     },
     {
       id: "financeiro", texto: "Financeiro", icone: "cash-coin", pronto: true, permissao: "financeiro.ver",
       itens: [
-        { texto: "Visão geral", href: "financeiro-visao.html" },
-        { texto: "Contas a receber", href: "financeiro.html?tipo=Receber" },
-        { texto: "Contas a pagar", href: "financeiro.html?tipo=Pagar" },
-        { texto: "Caixa e bancos", href: "caixa.html" },
+        { texto: "Visão geral", href: "financeiro-visao.html", icone: "graph-up" },
+        { texto: "Contas a receber", href: "financeiro.html?tipo=Receber", icone: "arrow-down-circle" },
+        { texto: "Contas a pagar", href: "financeiro.html?tipo=Pagar", icone: "arrow-up-circle" },
+        { texto: "Caixa e bancos", href: "caixa.html", icone: "bank" },
       ],
     },
     {
       id: "configuracoes", texto: "Configurações", icone: "gear", pronto: true,
       permissao: ["configuracoes.usuarios", "configuracoes.loja"],
       itens: [
-        { texto: "Dados da loja", href: "loja.html", permissao: "configuracoes.loja" },
-        { texto: "Contratos", href: "contratos.html", permissao: "configuracoes.loja" },
-        { texto: "Usuários", href: "configuracoes.html", permissao: "configuracoes.usuarios" },
-        { texto: "Perfis e permissões", href: "configuracoes.html#perfis", permissao: "configuracoes.usuarios" },
+        { texto: "Dados da loja", href: "loja.html", permissao: "configuracoes.loja", icone: "shop" },
+        { texto: "Contratos", href: "contratos.html", permissao: "configuracoes.loja", icone: "file-earmark-text" },
+        { texto: "Usuários", href: "configuracoes.html", permissao: "configuracoes.usuarios", icone: "person-gear" },
+        { texto: "Perfis e permissões", href: "configuracoes.html#perfis", permissao: "configuracoes.usuarios", icone: "shield-lock" },
       ],
     },
   ];
@@ -97,11 +97,11 @@ const layout = (() => {
       .filter((i) => podeItem(i.permissao))
       .map((i) => {
         if (!item.pronto || !i.href) {
-          return `<li><span class="submenu__item submenu__item--breve">${i.texto}</span></li>`;
+          return `<li><span class="submenu__item submenu__item--breve"><i class="bi bi-${i.icone}" aria-hidden="true"></i><span>${i.texto}</span></span></li>`;
         }
         const ativo = i === atual;
         return `<li><a class="submenu__item${ativo ? " submenu__item--ativo" : ""}" href="${i.href}"
-                       ${ativo ? 'aria-current="page"' : ""}>${i.texto}</a></li>`;
+                       ${ativo ? 'aria-current="page"' : ""}><i class="bi bi-${i.icone}" aria-hidden="true"></i><span>${i.texto}</span></a></li>`;
       })
       .join("");
     return `<ul class="submenu" id="submenu-${item.id}" aria-label="${item.texto}">${subitens}</ul>`;
@@ -128,8 +128,7 @@ const layout = (() => {
         // Grupo: título fixo (sem clicar) com as opções sempre abertas embaixo
         return `
           <li class="menu__secao">
-            <div class="menu__item menu__titulo${ativo ? " menu__titulo--ativo" : ""}${item.pronto ? "" : " menu__item--breve"}">
-              <i class="bi bi-${item.icone}" aria-hidden="true"></i>
+            <div class="menu__titulo${ativo ? " menu__titulo--ativo" : ""}${item.pronto ? "" : " menu__item--breve"}">
               <span>${item.texto}</span>
               ${item.pronto ? "" : "<small>em breve</small>"}
             </div>
@@ -153,9 +152,16 @@ const layout = (() => {
             <div class="placa__texto">ORIGIN</div>
           </div>
         </a>
-        <nav>
+        <nav class="lateral__nav">
           <ul class="menu">${htmlMenu(paginaAtiva)}</ul>
         </nav>
+        <div class="lateral__usuario">
+          <span class="avatar" aria-hidden="true">${escapar((usuario.nome || "?").trim().charAt(0).toUpperCase())}</span>
+          <span class="lateral__nome">${escapar(usuario.nome)}<small>${escapar(usuario.perfil || "")}</small></span>
+          <button type="button" id="btn-sair" class="lateral__sair" aria-label="Sair do sistema" title="Sair">
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
       </aside>
 
       <div class="app__principal">
@@ -165,12 +171,6 @@ const layout = (() => {
             <i class="bi bi-list" aria-hidden="true"></i>
           </button>
           <div class="topo__loja">${escapar(usuario.lojaNome)}</div>
-          <div class="topo__usuario">
-            <span class="topo__nome">${escapar(usuario.nome)}
-              <small>${escapar(usuario.perfil || "")}</small>
-            </span>
-            <button type="button" id="btn-sair" class="btn btn-outline-secondary btn-sm">Sair</button>
-          </div>
         </header>
       </div>
       <div class="app__fundo" id="app-fundo" hidden></div>`;
@@ -197,6 +197,9 @@ const layout = (() => {
       await api.post("/api/auth/logout");
       window.location.replace("index.html");
     });
+
+    // Menu maior que a tela: rola até a opção aberta, para ela aparecer
+    casca.querySelector('.lateral__nav [aria-current="page"]')?.scrollIntoView({ block: "nearest" });
 
     document.body.classList.add("app-pronto");
   }
