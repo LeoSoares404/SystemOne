@@ -79,6 +79,84 @@ namespace SystemOne.Infrastructure.Data.Migrations
                     b.ToTable("Arquivos", (string)null);
                 });
 
+            modelBuilder.Entity("SystemOne.Domain.Assinaturas.FaturaLoja", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ComandosVoz")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("Competencia")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ConsultasPlaca")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Desconto")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Excluido")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FormaPagamento")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Mensalidade")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly?>("PagaEm")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("PrecoComandoVoz")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<decimal>("PrecoConsultaPlaca")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly>("Vencimento")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId", "Competencia")
+                        .IsUnique()
+                        .HasFilter("\"Excluido\" = false");
+
+                    b.HasIndex("LojaId", "Competencia");
+
+                    b.HasIndex("Status", "Vencimento");
+
+                    b.ToTable("FaturasLojas", (string)null);
+                });
+
             modelBuilder.Entity("SystemOne.Domain.Clientes.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
@@ -695,8 +773,16 @@ namespace SystemOne.Infrastructure.Data.Migrations
                         .HasMaxLength(14)
                         .HasColumnType("character varying(14)");
 
+                    b.Property<DateOnly?>("CobrancaDesde")
+                        .HasColumnType("date");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DiaVencimento")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(10);
 
                     b.Property<string>("Email")
                         .HasMaxLength(150)
@@ -715,10 +801,32 @@ namespace SystemOne.Infrastructure.Data.Migrations
                     b.Property<Guid>("LojaId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("Mensalidade")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
+
+                    b.Property<string>("ObservacaoCobranca")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("PrecoComandoVoz")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<decimal>("PrecoConsultaPlaca")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(0m);
 
                     b.Property<bool>("Principal")
                         .HasColumnType("boolean");
@@ -961,6 +1069,9 @@ namespace SystemOne.Infrastructure.Data.Migrations
 
                     b.Property<string>("Dados")
                         .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("EmpresaId")
+                        .HasColumnType("uuid");
 
                     b.Property<bool>("Encontrado")
                         .HasColumnType("boolean");
@@ -1694,6 +1805,21 @@ namespace SystemOne.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("SystemOne.Domain.Arquivos.Arquivo", b =>
                 {
+                    b.HasOne("SystemOne.Domain.Lojas.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SystemOne.Domain.Assinaturas.FaturaLoja", b =>
+                {
+                    b.HasOne("SystemOne.Domain.Lojas.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("SystemOne.Domain.Lojas.Loja", null)
                         .WithMany()
                         .HasForeignKey("LojaId")
