@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <title>Despesas · Admin · Origin Systems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-admin">
+
+
+
+  <main class="conteudo conteudo--largo" id="conteudo-admin" hidden>
+    <div class="cabecalho">
+      <div>
+        <h1 class="conteudo__titulo mb-0">Despesas</h1>
+        <div class="small text-secondary">O que a Origin Systems paga para manter o sistema: servidor, APIs, domínio, IA...</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <label class="visually-hidden" for="mes">Mês</label>
+        <input type="month" id="mes" class="form-control" style="width: 11rem">
+        <button type="button" class="btn btn-primary" id="btn-nova"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nova despesa</button>
+      </div>
+    </div>
+    <div id="alerta" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
+    <div id="sucesso" class="alert alert-success d-none" role="status"></div>
+    <div id="aviso-vencidas" class="alert alert-warning d-none" role="status"></div>
+    <div class="numeros-fin mb-3" id="numeros"></div>
+
+    <div class="periodos abas-situacao" role="group" aria-label="Quais despesas mostrar" id="abas">
+      <button type="button" class="periodo" data-situacao="abertas" aria-pressed="true">Em aberto</button>
+      <button type="button" class="periodo" data-situacao="vencidas" aria-pressed="false">Atrasadas</button>
+      <button type="button" class="periodo" data-situacao="pagas" aria-pressed="false">Pagas</button>
+      <button type="button" class="periodo" data-situacao="todas" aria-pressed="false">Todas</button>
+    </div>
+    <div class="tabela-cartao table-responsive">
+      <table class="table tabela-estoque mb-0">
+        <thead><tr>
+          <th scope="col">Vencimento</th>
+          <th scope="col">Descrição</th>
+          <th scope="col" class="d-none d-md-table-cell">Categoria</th>
+          <th scope="col" class="text-end">Valor</th>
+          <th scope="col">Situação</th>
+          <th scope="col"><span class="visually-hidden">Ações</span></th>
+        </tr></thead>
+        <tbody id="linhas"><tr><td colspan="6" class="text-center text-secondary py-4">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+
+    <dialog class="janela janela--larga" id="janela-despesa" aria-labelledby="despesa-titulo">
+      <form method="dialog" id="form-despesa" novalidate>
+        <h2 class="janela__titulo" id="despesa-titulo">Nova despesa</h2>
+        <div class="row g-3">
+          <div class="col-md-7"><label class="form-label" for="d-descricao">Descrição <span class="obrigatorio">*</span></label>
+            <input class="form-control" id="d-descricao" required maxlength="150" placeholder="ex.: Servidor VPS"></div>
+          <div class="col-md-5"><label class="form-label" for="d-fornecedor">Fornecedor</label>
+            <input class="form-control" id="d-fornecedor" maxlength="150" placeholder="ex.: Hostinger"></div>
+          <div class="col-md-5"><label class="form-label" for="d-categoria">Categoria</label>
+            <select class="form-select" id="d-categoria"><option value="Servidor">Servidor</option><option value="Dominio">Domínio</option><option value="ApiConsultaPlaca">API de consulta de placa</option><option value="InteligenciaArtificial">Inteligência artificial</option><option value="Contabilidade">Contabilidade</option><option value="Impostos">Impostos</option><option value="Software">Software e ferramentas</option><option value="Marketing">Marketing</option><option value="Pessoal">Pessoal</option><option value="Outros">Outros</option></select></div>
+          <div class="col-6 col-md-3"><label class="form-label" for="d-valor">Valor (R$) <span class="obrigatorio">*</span></label>
+            <input type="number" class="form-control" id="d-valor" min="0.01" step="0.01" required></div>
+          <div class="col-6 col-md-4"><label class="form-label" for="d-vencimento">Vencimento <span class="obrigatorio">*</span></label>
+            <input type="date" class="form-control" id="d-vencimento" required></div>
+          <div class="col-12" id="campo-repetir">
+            <span class="form-label d-block">Repetir</span>
+            <div class="periodos" role="radiogroup" aria-label="Repetir">
+              <label class="periodo"><input type="radio" name="repetir" value="" checked class="visually-hidden"> Só esta vez</label>
+              <label class="periodo"><input type="radio" name="repetir" value="Mensal" class="visually-hidden"> Todo mês</label>
+              <label class="periodo"><input type="radio" name="repetir" value="Anual" class="visually-hidden"> Todo ano</label>
+            </div>
+            <div class="form-text">"Todo mês" e "Todo ano" criam uma conta fixa: as próximas despesas aparecem sozinhas.</div>
+          </div>
+          <div class="col-12"><label class="form-label" for="d-observacao">Observação</label>
+            <input class="form-control" id="d-observacao" maxlength="500"></div>
+        </div>
+        <div class="janela__acoes">
+          <button type="button" class="btn btn-outline-secondary" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="janela" id="janela-pagar" aria-labelledby="pagar-titulo">
+      <form method="dialog" id="form-pagar">
+        <h2 class="janela__titulo" id="pagar-titulo">Marcar como paga</h2>
+        <p id="pagar-texto" class="text-secondary"></p>
+        <div class="row g-3">
+          <div class="col-sm-6"><label class="form-label" for="p-data">Pago em</label><input type="date" class="form-control" id="p-data" required></div>
+          <div class="col-sm-6"><label class="form-label" for="p-valor">Valor pago (R$)</label><input type="number" class="form-control" id="p-valor" min="0" step="0.01"></div>
+          <div class="col-sm-6"><label class="form-label" for="p-forma">Forma</label>
+            <select class="form-select" id="p-forma"><option>Pix</option><option>Cartão de crédito</option><option>Boleto</option><option>Débito automático</option><option>Transferência</option><option>Dinheiro</option></select></div>
+        </div>
+        <div class="janela__acoes">
+          <button type="button" class="btn btn-outline-secondary" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Marcar como paga</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/admin-comum.js"></script>
+  <script src="js/admin-financeiro.js"></script>
+</body>
+</html>

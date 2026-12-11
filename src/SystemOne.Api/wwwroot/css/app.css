@@ -987,3 +987,7 @@ a.periodo { text-decoration: none; display: inline-block; }
 .tabela-clientes .linha-cliente th { background: #f3f5f8; font-weight: 600; border-top: 2px solid #d6dbe3; }
 .linha-cliente__info { font-weight: 400; font-size: .85rem; color: #5a6170; margin-left: .5rem; }
 .etiqueta-admin { margin-left: auto; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #5c4510; background: #f3e3b5; border-radius: 999px; padding: .15rem .6rem; }
+label.periodo { cursor: pointer; margin: 0; }
+label.periodo:has(input:checked) { background: var(--azul-placa); color: #fff; }
+label.periodo:has(input:focus-visible) { outline: 3px solid var(--dourado-foco); outline-offset: 2px; }
+.despesa-fixa { font-size: .75rem; color: #5a6170; }

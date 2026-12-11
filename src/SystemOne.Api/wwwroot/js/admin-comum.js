@@ -16,7 +16,20 @@ const adminComum = (() => {
         { texto: "Faturas do mês", href: "admin-cobranca.html", icone: "receipt" },
       ],
     },
+    {
+      secao: "Financeiro", itens: [
+        { texto: "Despesas", href: "admin-financeiro.html", icone: "wallet2" },
+        { texto: "Contas fixas", href: "admin-contas-fixas.html", icone: "arrow-repeat" },
+      ],
+    },
   ];
+
+  /** Categorias das despesas da Origin. */
+  const CATEGORIAS = {
+    Servidor: "Servidor", Dominio: "Domínio", ApiConsultaPlaca: "API de consulta de placa",
+    InteligenciaArtificial: "Inteligência artificial", Contabilidade: "Contabilidade", Impostos: "Impostos",
+    Software: "Software e ferramentas", Marketing: "Marketing", Pessoal: "Pessoal", Outros: "Outros",
+  };
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -124,5 +137,13 @@ const adminComum = (() => {
 
   const mesTexto = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
-  return { iniciar, etiquetaFatura, mesTexto };
+  /** Etiqueta da situação de uma despesa da Origin. */
+  function etiquetaDespesa(d) {
+    if (d.situacao === "Paga") return '<span class="etiqueta etiqueta--disponivel">Paga</span>';
+    if (d.situacao === "Vencida") return `<span class="etiqueta etiqueta--atrasada">Atrasada · ${d.diasAtraso} ${d.diasAtraso === 1 ? "dia" : "dias"}</span>`;
+    if (d.situacao === "VenceLogo") return `<span class="etiqueta etiqueta--reservado">${d.diasParaVencer === 0 ? "Vence hoje" : `Vence em ${d.diasParaVencer} ${d.diasParaVencer === 1 ? "dia" : "dias"}`}</span>`;
+    return '<span class="etiqueta etiqueta--cancelada">Em dia</span>';
+  }
+
+  return { iniciar, etiquetaFatura, mesTexto, etiquetaDespesa, CATEGORIAS };
 })();

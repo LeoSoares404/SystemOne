@@ -161,6 +161,13 @@ Caso da Castelo (Alex): duas empresas no mesmo lugar.
 - Visão geral: clientes ativos e CNPJs cobrados, soma das mensalidades, consumo do mês (e o nosso custo real com o fornecedor), previsto e recebido no mês, em atraso, clientes sem acesso há 7 dias; lista por cliente com cada CNPJ: mensalidade, consultas, comandos de voz, previsto e situação da fatura.
 - Detalhe do cliente: CNPJs com o plano e o consumo do mês (criar/editar), usuários (gerar senha nova, mostrada uma vez; ativar/desativar), faturas, dados de contato, bloquear/liberar.
 
+### 64. Financeiro da plataforma no admin (11/12/2026)
+- O admin ganhou **Financeiro**: Despesas (contas a pagar da Origin: servidor, domínio, API de placa, IA, contador...) e Contas fixas.
+- **Conta fixa** (mensal ou anual, dia 1–28) gera sozinha as despesas até o fim do mês seguinte; mexer na conta fixa atualiza só as despesas futuras ainda não pagas. Apagar uma despesa gerada não faz ela voltar.
+- Situação de cada despesa: Em dia, Vence em até 7 dias, Atrasada, Paga. Atrasadas aparecem em aviso no topo.
+- Resultado do mês = faturas pagas pelos clientes − despesas pagas. O custo real da API de placa no mês aparece como referência.
+- Tabelas próprias (ContasFixasPlataforma, DespesasPlataforma), fora do filtro de loja: só o administrador da plataforma vê.
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 
