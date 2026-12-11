@@ -267,58 +267,148 @@ function desenharAbas() {
 }
 
 // ---------------------------------------------------------
-// Excel (SheetJS, carregado só quando precisa)
+// Excel (ExcelJS, carregado só quando precisa): planilha formatada com as cores do sistema
 // ---------------------------------------------------------
-function carregarSheetJs() {
-  if (window.XLSX) return Promise.resolve();
+function carregarExcelJs() {
+  if (window.ExcelJS) return Promise.resolve();
   return new Promise((ok, falha) => {
     const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    s.src = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
     s.onload = ok;
     s.onerror = () => falha(new Error("sem conexão"));
     document.head.appendChild(s);
   });
 }
 
+const COR = { preto: "FF111318", azul: "FF1F3B8F", dourado: "FFC9A54C", douradoClaro: "FFFFF4D6", cinza: "FFF1F3F6", borda: "FFC6CCD6", texto: "FF4B5160" };
+const FORMATO_RS = '"R$" #,##0.00;[Red]-"R$" #,##0.00;"–"';
+
 function valorExcel(v, col) {
-  if (v === null || v === undefined || v === "") return "";
-  if (col.tipo === "data" && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(`${v}T12:00:00`);
+  if (v === null || v === undefined || v === "") return null;
+  if (col.tipo === "data" && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
+    const [y, m, d] = v.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d));
+  }
   if (col.tipo === "placa") return formato.placa(v);
   return v;
 }
 
 async function baixarExcel() {
   if (!modeloAtual) return;
-  try { await carregarSheetJs(); } catch { return mostrarErro("Não foi possível abrir o gerador de Excel. Confira a internet e tente de novo."); }
+  const botao = $("btn-excel");
+  botao.disabled = true;
+  try { await carregarExcelJs(); } catch {
+    botao.disabled = false;
+    return mostrarErro("Não foi possível abrir o gerador de Excel. Confira a internet e tente de novo.");
+  }
   const m = modeloAtual;
   const def = RELATORIOS[tipo];
-  const linhas = [
-    [`${usuario.lojaNome} · ${def.titulo}`],
-    [$("rel-sub").textContent],
-    [],
-    m.colunas.map((c) => c.t),
-  ];
-  m.linhas.forEach((l) => {
-    if (l.grupo) linhas.push([l.grupo]);
-    else if (l.subgrupo) linhas.push([`  ${l.subgrupo}`]);
-    else linhas.push((l.total ? l.valores : l).map((v, i) => (i === 0 && l.total ? v : valorExcel(v, m.colunas[i]))));
+  const n = m.colunas.length;
+  const livro = new ExcelJS.Workbook();
+  livro.creator = "Origin Systems";
+  const aba = livro.addWorksheet(def.titulo.slice(0, 31), {
+    views: [{ state: "frozen", xSplit: tipo === "fluxo" ? 1 : 0, ySplit: 6, showGridLines: false }],
+    pageSetup: { orientation: "landscape", paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+      margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } },
+    headerFooter: { oddFooter: "&LOrigin Systems&RPágina &P de &N" },
   });
-  const planilha = XLSX.utils.aoa_to_sheet(linhas, { cellDates: true });
-  // Formatos: dinheiro em R$ e datas dd/mm/aaaa
-  const inicio = 4;
-  for (let r = inicio; r < linhas.length; r++) {
-    m.colunas.forEach((c, i) => {
-      const cel = planilha[XLSX.utils.encode_cell({ r, c: i })];
-      if (!cel) return;
-      if (c.tipo === "dinheiro" && cel.t === "n") cel.z = '"R$" #,##0.00;[Red]-"R$" #,##0.00';
-      if (c.tipo === "data" && cel.t === "d") cel.z = "dd/mm/yyyy";
+
+  // Cabeçalho: loja, título, período e quando foi gerado
+  const linhaTexto = (texto, fonte) => {
+    const r = aba.addRow([texto]);
+    aba.mergeCells(r.number, 1, r.number, n);
+    r.getCell(1).font = fonte;
+    return r;
+  };
+  linhaTexto(usuario.lojaNome, { size: 10, bold: true, color: { argb: COR.texto } });
+  linhaTexto(def.titulo, { size: 16, bold: true, color: { argb: COR.preto } }).height = 24;
+  linhaTexto($("rel-sub").textContent, { size: 10, color: { argb: COR.texto } });
+  linhaTexto($("rel-gerado").textContent, { size: 9, italic: true, color: { argb: "FF8A909C" } });
+  aba.addRow([]);
+
+  // Títulos das colunas
+  const cab = aba.addRow(m.colunas.map((c) => c.t));
+  cab.height = 20;
+  cab.eachCell((cel, i) => {
+    cel.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COR.preto } };
+    cel.alignment = { vertical: "middle", horizontal: alinhaFim(m.colunas[i - 1]) ? "right" : "left" };
+    cel.border = { bottom: { style: "medium", color: { argb: COR.dourado } } };
+  });
+
+  const larguras = m.colunas.map((c) => Math.max(c.t.length + 4, c.tipo === "dinheiro" ? 16 : c.tipo === "data" ? 13 : c.tipo === "placa" ? 11 : 8));
+  const medir = (i, texto) => { larguras[i] = Math.min(45, Math.max(larguras[i], String(texto ?? "").length + 2)); };
+  let zebra = false;
+
+  m.linhas.forEach((l) => {
+    if (l.grupo || l.subgrupo) {
+      const r = aba.addRow([l.grupo || l.subgrupo]);
+      aba.mergeCells(r.number, 1, r.number, n);
+      const cel = r.getCell(1);
+      if (l.grupo) {
+        cel.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COR.azul } };
+      } else {
+        cel.font = { bold: true, size: 9, color: { argb: COR.texto } };
+        cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COR.cinza } };
+        cel.alignment = { indent: 1 };
+      }
+      zebra = false;
+      return;
+    }
+    const valores = (l.total ? l.valores : l).map((v, i) => (l.total && (i === 0 || v === "") ? v || null : valorExcel(v, m.colunas[i])));
+    const r = aba.addRow(valores);
+    r.eachCell({ includeEmpty: true }, (cel, i) => {
+      const col = m.colunas[i - 1];
+      if (!col) return;
+      if (col.tipo === "dinheiro") cel.numFmt = FORMATO_RS;
+      if (col.tipo === "data") cel.numFmt = "dd/mm/yyyy";
+      if (col.tipo === "num") cel.numFmt = "0";
+      cel.alignment = { vertical: "top", horizontal: alinhaFim(col) && !(l.total && i === 1) ? "right" : "left", wrapText: col.tipo === "texto" };
+      if (l.total) {
+        cel.font = { bold: true };
+        cel.border = { top: { style: "thin", color: { argb: COR.borda } } };
+        cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: l.destaque ? COR.douradoClaro : "FFFAFAFB" } };
+        if (l.destaque) cel.border = { top: { style: "medium", color: { argb: COR.dourado } }, bottom: { style: "medium", color: { argb: COR.dourado } } };
+      } else {
+        if (zebra) cel.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8F9FB" } };
+        cel.border = { bottom: { style: "hair", color: { argb: "FFE3E6EB" } } };
+      }
+      medir(i - 1, col.tipo === "dinheiro" && typeof cel.value === "number" ? din(cel.value) : col.tipo === "data" ? "00/00/0000" : cel.value);
     });
-  }
-  planilha["!cols"] = m.colunas.map((c) => ({ wch: c.tipo === "texto" ? 28 : c.tipo === "dinheiro" ? 15 : 12 }));
-  const livro = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(livro, planilha, def.titulo.slice(0, 31));
-  const sufixo = def.periodo ? `-${$("de").value}-a-${$("ate").value}` : `-${formato.hojeIso()}`;
-  XLSX.writeFile(livro, `${tipo}${sufixo}.xlsx`);
+    if (!l.total) zebra = !zebra;
+  });
+
+  // Listas (vendas, estoque, comissões): filtro nos títulos para o Excel ordenar e filtrar
+  if (tipo !== "fluxo") aba.autoFilter = { from: { row: cab.number, column: 1 }, to: { row: cab.number, column: n } };
+
+  aba.columns.forEach((c, i) => { c.width = larguras[i]; });
+
+  // Números do topo numa aba "Resumo"
+  const resumo = livro.addWorksheet("Resumo", { views: [{ showGridLines: false }] });
+  resumo.addRow([`${def.titulo} · ${$("rel-sub").textContent}`]).getCell(1).font = { bold: true, size: 13 };
+  resumo.addRow([]);
+  m.numeros.forEach(([rotulo, valor]) => {
+    const r = resumo.addRow([rotulo, valor]);
+    r.getCell(1).font = { color: { argb: COR.texto } };
+    r.getCell(2).font = { bold: true };
+    r.getCell(2).alignment = { horizontal: "right" };
+  });
+  if (m.nota) { resumo.addRow([]); resumo.addRow([m.nota]).getCell(1).font = { italic: true, size: 9, color: { argb: COR.texto } }; }
+  resumo.getColumn(1).width = 32;
+  resumo.getColumn(2).width = 20;
+
+  const bytes = await livro.xlsx.writeBuffer();
+  const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const link = document.createElement("a");
+  const sufixo = RELATORIOS[tipo].periodo ? `-${$("de").value}-a-${$("ate").value}` : `-${formato.hojeIso()}`;
+  link.href = URL.createObjectURL(blob);
+  link.download = `${tipo}${sufixo}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  botao.disabled = false;
 }
 
 // ---------------------------------------------------------

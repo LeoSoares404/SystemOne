@@ -149,7 +149,7 @@ Caso da Castelo (Alex): duas empresas no mesmo lugar.
 - Vendas: concluídas no período (data de conclusão), com lucro = venda − custo − despesas da loja − comissão + retorno.
 - Comissões: por vendedor, venda a venda, com "paga/a pagar" vindo da conta da comissão.
 - Fluxo de caixa: regime de caixa (contas pagas/recebidas pela data do pagamento), por mês e categoria, agrupado em vendas, outras receitas, compra/repasse, custos dos carros e vendas, despesas da loja; resultado e acumulado. Até 24 meses.
-- Na tela: imprimir (A4 deitado, sem menu) ou salvar em PDF pelo navegador; "Baixar Excel" gera .xlsx no próprio navegador (SheetJS pelo CDN), com R$ e datas formatados.
+- Na tela: imprimir (A4 deitado, sem menu) ou salvar em PDF pelo navegador; "Baixar Excel" gera .xlsx no próprio navegador (ExcelJS pelo CDN): cabeçalho com loja/período, títulos em preto com linha dourada, seções em azul, totais em negrito, resultado destacado, zebra, R$ e datas formatados (zero vira "–"), colunas na largura certa, cabeçalho congelado, filtro nas listas, pronto para imprimir deitado, e uma aba "Resumo" com os números do topo.
 
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
