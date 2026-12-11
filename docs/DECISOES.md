@@ -152,7 +152,7 @@ Caso da Castelo (Alex): duas empresas no mesmo lugar.
 - Na tela: imprimir (A4 deitado, sem menu) ou salvar em PDF pelo navegador; "Baixar Excel" gera .xlsx no próprio navegador (ExcelJS pelo CDN): cabeçalho com loja/período, títulos em preto com linha dourada, seções em azul, totais em negrito, resultado destacado, zebra, R$ e datas formatados (zero vira "–"), colunas na largura certa, cabeçalho congelado, filtro nas listas, pronto para imprimir deitado, e uma aba "Resumo" com os números do topo.
 
 ### 63. Admin da plataforma: visão de quem cobra (11/12/2026, revisado)
-- Abas no topo do admin: **Visão geral** (tela inicial), **Lojas** (clientes) e **Cobrança**.
+- Admin com o mesmo menu lateral do sistema das lojas (preto e dourado): Visão geral; Clientes (lista, novo cliente); Cobrança (faturas do mês). Usuário e Sair no rodapé do menu.
 - O admin não vê vendas, faturamento nem estoque das lojas: só o que interessa para cobrar.
 - **Cliente** = um acesso ao sistema (a "loja" do sistema). Dentro dele, uma ou mais **empresas (CNPJ)**. Caso do Alex: um acesso, duas empresas.
 - **Cada CNPJ tem o seu plano**: mensalidade, dia de vencimento (1 a 28), cobrar a partir de, preço por consulta de placa, preço por comando de voz da IA (para quando o app existir) e observação. Só o admin mexe; a loja não vê.

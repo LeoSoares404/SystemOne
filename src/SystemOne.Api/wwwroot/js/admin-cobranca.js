@@ -157,7 +157,7 @@ $("btn-gerar").addEventListener("click", async () => {
 
 $("mes").addEventListener("change", carregar);
 
-adminComum.iniciar("cobranca").then((u) => {
+adminComum.iniciar().then((u) => {
   if (!u) return;
   $("mes").value = formato.hojeIso().slice(0, 7);
   carregar();

@@ -67,4 +67,4 @@ async function carregar() {
     : '<tr><td colspan="6" class="vazio">Nenhum cliente ainda.</td></tr>';
 }
 
-adminComum.iniciar("visao").then((u) => { if (u) carregar(); });
+adminComum.iniciar().then((u) => { if (u) carregar(); });

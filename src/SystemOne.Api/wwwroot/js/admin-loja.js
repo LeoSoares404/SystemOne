@@ -31,7 +31,7 @@ function desenhar() {
   $("desde-loja").textContent = `Cliente desde ${formato.data(l.criadoEm.slice(0, 10))}`;
   $("situacao-loja").innerHTML = l.ativa ? '<span class="etiqueta etiqueta--disponivel">Ativa</span>' : '<span class="etiqueta etiqueta--devolvido">Bloqueada</span>';
   $("btn-situacao").className = `btn btn-sm ${l.ativa ? "btn-outline-danger" : "btn-outline-success"}`;
-  $("btn-situacao").textContent = l.ativa ? "Bloquear loja" : "Liberar loja";
+  $("btn-situacao").textContent = l.ativa ? "Bloquear cliente" : "Liberar cliente";
 
   const ativas = l.empresas.filter((e) => e.ativa);
   const consumoMes = ativas.reduce((s2, e) => s2 + e.valorConsultasMes + e.valorComandosVozMes, 0);
@@ -190,7 +190,7 @@ $("form-empresa").addEventListener("submit", async (ev) => {
 
 document.querySelectorAll("dialog [data-fechar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
 
-adminComum.iniciar("lojas").then((u) => {
+adminComum.iniciar().then((u) => {
   if (!u) return;
   if (!id) { window.location.replace("admin.html"); return; }
   carregar();

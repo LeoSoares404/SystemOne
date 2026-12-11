@@ -46,7 +46,7 @@ async function carregar() {
   lojas = r.dados;
   $("linhas").innerHTML = lojas.length
     ? lojas.map(linha).join("")
-    : '<tr><td colspan="8" class="vazio">Nenhuma loja ainda. Crie a primeira.</td></tr>';
+    : '<tr><td colspan="8" class="vazio">Nenhum cliente ainda. Crie o primeiro.</td></tr>';
 }
 
 $("linhas").addEventListener("click", async (e) => {
@@ -67,6 +67,7 @@ $("linhas").addEventListener("click", async (e) => {
 $("btn-nova-loja").addEventListener("click", () => {
   $("form-loja").reset();
   $("form-loja").classList.remove("d-none");
+  $("form-loja").scrollIntoView({ block: "start" });
   $("l-nome").focus();
 });
 $("btn-cancelar-loja").addEventListener("click", () => $("form-loja").classList.add("d-none"));
@@ -104,4 +105,9 @@ $("form-loja").addEventListener("submit", async (e) => {
 });
 
 // ----- Início: só o administrador da plataforma fica aqui -----
-adminComum.iniciar("lojas").then((u) => { if (u) carregar(); });
+adminComum.iniciar().then(async (u) => {
+  if (!u) return;
+  await carregar();
+  // Menu "Novo cliente": já abre o formulário
+  if (new URLSearchParams(location.search).has("novo")) $("btn-nova-loja").click();
+});

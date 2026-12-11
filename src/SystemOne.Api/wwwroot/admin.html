@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-  <title>Administração · Origin Systems</title>
+  <title>Clientes · Admin · Origin Systems</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
@@ -14,22 +14,13 @@
 </head>
 <body class="tela-admin">
 
-  <header class="topo-admin">
-    <div class="placa placa--mini" role="img" aria-label="Origin Systems">
-      <div class="placa__faixa"></div>
-      <div class="placa__texto">ORIGIN</div>
-    </div>
-    <div class="topo-admin__titulo">Administração da plataforma</div>
-    <span id="admin-nome" class="d-none d-sm-inline"></span>
-    <button type="button" id="btn-sair" class="btn btn-outline-light btn-sm">Sair</button>
-  </header>
-  <nav class="nav-admin" id="nav-admin" aria-label="Áreas do admin"></nav>
 
-  <main class="conteudo conteudo--largo mx-auto" id="conteudo-admin" hidden>
+
+  <main class="conteudo conteudo--largo" id="conteudo-admin" hidden>
     <div class="cabecalho">
-      <h1 class="conteudo__titulo mb-0">Lojas</h1>
+      <h1 class="conteudo__titulo mb-0">Clientes</h1>
       <button type="button" class="btn btn-primary" id="btn-nova-loja">
-        <i class="bi bi-shop me-1" aria-hidden="true"></i>Nova loja
+        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Novo cliente
       </button>
     </div>
 
@@ -37,8 +28,8 @@
     <div id="sucesso" class="alert alert-success d-none" role="status"></div>
 
     <form id="form-loja" class="bloco mb-3 d-none" novalidate>
-      <h2 class="bloco__titulo">Nova loja</h2>
-      <h3 class="subtitulo mt-0">Dados da loja</h3>
+      <h2 class="bloco__titulo">Novo cliente</h2>
+      <h3 class="subtitulo mt-0">Dados do cliente (vira a empresa principal)</h3>
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label" for="l-nome">Nome fantasia <span class="obrigatorio">*</span></label>
@@ -86,11 +77,11 @@
           <div class="form-text">Mínimo 8 caracteres, com letras e números.</div>
         </div>
       </div>
-      <p class="small text-secondary mt-3 mb-0">A loja já nasce com os perfis Administrativo, Financeiro e Vendas, que o dono pode ajustar.</p>
+      <p class="small text-secondary mt-3 mb-0">O cliente já nasce com os perfis Administrativo, Financeiro e Vendas, que o dono pode ajustar.</p>
 
       <div class="d-flex gap-2 mt-3">
         <button type="button" class="btn btn-outline-secondary ms-auto" id="btn-cancelar-loja">Cancelar</button>
-        <button type="submit" class="btn btn-primary">Criar loja</button>
+        <button type="submit" class="btn btn-primary">Criar cliente</button>
       </div>
     </form>
 
@@ -98,7 +89,7 @@
       <table class="table tabela-estoque mb-0">
         <thead>
           <tr>
-            <th scope="col">Loja</th>
+            <th scope="col">Cliente</th>
             <th scope="col" class="d-none d-md-table-cell">Dono</th>
             <th scope="col" class="d-none d-lg-table-cell text-end">Usuários</th>
             <th scope="col" class="d-none d-lg-table-cell text-end">CNPJs</th>
