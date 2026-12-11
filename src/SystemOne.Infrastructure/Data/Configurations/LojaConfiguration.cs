@@ -18,6 +18,12 @@ public class LojaConfiguration : IEntityTypeConfiguration<Loja>
         builder.Property(l => l.Email).HasMaxLength(150);
         builder.Property(l => l.MargemDesejadaPercentual).HasPrecision(5, 2).HasDefaultValue(15m);
 
+        // Assinatura
+        builder.Property(l => l.Mensalidade).HasPrecision(12, 2).HasDefaultValue(0m);
+        builder.Property(l => l.DiaVencimento).HasDefaultValue(10);
+        builder.Property(l => l.PrecoConsultaPlaca).HasPrecision(8, 2).HasDefaultValue(0m);
+        builder.Property(l => l.ObservacaoCobranca).HasMaxLength(500);
+
         builder.HasIndex(l => l.Cnpj).IsUnique();
 
         builder.OwnsOne(l => l.Endereco, e => EnderecoConfiguration.Configurar(e));
@@ -44,5 +50,24 @@ public class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
 
         builder.OwnsOne(e => e.Endereco, en => EnderecoConfiguration.Configurar(en));
         builder.Navigation(e => e.Endereco).IsRequired();
+    }
+}
+
+public class FaturaLojaConfiguration : IEntityTypeConfiguration<SystemOne.Domain.Assinaturas.FaturaLoja>
+{
+    public void Configure(EntityTypeBuilder<SystemOne.Domain.Assinaturas.FaturaLoja> builder)
+    {
+        builder.ToTable("FaturasLojas");
+        builder.HasQueryFilter(f => !f.Excluido);
+        builder.Property(f => f.Mensalidade).HasPrecision(12, 2);
+        builder.Property(f => f.PrecoConsultaPlaca).HasPrecision(8, 2);
+        builder.Property(f => f.Desconto).HasPrecision(12, 2);
+        builder.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(f => f.FormaPagamento).HasMaxLength(50);
+        builder.Property(f => f.Observacao).HasMaxLength(500);
+        builder.HasOne<Loja>().WithMany().HasForeignKey(f => f.LojaId).OnDelete(DeleteBehavior.Restrict);
+        // Uma fatura por loja e mês
+        builder.HasIndex(f => new { f.LojaId, f.Competencia }).IsUnique().HasFilter("\"Excluido\" = false");
+        builder.HasIndex(f => new { f.Status, f.Vencimento });
     }
 }

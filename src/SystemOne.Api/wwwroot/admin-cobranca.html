@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <title>Cobrança · Admin · Origin Systems</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body class="tela-admin">
+
+  <header class="topo-admin">
+    <div class="placa placa--mini" role="img" aria-label="Origin Systems">
+      <div class="placa__faixa"></div>
+      <div class="placa__texto">ORIGIN</div>
+    </div>
+    <div class="topo-admin__titulo">Administração da plataforma</div>
+    <span id="admin-nome" class="d-none d-sm-inline"></span>
+    <button type="button" id="btn-sair" class="btn btn-outline-light btn-sm">Sair</button>
+  </header>
+  <nav class="nav-admin" id="nav-admin" aria-label="Áreas do admin"></nav>
+
+  <main class="conteudo conteudo--largo mx-auto" id="conteudo-admin" hidden>
+    <div class="cabecalho">
+      <h1 class="conteudo__titulo mb-0">Cobrança</h1>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <label class="visually-hidden" for="mes">Mês</label>
+        <input type="month" id="mes" class="form-control" style="width: 11rem">
+        <button type="button" class="btn btn-primary" id="btn-gerar"><i class="bi bi-receipt me-1" aria-hidden="true"></i>Gerar faturas do mês</button>
+      </div>
+    </div>
+    <div id="alerta" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
+    <div id="sucesso" class="alert alert-success d-none" role="status"></div>
+    <div id="aviso-sem-fatura" class="alert alert-warning d-none" role="status"></div>
+    <div class="numeros-fin mb-3" id="numeros"></div>
+
+    <div class="tabela-cartao table-responsive mb-4">
+      <table class="table tabela-estoque mb-0">
+        <thead><tr>
+          <th scope="col">Loja</th>
+          <th scope="col">Vencimento</th>
+          <th scope="col" class="text-end d-none d-md-table-cell">Mensalidade</th>
+          <th scope="col" class="text-end d-none d-md-table-cell">Consultas de placa</th>
+          <th scope="col" class="text-end d-none d-lg-table-cell">Desconto</th>
+          <th scope="col" class="text-end">Total</th>
+          <th scope="col">Situação</th>
+          <th scope="col"><span class="visually-hidden">Ações</span></th>
+        </tr></thead>
+        <tbody id="linhas"><tr><td colspan="8" class="text-center text-secondary py-4">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+
+    <section id="secao-antigas" hidden>
+      <h2 class="h5">Atrasadas de meses anteriores</h2>
+      <div class="tabela-cartao table-responsive">
+        <table class="table tabela-estoque mb-0">
+          <thead><tr>
+            <th scope="col">Loja</th><th scope="col">Mês</th><th scope="col">Vencimento</th>
+            <th scope="col" class="text-end">Total</th><th scope="col">Atraso</th>
+            <th scope="col"><span class="visually-hidden">Ações</span></th>
+          </tr></thead>
+          <tbody id="linhas-antigas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <dialog class="janela" id="janela-pagar" aria-labelledby="pagar-titulo">
+      <form method="dialog" id="form-pagar">
+        <h2 class="janela__titulo" id="pagar-titulo">Marcar como paga</h2>
+        <p id="pagar-texto" class="text-secondary"></p>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="pagar-data">Pago em</label>
+            <input type="date" class="form-control" id="pagar-data" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="pagar-forma">Forma</label>
+            <select class="form-select" id="pagar-forma">
+              <option>Pix</option><option>Boleto</option><option>Transferência</option><option>Dinheiro</option><option>Cartão</option>
+            </select>
+          </div>
+        </div>
+        <div class="janela__acoes">
+          <button type="button" class="btn btn-outline-secondary" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Marcar como paga</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="janela" id="janela-editar" aria-labelledby="editar-titulo">
+      <form method="dialog" id="form-editar">
+        <h2 class="janela__titulo" id="editar-titulo">Ajustar fatura</h2>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="e-vencimento">Vencimento</label>
+            <input type="date" class="form-control" id="e-vencimento" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="e-mensalidade">Mensalidade (R$)</label>
+            <input type="number" class="form-control" id="e-mensalidade" min="0" step="0.01" required>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="e-desconto">Desconto (R$)</label>
+            <input type="number" class="form-control" id="e-desconto" min="0" step="0.01" value="0">
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="e-observacao">Observação</label>
+            <input class="form-control" id="e-observacao" maxlength="500">
+          </div>
+        </div>
+        <p class="form-text mb-0 mt-2">As consultas de placa se atualizam sozinhas enquanto a fatura está em aberto.</p>
+        <div class="janela__acoes">
+          <button type="button" class="btn btn-outline-secondary" data-fechar>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/formato.js"></script>
+  <script src="js/admin-comum.js"></script>
+  <script src="js/admin-cobranca.js"></script>
+</body>
+</html>

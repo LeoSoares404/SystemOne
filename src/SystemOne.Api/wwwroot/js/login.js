@@ -10,7 +10,7 @@ const botao = document.getElementById("btn-entrar");
 const botaoMostrar = document.getElementById("mostrar-senha");
 
 // Se já existe uma sessão válida, vai direto pro painel.
-const destino = (usuario) => (usuario.administradorPlataforma ? "admin.html" : "painel.html");
+const destino = (usuario) => (usuario.administradorPlataforma ? "admin-visao.html" : "painel.html");
 
 api.get("/api/auth/me").then((r) => {
   if (r.ok) window.location.replace(destino(r.dados));

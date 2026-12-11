@@ -151,6 +151,14 @@ Caso da Castelo (Alex): duas empresas no mesmo lugar.
 - Fluxo de caixa: regime de caixa (contas pagas/recebidas pela data do pagamento), por mês e categoria, agrupado em vendas, outras receitas, compra/repasse, custos dos carros e vendas, despesas da loja; resultado e acumulado. Até 24 meses.
 - Na tela: imprimir (A4 deitado, sem menu) ou salvar em PDF pelo navegador; "Baixar Excel" gera .xlsx no próprio navegador (ExcelJS pelo CDN): cabeçalho com loja/período, títulos em preto com linha dourada, seções em azul, totais em negrito, resultado destacado, zebra, R$ e datas formatados (zero vira "–"), colunas na largura certa, cabeçalho congelado, filtro nas listas, pronto para imprimir deitado, e uma aba "Resumo" com os números do topo.
 
+### 63. Admin da plataforma: visão geral, cobrança e detalhe da loja (11/12/2026)
+- Abas no topo do admin: **Visão geral** (tela inicial do admin), **Lojas** e **Cobrança**.
+- Visão geral: lojas ativas/bloqueadas, receita mensal (soma das mensalidades), recebido e em atraso no mês, consultas de placa e custo, lojas sem acesso há 7 dias; por loja: último acesso, carros no pátio, vendas do mês, consultas, mensalidade e situação da fatura.
+- Plano na própria Loja: mensalidade, dia de vencimento (1 a 28), cobrar a partir de, preço por consulta de placa, observação. Mensalidade e consulta a zero = sem cobrança.
+- Fatura (`FaturasLojas`, fora do filtro de loja, só o admin vê): mensalidade + consultas de placa do mês × preço − desconto. Uma por loja e mês. "Gerar faturas do mês" cria para as lojas ativas com cobrança. Enquanto aberta, as consultas se atualizam; ao marcar paga, fecham. Pagamento marcado à mão (Pix, boleto...), sem integração bancária por enquanto. Reabrir e cancelar.
+- Consulta de placa cobrada = cada consulta feita ao fornecedor (as reaproveitadas em 30 dias não contam).
+- Detalhe da loja: números, dados e plano, empresas (CNPJ) com criar/editar, usuários com **gerar senha nova** (mostrada uma vez ao admin, a antiga para de valer) e ativar/desativar, últimas 12 faturas, bloquear/liberar a loja.
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 

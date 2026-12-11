@@ -21,7 +21,7 @@ function linha(l) {
   return `
     <tr>
       <td>
-        <div class="fw-semibold">${formato.escapar(l.nomeFantasia)}</div>
+        <a class="fw-semibold" href="admin-loja.html?id=${l.id}">${formato.escapar(l.nomeFantasia)}</a>
         <div class="small text-secondary">${[formato.documento(l.cnpj), local].filter(Boolean).join(" · ") || "—"}</div>
       </td>
       <td class="d-none d-md-table-cell">
@@ -102,17 +102,5 @@ $("form-loja").addEventListener("submit", async (e) => {
   mostrarSucesso(r.dados.mensagem);
 });
 
-$("btn-sair").addEventListener("click", async () => {
-  await api.post("/api/auth/logout");
-  window.location.replace("index.html");
-});
-
 // ----- Início: só o administrador da plataforma fica aqui -----
-(async () => {
-  const r = await api.get("/api/auth/me");
-  if (!r.ok) return window.location.replace("index.html");
-  if (!r.dados.administradorPlataforma) return window.location.replace("painel.html");
-  $("admin-nome").textContent = r.dados.nome;
-  $("conteudo-admin").hidden = false;
-  await carregar();
-})();
+adminComum.iniciar("lojas").then((u) => { if (u) carregar(); });

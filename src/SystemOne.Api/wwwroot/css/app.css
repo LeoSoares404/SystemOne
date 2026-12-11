@@ -972,3 +972,15 @@ a.periodo { text-decoration: none; display: inline-block; }
   .numero-fin { border: 1px solid #ccc !important; }
 }
 .tabela-relatorio td.valor-falta { color: #b42318; }
+
+/* ---------- Admin da plataforma: abas e telas novas ---------- */
+.nav-admin { display: flex; gap: .25rem; background: var(--preto); padding: 0 1rem; border-top: 1px solid rgba(255,255,255,.08); overflow-x: auto; }
+.nav-admin__aba { display: flex; align-items: center; gap: .45rem; padding: .6rem .9rem; color: rgba(255,255,255,.75); text-decoration: none; font-weight: 500; border-bottom: 3px solid transparent; white-space: nowrap; }
+.nav-admin__aba:hover { color: #fff; }
+.nav-admin__aba[aria-current="page"] { color: var(--dourado-claro); border-bottom-color: var(--dourado); }
+.etiqueta--atrasada { background: #fde6d3; color: #7a3a0a; }
+.etiqueta--cancelada { background: #eceef1; color: #5a6170; }
+.acesso-antigo { color: #7a3a0a; }
+.senha-temporaria { font: 600 1.6rem/1.2 "Barlow Condensed", monospace; letter-spacing: .12em; background: #f3f5f8; border: 1px dashed var(--dourado); border-radius: 8px; padding: .6rem 1rem; text-align: center; user-select: all; }
+.grade-admin { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 992px) { .grade-admin { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }

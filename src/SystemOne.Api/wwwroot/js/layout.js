@@ -278,7 +278,7 @@ const layout = (() => {
       return new Promise(() => {}); // nunca resolve: a página já está saindo
     }
     if (r.dados.administradorPlataforma) {
-      window.location.replace("admin.html");
+      window.location.replace("admin-visao.html");
       return new Promise(() => {});
     }
 

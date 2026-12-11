@@ -24,6 +24,7 @@ public class SystemOneDbContext : DbContext
 
     public DbSet<Loja> Lojas => Set<Loja>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
+    public DbSet<SystemOne.Domain.Assinaturas.FaturaLoja> FaturasLojas => Set<SystemOne.Domain.Assinaturas.FaturaLoja>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<UsuarioLoja> UsuarioLojas => Set<UsuarioLoja>();
     public DbSet<Perfil> Perfis => Set<Perfil>();

@@ -11,4 +11,8 @@ public static class Relogio
 
     public static DateOnly Hoje() =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, FusoPadrao));
+
+    /// <summary>Meia-noite (no fuso da loja) do dia, em UTC: para filtrar campos DateTime por dia/mês.</summary>
+    public static DateTime InicioDoDiaUtc(DateOnly dia) =>
+        TimeZoneInfo.ConvertTimeToUtc(dia.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), FusoPadrao);
 }
