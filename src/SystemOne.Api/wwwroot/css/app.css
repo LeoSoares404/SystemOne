@@ -930,3 +930,45 @@ table:not(.com-empresa) .col-empresa { display: none !important; }
 .empresa--inativa { opacity: .65; }
 .empresa__topo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .janela--larga { width: min(760px, calc(100vw - 2rem)); }
+
+/* ---------- Relatórios ---------- */
+.periodo[aria-current="page"] { background: var(--azul-placa); color: #fff; }
+a.periodo { text-decoration: none; display: inline-block; }
+.abas-relatorio { margin-bottom: .75rem; flex-wrap: wrap; }
+.filtros-relatorio { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-bottom: 1rem; }
+.filtros-relatorio__datas { display: flex; align-items: center; gap: .5rem; color: #4b5160; }
+.filtros-relatorio__datas input { width: 10.5rem; }
+.filtros-relatorio__acoes { display: flex; gap: .5rem; margin-left: auto; }
+.relatorio { background: #fff; border: 1px solid #d6dbe3; border-top: 3px solid var(--dourado); border-radius: 10px; padding: 1.25rem; }
+.relatorio__cabecalho { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .5rem 1rem; margin-bottom: 1rem; }
+.relatorio__loja { font-size: .85rem; color: #4b5160; font-weight: 600; }
+.relatorio__titulo { font-size: 1.35rem; font-weight: 600; margin: .1rem 0; }
+.relatorio__sub, .relatorio__gerado { font-size: .85rem; color: #5a6170; }
+.relatorio__numeros { margin-bottom: .5rem; }
+.relatorio__nota { font-size: .82rem; color: #5a6170; margin-bottom: .75rem; }
+.relatorio__nota:empty { display: none; }
+.tabela-relatorio { font-size: .85rem; }
+.tabela-relatorio td { padding: .45rem .5rem; }
+.rel-placa { font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: .05em; white-space: nowrap; }
+.tabela-relatorio thead th { background: #f3f5f8; white-space: nowrap; }
+.tabela-relatorio .placa-chip { font-size: .78rem; }
+.rel-grupo th { background: var(--preto); color: #fff; font-weight: 600; }
+.rel-subgrupo td { font-weight: 600; color: #4b5160; background: #f7f8fa; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+.rel-total td { font-weight: 600; border-top: 2px solid #c6ccd6; background: #fbfbfc; }
+.rel-total--destaque td { background: #fff8e6; border-top-color: var(--dourado); }
+
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  body { background: #fff !important; }
+  .lateral, .topo, .app__fundo, .nao-imprimir, #alerta { display: none !important; }
+  .app__principal { margin-left: 0 !important; }
+  .conteudo { padding: 0 !important; max-width: none !important; }
+  .relatorio { border: 0; padding: 0; }
+  .relatorio .table-responsive { overflow: visible !important; }
+  .tabela-relatorio { font-size: 9pt; }
+  .tabela-relatorio tr { break-inside: avoid; }
+  .tabela-relatorio thead { display: table-header-group; }
+  .rel-grupo th { background: #222 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .numero-fin { border: 1px solid #ccc !important; }
+}
+.tabela-relatorio td.valor-falta { color: #b42318; }

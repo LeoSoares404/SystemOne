@@ -55,6 +55,15 @@ const layout = (() => {
       ],
     },
     {
+      id: "relatorios", texto: "Relatórios", icone: "file-earmark-bar-graph", pronto: true, permissao: "relatorios.ver",
+      itens: [
+        { texto: "Vendas", href: "relatorios.html?tipo=vendas", icone: "receipt" },
+        { texto: "Comissões", href: "relatorios.html?tipo=comissoes", permissao: "funcionarios.salarios", icone: "percent" },
+        { texto: "Estoque e custos", href: "relatorios.html?tipo=estoque", icone: "car-front" },
+        { texto: "Fluxo de caixa", href: "relatorios.html?tipo=fluxo", icone: "bar-chart-line" },
+      ],
+    },
+    {
       id: "configuracoes", texto: "Configurações", icone: "gear", pronto: true,
       permissao: ["configuracoes.usuarios", "configuracoes.loja"],
       itens: [

@@ -37,6 +37,9 @@ public static class Permissoes
     public const string FinanceiroLancar = "financeiro.lancar";
     public const string FinanceiroBaixar = "financeiro.baixar";
 
+    // ===== Relatórios =====
+    public const string RelatoriosVer = "relatorios.ver";
+
     // ===== Configurações =====
     public const string ConfiguracoesUsuarios = "configuracoes.usuarios";
     public const string ConfiguracoesLoja = "configuracoes.loja";
@@ -69,6 +72,8 @@ public static class Permissoes
         new(FinanceiroLancar, "Financeiro", "Lançar contas", "Criar e editar contas a pagar e a receber."),
         new(FinanceiroBaixar, "Financeiro", "Dar baixa", "Registrar pagamentos e recebimentos."),
 
+        new(RelatoriosVer, "Relatórios", "Ver relatórios", "Vendas, comissões, estoque e fluxo de caixa (custo e lucro só para quem vê custos; comissões só para quem vê salário e comissão)."),
+
         new(ConfiguracoesUsuarios, "Configurações", "Usuários e perfis", "Criar logins, perfis e definir permissões."),
         new(ConfiguracoesLoja, "Configurações", "Dados da loja e contratos", "Alterar endereço, telefone, logo e os textos dos contratos."),
     ];
@@ -87,7 +92,7 @@ public static class Permissoes
 
         ("Financeiro", "Contas, custos, comissões e salários.",
             [EstoqueVer, EstoqueCustos, ClientesVer, ClientesFicha, FuncionariosVer, FuncionariosSalarios,
-             VendasVer, FinanceiroVer, FinanceiroLancar, FinanceiroBaixar]),
+             VendasVer, FinanceiroVer, FinanceiroLancar, FinanceiroBaixar, RelatoriosVer]),
 
         ("Vendas", "Atendimento ao cliente e negociação.",
             [EstoqueVer, ClientesVer, ClientesEditar, VendasVer, VendasNegociar]),

@@ -142,6 +142,15 @@ Caso da Castelo (Alex): duas empresas no mesmo lugar.
 - Ao subir a API, `EmpresasDaLoja.AjustarAsync` cria a principal de quem não tem (com os dados antigos da loja) e liga a ela tudo que estiver sem empresa.
 - CNPJ, razão social e endereço saíram de "Dados da loja" e foram para cada empresa (a loja guarda só o nome do topo, logo e margem).
 
+### 62. Relatórios (10/12/2026)
+- Menu "Relatórios" com quatro: **Vendas do período**, **Comissões**, **Estoque e custos**, **Fluxo de caixa**. Permissão nova `relatorios.ver` (entra no perfil padrão Financeiro; perfis já existentes: o dono marca).
+- Vendas, comissões e fluxo seguem a empresa escolhida no topo; estoque é da loja toda (com a empresa de cada carro).
+- Custo e lucro só para quem tem "ver custo e lucro"; comissões só para quem tem "ver salário e comissão".
+- Vendas: concluídas no período (data de conclusão), com lucro = venda − custo − despesas da loja − comissão + retorno.
+- Comissões: por vendedor, venda a venda, com "paga/a pagar" vindo da conta da comissão.
+- Fluxo de caixa: regime de caixa (contas pagas/recebidas pela data do pagamento), por mês e categoria, agrupado em vendas, outras receitas, compra/repasse, custos dos carros e vendas, despesas da loja; resultado e acumulado. Até 24 meses.
+- Na tela: imprimir (A4 deitado, sem menu) ou salvar em PDF pelo navegador; "Baixar Excel" gera .xlsx no próprio navegador (SheetJS pelo CDN), com R$ e datas formatados.
+
 ## Antes de subir para produção
 - [ ] Consulta de placa: teste com chave de produção (cdp_live_) com algumas placas reais (20 primeiras grátis), depois trava de IP do servidor e limite de gasto diário na chave.
 
