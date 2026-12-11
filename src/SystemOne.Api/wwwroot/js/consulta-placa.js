@@ -61,8 +61,9 @@ const consultaPlaca = (() => {
   }
 
   /** Chama a API. Devolve { ok, dados } ou { ok:false, mensagem }. */
-  async function consultar(placa) {
-    const r = await api.post("/api/placas/consulta", { placa });
+  /** empresaId: quem paga a consulta (no cadastro do carro, a empresa dona dele). Vazio: a escolhida no topo. */
+  async function consultar(placa, empresaId = null) {
+    const r = await api.post("/api/placas/consulta", { placa, empresaId: empresaId || null });
     return r.ok ? r : { ok: false, mensagem: api.mensagemDeErro(r, "Não foi possível consultar a placa.") };
   }
 

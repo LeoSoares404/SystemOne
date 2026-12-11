@@ -1,5 +1,5 @@
 // =========================================================
-// Admin › Loja: dados e plano, empresas (CNPJ), usuários (suporte) e faturas
+// Admin › Cliente: dados, empresas (CNPJ) com o plano de cada uma, usuários (suporte) e faturas
 // =========================================================
 const $ = (id) => document.getElementById(id);
 const esc = formato.escapar;
@@ -33,13 +33,14 @@ function desenhar() {
   $("btn-situacao").className = `btn btn-sm ${l.ativa ? "btn-outline-danger" : "btn-outline-success"}`;
   $("btn-situacao").textContent = l.ativa ? "Bloquear loja" : "Liberar loja";
 
-  const n = l.numeros;
+  const ativas = l.empresas.filter((e) => e.ativa);
+  const consumoMes = ativas.reduce((s2, e) => s2 + e.valorConsultasMes + e.valorComandosVozMes, 0);
+  const abertas = l.faturas.filter((f) => f.situacao === "Aberta" || f.situacao === "Atrasada");
   $("numeros").innerHTML = [
-    numero("No pátio", n.noPatio),
-    numero("Vendas no mês", n.vendasMes, din(n.valorVendasMes)),
-    numero("Vendidos no total", n.vendidosTotal),
-    numero("Clientes cadastrados", n.clientes),
-    numero("Consultas de placa no mês", n.consultasMes),
+    numero("CNPJs", ativas.length, l.empresas.length > ativas.length ? `${l.empresas.length - ativas.length} inativa(s)` : ""),
+    numero("Mensalidades", din(ativas.reduce((s2, e) => s2 + e.mensalidade, 0)), "por mês"),
+    numero("Consumo do mês", din(consumoMes), `${ativas.reduce((s2, e) => s2 + e.consultasMes, 0)} consulta(s) de placa`),
+    numero("Em aberto", din(abertas.reduce((s2, f) => s2 + f.total, 0)), abertas.some((f) => f.situacao === "Atrasada") ? "tem fatura atrasada" : ""),
   ].join("");
 
   $("usuarios").innerHTML = l.usuarios.map((u) => `
@@ -60,24 +61,20 @@ function desenhar() {
         ${e.principal ? '<span class="etiqueta etiqueta--disponivel">Principal</span>' : ""}
         ${e.ativa ? "" : '<span class="etiqueta etiqueta--cancelada">Inativa</span>'}</div>
       <div class="small text-secondary">${[e.razaoSocial ? esc(e.razaoSocial) : null, e.cnpj ? `CNPJ ${formato.cnpj(e.cnpj)}` : "sem CNPJ", [e.cidade, e.uf].filter(Boolean).map(esc).join("/") || null].filter(Boolean).join(" · ")}</div>
-      <div class="small text-secondary">${e.noPatio} no pátio</div>
+      <div class="small">${e.mensalidade ? `<strong>${din(e.mensalidade)}</strong>/mês · vence dia ${e.diaVencimento}` : '<span class="text-secondary">sem mensalidade</span>'}</div>
+      <div class="small text-secondary">Placa ${din(e.precoConsultaPlaca)}/consulta · IA ${din(e.precoComandoVoz)}/comando</div>
+      <div class="small text-secondary">Este mês: ${e.consultasMes} consulta(s) = ${din(e.valorConsultasMes)}${e.comandosVozMes ? ` · ${e.comandosVozMes} comando(s) = ${din(e.valorComandosVozMes)}` : ""}</div>
       <div><button type="button" class="btn btn-link btn-sm p-0" data-empresa="${e.id}">Editar</button></div>
     </article>`).join("") || '<p class="text-secondary">Nenhuma empresa.</p>';
 
   $("faturas").innerHTML = l.faturas.map((f) => `
-    <tr><td>${adminComum.mesTexto(f.competencia)}</td><td>${formato.data(f.vencimento)}</td>
+    <tr><td>${adminComum.mesTexto(f.competencia)}</td><td>${esc(f.empresa)}</td><td>${formato.data(f.vencimento)}</td>
       <td class="text-end">${din(f.total)}</td><td>${adminComum.etiquetaFatura(f.situacao)}</td></tr>`).join("")
-    || '<tr><td colspan="4" class="vazio">Nenhuma fatura ainda.</td></tr>';
+    || '<tr><td colspan="5" class="vazio">Nenhuma fatura ainda.</td></tr>';
 
-  const p = l.plano;
   $("p-nome").value = l.nomeFantasia;
   $("p-telefone").value = l.telefone || "";
   $("p-email").value = l.email || "";
-  $("p-mensalidade").value = p.mensalidade;
-  $("p-dia").value = p.diaVencimento;
-  $("p-desde").value = p.cobrancaDesde ? p.cobrancaDesde.slice(0, 7) : "";
-  $("p-consulta").value = p.precoConsultaPlaca;
-  $("p-obs").value = p.observacao || "";
 }
 
 async function carregar() {
@@ -89,21 +86,14 @@ async function carregar() {
 
 $("form-plano").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const dia = Number($("p-dia").value);
-  if (!$("p-nome").value.trim()) return mostrarErro("Informe o nome da loja.");
-  if (!(dia >= 1 && dia <= 28)) return mostrarErro("O vencimento vai do dia 1 ao 28.");
+  if (!$("p-nome").value.trim()) return mostrarErro("Informe o nome do cliente.");
   const r = await api.requisitar("PUT", `/api/admin/lojas/${id}`, {
     nomeFantasia: $("p-nome").value.trim(),
     telefone: $("p-telefone").value.trim() || null,
     email: $("p-email").value.trim() || null,
-    mensalidade: Number($("p-mensalidade").value || 0),
-    diaVencimento: dia,
-    cobrancaDesde: $("p-desde").value ? `${$("p-desde").value}-01` : null,
-    precoConsultaPlaca: Number($("p-consulta").value || 0),
-    observacaoCobranca: $("p-obs").value.trim() || null,
   });
   if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível salvar."));
-  mostrarSucesso("Dados e plano salvos. Valem para as próximas faturas.");
+  mostrarSucesso("Dados do cliente salvos.");
   carregar();
 });
 
@@ -159,6 +149,12 @@ function abrirEmpresa(e = null) {
   $("em-cidade").value = e?.cidade || "";
   $("em-uf").value = e?.uf || "";
   $("em-ativa").checked = e ? e.ativa : true;
+  $("em-mensalidade").value = e?.mensalidade ?? 0;
+  $("em-dia").value = e?.diaVencimento ?? 10;
+  $("em-desde").value = e?.cobrancaDesde ? e.cobrancaDesde.slice(0, 7) : "";
+  $("em-consulta").value = e?.precoConsultaPlaca ?? 0;
+  $("em-voz").value = e?.precoComandoVoz ?? 0;
+  $("em-obs").value = e?.observacaoCobranca || "";
   $("campo-em-ativa").hidden = !e || e.principal;
   $("janela-empresa").showModal();
 }
@@ -175,7 +171,14 @@ $("form-empresa").addEventListener("submit", async (ev) => {
     nome: $("em-nome").value.trim(), razaoSocial: $("em-razao").value.trim() || null,
     cnpj: $("em-cnpj").value.replace(/\D/g, "") || null, cidade: $("em-cidade").value.trim() || null,
     uf: $("em-uf").value.trim() || null, ativa: $("em-ativa").checked,
+    mensalidade: Number($("em-mensalidade").value || 0),
+    diaVencimento: Number($("em-dia").value || 10),
+    cobrancaDesde: $("em-desde").value ? `${$("em-desde").value}-01` : null,
+    precoConsultaPlaca: Number($("em-consulta").value || 0),
+    precoComandoVoz: Number($("em-voz").value || 0),
+    observacaoCobranca: $("em-obs").value.trim() || null,
   };
+  if (!(corpo.diaVencimento >= 1 && corpo.diaVencimento <= 28)) { $("janela-empresa").close(); return mostrarErro("O vencimento vai do dia 1 ao 28."); }
   const r = empresaEditando
     ? await api.requisitar("PUT", `/api/admin/lojas/${id}/empresas/${empresaEditando.id}`, corpo)
     : await api.post(`/api/admin/lojas/${id}/empresas`, corpo);

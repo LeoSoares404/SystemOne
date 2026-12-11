@@ -21,7 +21,8 @@ namespace SystemOne.Api.Controllers;
 [Permissao(Permissoes.EstoqueEditar)]
 public class PlacasController(SystemOneDbContext db, AcessoAtual acesso, ServicoConsultaPlaca servico) : ControllerBase
 {
-    public record ConsultaForm(string? Placa);
+    /// <param name="EmpresaId">Empresa que paga a consulta (no cadastro do carro: a dona dele). Vazio: a escolhida no topo.</param>
+    public record ConsultaForm(string? Placa, Guid? EmpresaId = null);
 
     public record RestricoesPlaca(bool? AlienacaoFiduciaria, bool? Administrativa, bool? Judicial);
     public record VersaoFipePlaca(string? Codigo, string? Versao, decimal? Valor, string? Combustivel);
@@ -50,7 +51,8 @@ public class PlacasController(SystemOneDbContext db, AcessoAtual acesso, Servico
         if (!ConsultaPlaca.PlacaValida(placa))
             return BadRequest(new { mensagem = "Placa inválida. Use o formato ABC1234 ou ABC1D23." });
 
-        var lojaId = (await acesso.ObterAsync())!.LojaId!.Value;
+        var acessoAtual = (await acesso.ObterAsync())!;
+        var lojaId = acessoAtual.LojaId!.Value;
         var agora = DateTime.UtcNow;
 
         // Já consultada (e encontrada) por esta loja nos últimos 30 dias: reaproveita, sem custo
@@ -71,8 +73,13 @@ public class PlacasController(SystemOneDbContext db, AcessoAtual acesso, Servico
         var dados = encontrado ? Mapear(c.Vehicle!) : null;
 
         Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var usuarioId);
+        // A consulta entra na fatura desta empresa (CNPJ)
+        var empresaId = form.EmpresaId is { } pedida && await db.Empresas.AnyAsync(e => e.Id == pedida, ct)
+            ? pedida
+            : acessoAtual.EmpresaParaLancar;
         var registro = new ConsultaPlaca
         {
+            EmpresaId = empresaId,
             Placa = placa,
             ConsultadaEm = agora,
             UsuarioId = usuarioId == Guid.Empty ? null : usuarioId,

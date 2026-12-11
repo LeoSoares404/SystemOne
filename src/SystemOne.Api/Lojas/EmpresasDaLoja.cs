@@ -8,7 +8,7 @@ namespace SystemOne.Api.Lojas;
 /// Garante que toda loja tenha a empresa principal e que nada fique sem empresa.
 /// Roda ao subir a API (em qualquer ambiente). Se não houver nada a ajustar, não faz nada.
 /// - Loja sem empresa: cria a principal com os dados da loja (nome, CNPJ, endereço...).
-/// - Veículo, venda, conta e caixa sem empresa: vão para a principal.
+/// - Veículo, venda, conta, caixa e consulta de placa sem empresa: vão para a principal.
 /// </summary>
 public static class EmpresasDaLoja
 {
@@ -66,6 +66,10 @@ public static class EmpresasDaLoja
             { l.EmpresaId = (l.VeiculoId is { } vid ? empresaDoCarro.GetValueOrDefault(vid) : null) ?? p.Id; n++; }
 
             foreach (var c in await db.ContasFinanceiras.IgnoreQueryFilters().Where(c => c.LojaId == p.LojaId && c.EmpresaId == null).ToListAsync())
+            { c.EmpresaId = p.Id; n++; }
+
+            // Consultas de placa antigas: cobradas na principal
+            foreach (var c in await db.ConsultasPlaca.IgnoreQueryFilters().Where(c => c.LojaId == p.LojaId && c.EmpresaId == null).ToListAsync())
             { c.EmpresaId = p.Id; n++; }
         }
         if (n > 0)

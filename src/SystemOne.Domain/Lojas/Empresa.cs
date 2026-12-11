@@ -27,4 +27,23 @@ public class Empresa : EntidadeDaLoja
     public bool Principal { get; set; }
 
     public bool Ativa { get; set; } = true;
+
+    // ===== Assinatura: cada empresa (CNPJ) paga a sua mensalidade e recebe a sua fatura. Só o admin da plataforma mexe. =====
+
+    /// <summary>Mensalidade deste CNPJ. Zero = sem cobrança (teste, cortesia).</summary>
+    public decimal Mensalidade { get; set; }
+
+    /// <summary>Dia do vencimento da fatura (1 a 28, para existir em todo mês).</summary>
+    public int DiaVencimento { get; set; } = 10;
+
+    /// <summary>Primeiro mês com fatura. Vazio = desde já.</summary>
+    public DateOnly? CobrancaDesde { get; set; }
+
+    /// <summary>Quanto a empresa paga por consulta de placa feita no mês (reaproveitada não conta).</summary>
+    public decimal PrecoConsultaPlaca { get; set; }
+
+    /// <summary>Quanto paga por comando de voz da IA (app). Ainda não usado: entra quando o app com IA existir.</summary>
+    public decimal PrecoComandoVoz { get; set; }
+
+    public string? ObservacaoCobranca { get; set; }
 }

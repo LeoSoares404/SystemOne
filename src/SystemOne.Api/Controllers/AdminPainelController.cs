@@ -11,13 +11,12 @@ using SystemOne.Domain.Comum;
 using SystemOne.Domain.Lojas;
 using SystemOne.Domain.Usuarios;
 using SystemOne.Domain.Veiculos;
-using SystemOne.Domain.Vendas;
 using SystemOne.Infrastructure.Data;
 
 namespace SystemOne.Api.Controllers;
 
 /// <summary>
-/// Admin da plataforma: visão geral de todas as lojas e o detalhe de cada uma (dados, plano, empresas, usuários).
+/// Admin da plataforma: visão geral dos clientes (CNPJs, mensalidades, consumo) e o detalhe de cada um (empresas com plano, usuários, faturas).
 /// Ignora os filtros de loja de propósito (o admin vê todas). Nada aqui aparece para as lojas.
 /// </summary>
 [ApiController]
@@ -29,80 +28,81 @@ public class AdminPainelController(SystemOneDbContext db, IPasswordHasher<Usuari
     private ObjectResult Erro(string mensagem) => BadRequest(new { mensagem });
 
     // ===================== VISÃO GERAL =====================
+    // O admin olha a plataforma como quem cobra: clientes, CNPJs, mensalidades e consumo (consultas, IA).
 
-    public record LojaNaVisao(Guid Id, string Nome, bool Ativa, string? Cidade, string? Uf, string? Dono,
-        int Usuarios, DateTime? UltimoAcesso, int NoPatio, int VendasMes, decimal ValorVendasMes,
-        int ConsultasMes, decimal CustoConsultasMes, decimal Mensalidade,
+    public record EmpresaNaVisao(Guid Id, string Nome, string? Cnpj, bool Ativa, decimal Mensalidade,
+        int Consultas, decimal ValorConsultas, int ComandosVoz, decimal ValorComandosVoz, decimal PrevistoMes,
         string? FaturaMes, decimal EmAtraso, int DiasAtraso);
 
-    public record VisaoGeral(DateOnly Competencia, int LojasAtivas, int LojasInativas, decimal ReceitaMensal,
-        decimal ReceberMes, decimal RecebidoMes, decimal EmAtraso, int LojasEmAtraso,
-        int ConsultasMes, decimal CustoConsultasMes, int SemAcesso7Dias, List<LojaNaVisao> Lojas);
+    public record ClienteNaVisao(Guid Id, string Nome, bool Ativa, string? Dono, int Usuarios, DateTime? UltimoAcesso,
+        List<EmpresaNaVisao> Empresas);
+
+    public record VisaoGeral(DateOnly Competencia, int ClientesAtivos, int ClientesBloqueados, int CnpjsCobrados,
+        decimal ReceitaMensal, decimal ConsumoMes, decimal CustoConsumoMes, decimal PrevistoMes,
+        decimal RecebidoMes, decimal EmAtraso, int CnpjsEmAtraso, int SemAcesso7Dias, List<ClienteNaVisao> Clientes);
 
     [HttpGet("visao-geral")]
     public async Task<VisaoGeral> Visao()
     {
         var hoje = Relogio.Hoje();
         var competencia = Cobranca.Competencia(hoje);
-        var inicioUtc = Relogio.InicioDoDiaUtc(competencia);
-        var fimUtc = Relogio.InicioDoDiaUtc(competencia.AddMonths(1));
 
         var lojas = await db.Lojas.AsNoTracking().OrderBy(l => l.NomeFantasia).ToListAsync();
+        var empresas = await db.Empresas.IgnoreQueryFilters().AsNoTracking().Where(e => !e.Excluido)
+            .OrderByDescending(e => e.Principal).ThenBy(e => e.Nome).ToListAsync();
         var vinculos = await db.UsuarioLojas.IgnoreQueryFilters().AsNoTracking().Where(v => !v.Excluido)
             .Select(v => new { v.LojaId, v.Dono, v.Ativo, v.Usuario.Nome, v.Usuario.UltimoAcesso }).ToListAsync();
-        var patio = await db.Veiculos.IgnoreQueryFilters().Where(v => !v.Excluido &&
-                (v.Status == StatusVeiculo.Disponivel || v.Status == StatusVeiculo.Reservado))
-            .GroupBy(v => v.LojaId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);
-        var vendas = await db.Vendas.IgnoreQueryFilters().Where(v => !v.Excluido && v.Status == StatusVenda.Concluida &&
-                v.DataConclusao >= competencia && v.DataConclusao < competencia.AddMonths(1))
-            .GroupBy(v => v.LojaId).Select(g => new { g.Key, N = g.Count(), Valor = g.Sum(v => v.ValorVenda) })
-            .ToDictionaryAsync(x => x.Key);
-        var consultas = await db.ConsultasPlaca.IgnoreQueryFilters().Where(c => !c.Excluido &&
-                c.ConsultadaEm >= inicioUtc && c.ConsultadaEm < fimUtc)
-            .GroupBy(c => c.LojaId).Select(g => new { g.Key, N = g.Count(), Custo = g.Sum(c => c.Preco ?? 0) })
-            .ToDictionaryAsync(x => x.Key);
+        var consumo = await ConsumoDasEmpresas.DoMesAsync(db, competencia);
+        var custo = await ConsumoDasEmpresas.CustoDoMesAsync(db, competencia);
         var faturas = await db.FaturasLojas.AsNoTracking()
             .Where(f => f.Status != StatusFatura.Cancelada && (f.Competencia == competencia || f.Status == StatusFatura.Aberta))
             .ToListAsync();
 
-        var linhas = lojas.Select(l =>
+        var clientes = lojas.Select(l =>
         {
             var vs = vinculos.Where(v => v.LojaId == l.Id).ToList();
-            var doMes = faturas.FirstOrDefault(f => f.LojaId == l.Id && f.Competencia == competencia);
-            var atrasadas = faturas.Where(f => f.LojaId == l.Id && f.Vencida(hoje)).ToList();
-            return new LojaNaVisao(l.Id, l.NomeFantasia, l.Ativa, l.Endereco.Cidade, l.Endereco.Uf,
-                vs.FirstOrDefault(v => v.Dono)?.Nome, vs.Count(v => v.Ativo), vs.Max(v => v.UltimoAcesso),
-                patio.GetValueOrDefault(l.Id),
-                vendas.TryGetValue(l.Id, out var vd) ? vd.N : 0, vendas.TryGetValue(l.Id, out var vd2) ? vd2.Valor : 0,
-                consultas.TryGetValue(l.Id, out var c) ? c.N : 0, consultas.TryGetValue(l.Id, out var c2) ? c2.Custo : 0,
-                l.Mensalidade,
-                doMes is null ? null : doMes.Vencida(hoje) ? "Atrasada" : doMes.Status.ToString(),
-                atrasadas.Sum(f => f.Total), atrasadas.Count == 0 ? 0 : atrasadas.Max(f => f.DiasAtraso(hoje)));
+            var linhas = empresas.Where(e => e.LojaId == l.Id).Select(e =>
+            {
+                var c = consumo.GetValueOrDefault(e.Id, ConsumoMes.Zero);
+                var doMes = faturas.FirstOrDefault(f => f.EmpresaId == e.Id && f.Competencia == competencia);
+                var atrasadas = faturas.Where(f => f.EmpresaId == e.Id && f.Vencida(hoje)).ToList();
+                var valorConsultas = Math.Round(c.ConsultasPlaca * e.PrecoConsultaPlaca, 2);
+                var valorVoz = Math.Round(c.ComandosVoz * e.PrecoComandoVoz, 2);
+                return new EmpresaNaVisao(e.Id, e.Nome, e.Cnpj, e.Ativa, e.Mensalidade,
+                    c.ConsultasPlaca, valorConsultas, c.ComandosVoz, valorVoz,
+                    e.Ativa && l.Ativa ? e.Mensalidade + valorConsultas + valorVoz : 0,
+                    doMes is null ? null : doMes.Vencida(hoje) ? "Atrasada" : doMes.Status.ToString(),
+                    atrasadas.Sum(f => f.Total), atrasadas.Count == 0 ? 0 : atrasadas.Max(f => f.DiasAtraso(hoje)));
+            }).ToList();
+            return new ClienteNaVisao(l.Id, l.NomeFantasia, l.Ativa, vs.FirstOrDefault(v => v.Dono)?.Nome,
+                vs.Count(v => v.Ativo), vs.Max(v => v.UltimoAcesso), linhas);
         }).ToList();
 
-        var doMesTodas = faturas.Where(f => f.Competencia == competencia).ToList();
+        var ativas = clientes.Where(c => c.Ativa).SelectMany(c => c.Empresas).Where(e => e.Ativa).ToList();
+        var todas = clientes.SelectMany(c => c.Empresas).ToList();
         var semanaAtras = DateTime.UtcNow.AddDays(-7);
         return new VisaoGeral(competencia,
-            lojas.Count(l => l.Ativa), lojas.Count(l => !l.Ativa),
-            lojas.Where(l => l.Ativa).Sum(l => l.Mensalidade),
-            doMesTodas.Where(f => f.Status == StatusFatura.Aberta).Sum(f => f.Total),
-            doMesTodas.Where(f => f.Status == StatusFatura.Paga).Sum(f => f.Total),
-            linhas.Sum(l => l.EmAtraso), linhas.Count(l => l.EmAtraso > 0),
-            linhas.Sum(l => l.ConsultasMes), linhas.Sum(l => l.CustoConsultasMes),
-            linhas.Count(l => l.Ativa && (l.UltimoAcesso is null || l.UltimoAcesso < semanaAtras)),
-            linhas);
+            clientes.Count(c => c.Ativa), clientes.Count(c => !c.Ativa),
+            ativas.Count(e => e.Mensalidade > 0),
+            ativas.Sum(e => e.Mensalidade),
+            ativas.Sum(e => e.ValorConsultas + e.ValorComandosVoz),
+            custo,
+            ativas.Sum(e => e.PrevistoMes),
+            faturas.Where(f => f.Competencia == competencia && f.Status == StatusFatura.Paga).Sum(f => f.Total),
+            todas.Sum(e => e.EmAtraso), todas.Count(e => e.EmAtraso > 0),
+            clientes.Count(c => c.Ativa && (c.UltimoAcesso is null || c.UltimoAcesso < semanaAtras)),
+            clientes);
     }
 
     // ===================== DETALHE DA LOJA =====================
 
     public record UsuarioDaLoja(Guid Id, string Nome, string Email, bool Dono, string? Perfil, bool Ativo, DateTime? UltimoAcesso);
     public record EmpresaDaLoja(Guid Id, string Nome, string? RazaoSocial, string? Cnpj, string? Cidade, string? Uf,
-        bool Principal, bool Ativa, int NoPatio);
-    public record PlanoLoja(decimal Mensalidade, int DiaVencimento, DateOnly? CobrancaDesde, decimal PrecoConsultaPlaca, string? Observacao);
-    public record NumerosLoja(int NoPatio, int VendidosTotal, int VendasMes, decimal ValorVendasMes, int Clientes, int ConsultasMes);
+        bool Principal, bool Ativa, decimal Mensalidade, int DiaVencimento, DateOnly? CobrancaDesde,
+        decimal PrecoConsultaPlaca, decimal PrecoComandoVoz, string? ObservacaoCobranca,
+        int ConsultasMes, decimal ValorConsultasMes, int ComandosVozMes, decimal ValorComandosVozMes);
     public record DetalheLoja(Guid Id, string NomeFantasia, string? Telefone, string? Email, bool Ativa, DateTime CriadoEm,
-        PlanoLoja Plano, NumerosLoja Numeros, List<EmpresaDaLoja> Empresas, List<UsuarioDaLoja> Usuarios,
-        List<AdminCobrancaController.FaturaResumo> Faturas);
+        List<EmpresaDaLoja> Empresas, List<UsuarioDaLoja> Usuarios, List<AdminCobrancaController.FaturaResumo> Faturas);
 
     [HttpGet("lojas/{id:guid}")]
     public async Task<ActionResult<DetalheLoja>> Detalhe(Guid id)
@@ -110,27 +110,18 @@ public class AdminPainelController(SystemOneDbContext db, IPasswordHasher<Usuari
         var loja = await db.Lojas.AsNoTracking().FirstOrDefaultAsync(l => l.Id == id);
         if (loja is null) return NotFound();
         var hoje = Relogio.Hoje();
-        var competencia = Cobranca.Competencia(hoje);
-        var inicioUtc = Relogio.InicioDoDiaUtc(competencia);
+        var consumo = await ConsumoDasEmpresas.DoMesAsync(db, Cobranca.Competencia(hoje));
 
-        var veiculos = db.Veiculos.IgnoreQueryFilters().Where(v => v.LojaId == id && !v.Excluido);
-        var noPatio = await veiculos.Where(v => v.Status == StatusVeiculo.Disponivel || v.Status == StatusVeiculo.Reservado)
-            .GroupBy(v => v.EmpresaId).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
-        var vendasMes = await db.Vendas.IgnoreQueryFilters().Where(v => v.LojaId == id && !v.Excluido &&
-                v.Status == StatusVenda.Concluida && v.DataConclusao >= competencia)
-            .Select(v => v.ValorVenda).ToListAsync();
-
-        var numeros = new NumerosLoja(
-            noPatio.Sum(x => x.N),
-            await veiculos.CountAsync(v => v.Status == StatusVeiculo.Vendido),
-            vendasMes.Count, vendasMes.Sum(),
-            await db.Clientes.IgnoreQueryFilters().CountAsync(c => c.LojaId == id && !c.Excluido),
-            await db.ConsultasPlaca.IgnoreQueryFilters().CountAsync(c => c.LojaId == id && !c.Excluido && c.ConsultadaEm >= inicioUtc));
-
-        var empresas = (await db.Empresas.IgnoreQueryFilters().AsNoTracking().Where(e => e.LojaId == id && !e.Excluido)
-                .OrderByDescending(e => e.Principal).ThenBy(e => e.Nome).ToListAsync())
-            .Select(e => new EmpresaDaLoja(e.Id, e.Nome, e.RazaoSocial, e.Cnpj, e.Endereco.Cidade, e.Endereco.Uf,
-                e.Principal, e.Ativa, noPatio.FirstOrDefault(x => x.Key == e.Id)?.N ?? 0)).ToList();
+        var lista = await db.Empresas.IgnoreQueryFilters().AsNoTracking().Where(e => e.LojaId == id && !e.Excluido)
+            .OrderByDescending(e => e.Principal).ThenBy(e => e.Nome).ToListAsync();
+        var empresas = lista.Select(e =>
+        {
+            var c = consumo.GetValueOrDefault(e.Id, ConsumoMes.Zero);
+            return new EmpresaDaLoja(e.Id, e.Nome, e.RazaoSocial, e.Cnpj, e.Endereco.Cidade, e.Endereco.Uf, e.Principal, e.Ativa,
+                e.Mensalidade, e.DiaVencimento, e.CobrancaDesde, e.PrecoConsultaPlaca, e.PrecoComandoVoz, e.ObservacaoCobranca,
+                c.ConsultasPlaca, Math.Round(c.ConsultasPlaca * e.PrecoConsultaPlaca, 2),
+                c.ComandosVoz, Math.Round(c.ComandosVoz * e.PrecoComandoVoz, 2));
+        }).ToList();
 
         var usuarios = await db.UsuarioLojas.IgnoreQueryFilters().AsNoTracking().Where(v => v.LojaId == id && !v.Excluido)
             .OrderByDescending(v => v.Dono).ThenBy(v => v.Usuario.Nome)
@@ -138,42 +129,31 @@ public class AdminPainelController(SystemOneDbContext db, IPasswordHasher<Usuari
                 v.Dono ? "Dono" : v.Perfil!.Nome, v.Ativo && v.Usuario.Ativo, v.Usuario.UltimoAcesso))
             .ToListAsync();
 
+        var nomes = lista.ToDictionary(e => e.Id);
         var faturas = (await db.FaturasLojas.AsNoTracking().Where(f => f.LojaId == id)
-                .OrderByDescending(f => f.Competencia).Take(12).ToListAsync())
-            .Select(f => AdminCobrancaController.Resumo(f, loja.NomeFantasia, hoje)).ToList();
+                .OrderByDescending(f => f.Competencia).Take(24).ToListAsync())
+            .Select(f => AdminCobrancaController.Resumo(f, loja.NomeFantasia, nomes.GetValueOrDefault(f.EmpresaId), hoje)).ToList();
 
         return new DetalheLoja(loja.Id, loja.NomeFantasia, loja.Telefone, loja.Email, loja.Ativa, loja.CriadoEm,
-            new PlanoLoja(loja.Mensalidade, loja.DiaVencimento, loja.CobrancaDesde, loja.PrecoConsultaPlaca, loja.ObservacaoCobranca),
-            numeros, empresas, usuarios, faturas);
+            empresas, usuarios, faturas);
     }
 
     public class LojaForm
     {
-        [Required(ErrorMessage = "Informe o nome da loja.")][MaxLength(150)] public string NomeFantasia { get; set; } = "";
+        [Required(ErrorMessage = "Informe o nome do cliente.")][MaxLength(150)] public string NomeFantasia { get; set; } = "";
         [MaxLength(20)] public string? Telefone { get; set; }
         [MaxLength(150)][EmailAddress(ErrorMessage = "E-mail inválido.")] public string? Email { get; set; }
-        [Range(0, 1_000_000, ErrorMessage = "Mensalidade inválida.")] public decimal Mensalidade { get; set; }
-        [Range(1, 28, ErrorMessage = "O vencimento vai do dia 1 ao 28.")] public int DiaVencimento { get; set; } = 10;
-        public DateOnly? CobrancaDesde { get; set; }
-        [Range(0, 1000, ErrorMessage = "Preço da consulta inválido.")] public decimal PrecoConsultaPlaca { get; set; }
-        [MaxLength(500)] public string? ObservacaoCobranca { get; set; }
     }
 
-    /// <summary>Dados de contato e plano (mensalidade, vencimento, consulta de placa).</summary>
+    /// <summary>Dados de contato do cliente. O plano (mensalidade, consumo) fica em cada empresa (CNPJ).</summary>
     [HttpPut("lojas/{id:guid}")]
     public async Task<IActionResult> Editar(Guid id, LojaForm form)
     {
         var loja = await db.Lojas.FirstOrDefaultAsync(l => l.Id == id);
         if (loja is null) return NotFound();
-        static string? L(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
         loja.NomeFantasia = form.NomeFantasia.Trim();
         loja.Telefone = DocumentoBr.SoDigitos(form.Telefone);
-        loja.Email = L(form.Email)?.ToLowerInvariant();
-        loja.Mensalidade = Math.Round(form.Mensalidade, 2);
-        loja.DiaVencimento = form.DiaVencimento;
-        loja.CobrancaDesde = form.CobrancaDesde;
-        loja.PrecoConsultaPlaca = Math.Round(form.PrecoConsultaPlaca, 2);
-        loja.ObservacaoCobranca = L(form.ObservacaoCobranca);
+        loja.Email = string.IsNullOrWhiteSpace(form.Email) ? null : form.Email.Trim().ToLowerInvariant();
         await db.SaveChangesAsync();
         return NoContent();
     }
@@ -188,6 +168,14 @@ public class AdminPainelController(SystemOneDbContext db, IPasswordHasher<Usuari
         [MaxLength(100)] public string? Cidade { get; set; }
         [MaxLength(2)] public string? Uf { get; set; }
         public bool Ativa { get; set; } = true;
+
+        // Plano deste CNPJ
+        [Range(0, 1_000_000, ErrorMessage = "Mensalidade inválida.")] public decimal Mensalidade { get; set; }
+        [Range(1, 28, ErrorMessage = "O vencimento vai do dia 1 ao 28.")] public int DiaVencimento { get; set; } = 10;
+        public DateOnly? CobrancaDesde { get; set; }
+        [Range(0, 1000, ErrorMessage = "Preço da consulta inválido.")] public decimal PrecoConsultaPlaca { get; set; }
+        [Range(0, 1000, ErrorMessage = "Preço do comando de voz inválido.")] public decimal PrecoComandoVoz { get; set; }
+        [MaxLength(500)] public string? ObservacaoCobranca { get; set; }
     }
 
     [HttpPost("lojas/{id:guid}/empresas")]
@@ -230,6 +218,12 @@ public class AdminPainelController(SystemOneDbContext db, IPasswordHasher<Usuari
         e.Endereco.Cidade = string.IsNullOrWhiteSpace(form.Cidade) ? null : form.Cidade.Trim();
         e.Endereco.Uf = string.IsNullOrWhiteSpace(form.Uf) ? null : form.Uf.Trim().ToUpperInvariant();
         e.Ativa = form.Ativa || e.Principal;
+        e.Mensalidade = Math.Round(form.Mensalidade, 2);
+        e.DiaVencimento = form.DiaVencimento;
+        e.CobrancaDesde = form.CobrancaDesde;
+        e.PrecoConsultaPlaca = Math.Round(form.PrecoConsultaPlaca, 2);
+        e.PrecoComandoVoz = Math.Round(form.PrecoComandoVoz, 2);
+        e.ObservacaoCobranca = string.IsNullOrWhiteSpace(form.ObservacaoCobranca) ? null : form.ObservacaoCobranca.Trim();
         return null;
     }
 

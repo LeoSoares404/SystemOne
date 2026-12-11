@@ -28,7 +28,8 @@ function linha(l) {
         ${l.donoNome ? `<div>${formato.escapar(l.donoNome)}</div><div class="small text-secondary">${formato.escapar(l.donoEmail)}</div>` : "—"}
       </td>
       <td class="d-none d-lg-table-cell text-end">${l.usuarios}</td>
-      <td class="d-none d-lg-table-cell text-end">${l.veiculos}</td>
+      <td class="d-none d-lg-table-cell text-end">${l.cnpjs}</td>
+      <td class="d-none d-lg-table-cell text-end">${l.mensalidades ? formato.dinheiro(l.mensalidades) : "—"}</td>
       <td class="d-none d-md-table-cell">${l.ultimoAcesso ? formato.dataHora(l.ultimoAcesso) : '<span class="text-secondary">nunca</span>'}</td>
       <td>${l.ativa ? '<span class="etiqueta etiqueta--disponivel">Ativa</span>' : '<span class="etiqueta etiqueta--devolvido">Bloqueada</span>'}</td>
       <td class="text-end">
@@ -45,7 +46,7 @@ async function carregar() {
   lojas = r.dados;
   $("linhas").innerHTML = lojas.length
     ? lojas.map(linha).join("")
-    : '<tr><td colspan="7" class="vazio">Nenhuma loja ainda. Crie a primeira.</td></tr>';
+    : '<tr><td colspan="8" class="vazio">Nenhuma loja ainda. Crie a primeira.</td></tr>';
 }
 
 $("linhas").addEventListener("click", async (e) => {

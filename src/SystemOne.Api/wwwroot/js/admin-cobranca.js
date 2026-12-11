@@ -1,5 +1,5 @@
 // =========================================================
-// Admin › Cobrança: faturas mensais das lojas (mensalidade + consultas de placa − desconto)
+// Admin › Cobrança: uma fatura por empresa (CNPJ) e mês = mensalidade + consumo (placa, IA) − desconto
 // =========================================================
 const $ = (id) => document.getElementById(id);
 const esc = formato.escapar;
@@ -35,14 +35,24 @@ function acoes(f) {
   return `<div class="d-flex gap-1 justify-content-end flex-wrap">${b.join("")}</div>`;
 }
 
+const quem = (f) => `<a class="fw-semibold" href="admin-loja.html?id=${f.lojaId}">${esc(f.empresa)}</a>
+  <div class="small text-secondary">${[f.cnpj ? `CNPJ ${formato.cnpj(f.cnpj)}` : "sem CNPJ", f.cliente !== f.empresa ? `cliente ${esc(f.cliente)}` : null].filter(Boolean).join(" · ")}</div>`;
+
+function consumo(f) {
+  const partes = [];
+  if (f.consultasPlaca) partes.push(`${f.consultasPlaca} consulta(s) × ${din(f.precoConsultaPlaca)}`);
+  if (f.comandosVoz) partes.push(`${f.comandosVoz} comando(s) de voz × ${din(f.precoComandoVoz)}`);
+  if (!partes.length) return "—";
+  return `${din(f.valorConsultas + f.valorComandosVoz)}<div class="small text-secondary">${partes.join("<br>")}</div>`;
+}
+
 function linha(f) {
   return `
     <tr>
-      <td><a class="fw-semibold" href="admin-loja.html?id=${f.lojaId}">${esc(f.loja)}</a>
-        ${f.observacao ? `<div class="small text-secondary">${esc(f.observacao)}</div>` : ""}</td>
+      <td>${quem(f)}${f.observacao ? `<div class="small text-secondary">${esc(f.observacao)}</div>` : ""}</td>
       <td>${formato.data(f.vencimento)}</td>
       <td class="text-end d-none d-md-table-cell">${din(f.mensalidade)}</td>
-      <td class="text-end d-none d-md-table-cell">${f.consultasPlaca ? `${f.consultasPlaca} × ${din(f.precoConsultaPlaca)}<div class="small text-secondary">${din(f.valorConsultas)}</div>` : "—"}</td>
+      <td class="text-end d-none d-md-table-cell">${consumo(f)}</td>
       <td class="text-end d-none d-lg-table-cell">${f.desconto ? `− ${din(f.desconto)}` : "—"}</td>
       <td class="text-end fw-semibold">${din(f.total)}</td>
       <td>${adminComum.etiquetaFatura(f.situacao)}
@@ -62,14 +72,14 @@ async function carregar() {
     numero("Em aberto", din(dados.emAberto)),
     numero("Atrasado", din(dados.atrasado), dados.atrasadasOutrosMeses.length ? "inclui meses anteriores" : "", dados.atrasado ? "numero-fin--atencao" : ""),
   ].join("");
-  $("aviso-sem-fatura").classList.toggle("d-none", !dados.lojasSemFatura);
-  $("aviso-sem-fatura").textContent = `${dados.lojasSemFatura} loja(s) com cobrança ainda sem fatura em ${adminComum.mesTexto(dados.competencia)}. Clique em "Gerar faturas do mês".`;
+  $("aviso-sem-fatura").classList.toggle("d-none", !dados.cnpjsSemFatura);
+  $("aviso-sem-fatura").textContent = `${dados.cnpjsSemFatura} CNPJ(s) com cobrança ainda sem fatura em ${adminComum.mesTexto(dados.competencia)}. Clique em "Gerar faturas do mês".`;
   $("linhas").innerHTML = dados.itens.length ? dados.itens.map(linha).join("")
-    : `<tr><td colspan="8" class="vazio">Nenhuma fatura em ${adminComum.mesTexto(dados.competencia)}. Defina a mensalidade das lojas (em Lojas › abrir a loja) e gere as faturas.</td></tr>`;
+    : `<tr><td colspan="8" class="vazio">Nenhuma fatura em ${adminComum.mesTexto(dados.competencia)}. Defina a mensalidade de cada CNPJ (Lojas › abrir o cliente › Editar a empresa) e gere as faturas.</td></tr>`;
   $("secao-antigas").hidden = !dados.atrasadasOutrosMeses.length;
   $("linhas-antigas").innerHTML = dados.atrasadasOutrosMeses.map((f) => `
     <tr>
-      <td><a href="admin-loja.html?id=${f.lojaId}">${esc(f.loja)}</a></td>
+      <td>${quem(f)}</td>
       <td>${adminComum.mesTexto(f.competencia)}</td>
       <td>${formato.data(f.vencimento)}</td>
       <td class="text-end fw-semibold">${din(f.total)}</td>
@@ -87,7 +97,7 @@ document.addEventListener("click", async (e) => {
   if (!atual) return;
   const acao = b.dataset.acao;
   if (acao === "pagar") {
-    $("pagar-texto").textContent = `${atual.loja} · ${adminComum.mesTexto(atual.competencia)} · ${din(atual.total)}`;
+    $("pagar-texto").textContent = `${atual.empresa}${atual.cnpj ? ` (CNPJ ${formato.cnpj(atual.cnpj)})` : ""} · ${adminComum.mesTexto(atual.competencia)} · ${din(atual.total)}`;
     $("pagar-data").value = formato.hojeIso();
     $("janela-pagar").showModal();
   } else if (acao === "editar") {
@@ -97,13 +107,13 @@ document.addEventListener("click", async (e) => {
     $("e-observacao").value = atual.observacao || "";
     $("janela-editar").showModal();
   } else if (acao === "cancelar") {
-    if (!confirm(`Cancelar a fatura de ${atual.loja} (${adminComum.mesTexto(atual.competencia)})? Ela deixa de ser cobrada.`)) return;
+    if (!confirm(`Cancelar a fatura de ${atual.empresa} (${adminComum.mesTexto(atual.competencia)})? Ela deixa de ser cobrada.`)) return;
     const r = await api.post(`/api/admin/faturas/${atual.id}/cancelar`);
     if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível cancelar."));
     mostrarSucesso("Fatura cancelada.");
     carregar();
   } else if (acao === "reabrir") {
-    if (!confirm(`Reabrir a fatura de ${atual.loja}? Ela volta a ficar em aberto.`)) return;
+    if (!confirm(`Reabrir a fatura de ${atual.empresa}? Ela volta a ficar em aberto.`)) return;
     const r = await api.post(`/api/admin/faturas/${atual.id}/reabrir`);
     if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível reabrir."));
     mostrarSucesso("Fatura reaberta.");
@@ -116,7 +126,7 @@ $("form-pagar").addEventListener("submit", async (e) => {
   const r = await api.post(`/api/admin/faturas/${atual.id}/pagar`, { data: $("pagar-data").value || null, forma: $("pagar-forma").value });
   $("janela-pagar").close();
   if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível marcar como paga."));
-  mostrarSucesso(`Fatura de ${atual.loja} marcada como paga.`);
+  mostrarSucesso(`Fatura de ${atual.empresa} marcada como paga.`);
   carregar();
 });
 
@@ -138,7 +148,7 @@ document.querySelectorAll("dialog [data-fechar]").forEach((b) => b.addEventListe
 
 $("btn-gerar").addEventListener("click", async () => {
   const mes = adminComum.mesTexto(`${$("mes").value}-01`);
-  if (!confirm(`Gerar as faturas de ${mes} para as lojas ativas com cobrança que ainda não têm fatura neste mês?`)) return;
+  if (!confirm(`Gerar as faturas de ${mes} para os CNPJs com cobrança que ainda não têm fatura neste mês?`)) return;
   const r = await api.post("/api/admin/faturas/gerar", { competencia: $("mes").value });
   if (!r.ok) return mostrarErro(api.mensagemDeErro(r, "Não foi possível gerar as faturas."));
   mostrarSucesso(r.dados.mensagem);

@@ -564,7 +564,7 @@ $("btn-consultar-placa").addEventListener("click", async () => {
   const botao = $("btn-consultar-placa");
   botao.disabled = true;
   botao.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Consultando…';
-  const r = await consultaPlaca.consultar(placa);
+  const r = await consultaPlaca.consultar(placa, $("empresaId").value);
   botao.disabled = false;
   botao.innerHTML = '<i class="bi bi-search me-1" aria-hidden="true"></i>Consultar placa';
   if (!r.ok) return mostrarErro(r.mensagem);

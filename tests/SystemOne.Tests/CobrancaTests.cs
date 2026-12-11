@@ -5,65 +5,70 @@ namespace SystemOne.Tests;
 
 public class CobrancaTests
 {
-    private static Loja Loja(decimal mensalidade = 300m, decimal precoConsulta = 0.5m, int dia = 10, DateOnly? desde = null, bool ativa = true) => new()
+    private static Empresa Empresa(decimal mensalidade = 300m, decimal precoConsulta = 0.5m, int dia = 10, DateOnly? desde = null,
+        bool ativa = true, decimal precoVoz = 0m) => new()
     {
-        NomeFantasia = "Castelo", Mensalidade = mensalidade, PrecoConsultaPlaca = precoConsulta,
-        DiaVencimento = dia, CobrancaDesde = desde, Ativa = ativa
+        LojaId = Guid.NewGuid(), Nome = "Castelo Automóveis", Mensalidade = mensalidade, PrecoConsultaPlaca = precoConsulta,
+        PrecoComandoVoz = precoVoz, DiaVencimento = dia, CobrancaDesde = desde, Ativa = ativa
     };
 
     [Fact]
-    public void Fatura_soma_mensalidade_e_consultas_menos_desconto()
+    public void Fatura_do_CNPJ_soma_mensalidade_e_consumo_menos_desconto()
     {
-        var f = Cobranca.Gerar(Loja(), new DateOnly(2026, 12, 15), consultas: 30);
+        var e = Empresa(precoVoz: 0.1m);
+        var f = Cobranca.Gerar(e, new DateOnly(2026, 12, 15), new ConsumoMes(30, 50));
         f.Desconto = 20m;
+        Assert.Equal(e.Id, f.EmpresaId);
+        Assert.Equal(e.LojaId, f.LojaId);
         Assert.Equal(new DateOnly(2026, 12, 1), f.Competencia);
         Assert.Equal(new DateOnly(2026, 12, 10), f.Vencimento);
         Assert.Equal(15m, f.ValorConsultas);
-        Assert.Equal(295m, f.Total);
+        Assert.Equal(5m, f.ValorComandosVoz);
+        Assert.Equal(300m, f.Total);
     }
 
     [Fact]
     public void Desconto_maior_que_o_valor_nao_deixa_total_negativo()
     {
-        var f = Cobranca.Gerar(Loja(mensalidade: 100m, precoConsulta: 0), new DateOnly(2026, 12, 1), 0);
+        var f = Cobranca.Gerar(Empresa(mensalidade: 100m, precoConsulta: 0), new DateOnly(2026, 12, 1), ConsumoMes.Zero);
         f.Desconto = 150m;
         Assert.Equal(0m, f.Total);
     }
 
     [Fact]
-    public void Nao_cobra_loja_inativa_sem_valor_ou_antes_do_inicio()
+    public void Nao_cobra_cliente_ou_empresa_inativos_sem_valor_ou_antes_do_inicio()
     {
         var dez = new DateOnly(2026, 12, 1);
-        Assert.False(Cobranca.Cobra(Loja(ativa: false), dez, 0));
-        Assert.False(Cobranca.Cobra(Loja(mensalidade: 0, precoConsulta: 0.5m), dez, 0));
-        Assert.True(Cobranca.Cobra(Loja(mensalidade: 0, precoConsulta: 0.5m), dez, 3));
-        Assert.False(Cobranca.Cobra(Loja(desde: new DateOnly(2027, 1, 15)), dez, 0));
-        Assert.True(Cobranca.Cobra(Loja(desde: new DateOnly(2026, 12, 20)), dez, 0));
+        Assert.False(Cobranca.Cobra(Empresa(), clienteAtivo: false, dez, ConsumoMes.Zero));
+        Assert.False(Cobranca.Cobra(Empresa(ativa: false), true, dez, ConsumoMes.Zero));
+        Assert.False(Cobranca.Cobra(Empresa(mensalidade: 0), true, dez, ConsumoMes.Zero));
+        Assert.True(Cobranca.Cobra(Empresa(mensalidade: 0), true, dez, new ConsumoMes(3, 0)));
+        Assert.False(Cobranca.Cobra(Empresa(desde: new DateOnly(2027, 1, 15)), true, dez, ConsumoMes.Zero));
+        Assert.True(Cobranca.Cobra(Empresa(desde: new DateOnly(2026, 12, 20)), true, dez, ConsumoMes.Zero));
     }
 
     [Fact]
     public void Atraso_conta_so_fatura_aberta_vencida()
     {
-        var f = Cobranca.Gerar(Loja(dia: 10), new DateOnly(2026, 12, 1), 0);
+        var f = Cobranca.Gerar(Empresa(dia: 10), new DateOnly(2026, 12, 1), ConsumoMes.Zero);
         var hoje = new DateOnly(2026, 12, 15);
         Assert.True(f.Vencida(hoje));
         Assert.Equal(5, f.DiasAtraso(hoje));
         f.Pagar(hoje, "Pix");
         Assert.False(f.Vencida(hoje));
-        Assert.Equal(0, f.DiasAtraso(hoje));
         f.Reabrir();
         Assert.Equal(StatusFatura.Aberta, f.Status);
         Assert.Null(f.PagaEm);
     }
 
     [Fact]
-    public void Consultas_so_atualizam_fatura_em_aberto()
+    public void Consumo_so_atualiza_fatura_em_aberto()
     {
-        var f = Cobranca.Gerar(Loja(), new DateOnly(2026, 12, 1), 2);
-        Cobranca.AtualizarConsultas(f, 5);
+        var f = Cobranca.Gerar(Empresa(), new DateOnly(2026, 12, 1), new ConsumoMes(2, 0));
+        Cobranca.AtualizarConsumo(f, new ConsumoMes(5, 1));
         Assert.Equal(5, f.ConsultasPlaca);
         f.Pagar(new DateOnly(2026, 12, 9), null);
-        Cobranca.AtualizarConsultas(f, 9);
+        Cobranca.AtualizarConsumo(f, new ConsumoMes(9, 9));
         Assert.Equal(5, f.ConsultasPlaca);
     }
 

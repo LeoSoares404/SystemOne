@@ -984,3 +984,5 @@ a.periodo { text-decoration: none; display: inline-block; }
 .senha-temporaria { font: 600 1.6rem/1.2 "Barlow Condensed", monospace; letter-spacing: .12em; background: #f3f5f8; border: 1px dashed var(--dourado); border-radius: 8px; padding: .6rem 1rem; text-align: center; user-select: all; }
 .grade-admin { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 992px) { .grade-admin { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.tabela-clientes .linha-cliente th { background: #f3f5f8; font-weight: 600; border-top: 2px solid #d6dbe3; }
+.linha-cliente__info { font-weight: 400; font-size: .85rem; color: #5a6170; margin-left: .5rem; }

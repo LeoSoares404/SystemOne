@@ -18,12 +18,6 @@ public class LojaConfiguration : IEntityTypeConfiguration<Loja>
         builder.Property(l => l.Email).HasMaxLength(150);
         builder.Property(l => l.MargemDesejadaPercentual).HasPrecision(5, 2).HasDefaultValue(15m);
 
-        // Assinatura
-        builder.Property(l => l.Mensalidade).HasPrecision(12, 2).HasDefaultValue(0m);
-        builder.Property(l => l.DiaVencimento).HasDefaultValue(10);
-        builder.Property(l => l.PrecoConsultaPlaca).HasPrecision(8, 2).HasDefaultValue(0m);
-        builder.Property(l => l.ObservacaoCobranca).HasMaxLength(500);
-
         builder.HasIndex(l => l.Cnpj).IsUnique();
 
         builder.OwnsOne(l => l.Endereco, e => EnderecoConfiguration.Configurar(e));
@@ -50,6 +44,13 @@ public class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
 
         builder.OwnsOne(e => e.Endereco, en => EnderecoConfiguration.Configurar(en));
         builder.Navigation(e => e.Endereco).IsRequired();
+
+        // Assinatura do CNPJ
+        builder.Property(e => e.Mensalidade).HasPrecision(12, 2).HasDefaultValue(0m);
+        builder.Property(e => e.DiaVencimento).HasDefaultValue(10);
+        builder.Property(e => e.PrecoConsultaPlaca).HasPrecision(8, 2).HasDefaultValue(0m);
+        builder.Property(e => e.PrecoComandoVoz).HasPrecision(8, 2).HasDefaultValue(0m);
+        builder.Property(e => e.ObservacaoCobranca).HasMaxLength(500);
     }
 }
 
@@ -61,13 +62,16 @@ public class FaturaLojaConfiguration : IEntityTypeConfiguration<SystemOne.Domain
         builder.HasQueryFilter(f => !f.Excluido);
         builder.Property(f => f.Mensalidade).HasPrecision(12, 2);
         builder.Property(f => f.PrecoConsultaPlaca).HasPrecision(8, 2);
+        builder.Property(f => f.PrecoComandoVoz).HasPrecision(8, 2);
         builder.Property(f => f.Desconto).HasPrecision(12, 2);
         builder.Property(f => f.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(f => f.FormaPagamento).HasMaxLength(50);
         builder.Property(f => f.Observacao).HasMaxLength(500);
         builder.HasOne<Loja>().WithMany().HasForeignKey(f => f.LojaId).OnDelete(DeleteBehavior.Restrict);
-        // Uma fatura por loja e mês
-        builder.HasIndex(f => new { f.LojaId, f.Competencia }).IsUnique().HasFilter("\"Excluido\" = false");
+        builder.HasOne<Empresa>().WithMany().HasForeignKey(f => f.EmpresaId).OnDelete(DeleteBehavior.Restrict);
+        // Uma fatura por empresa (CNPJ) e mês
+        builder.HasIndex(f => new { f.EmpresaId, f.Competencia }).IsUnique().HasFilter("\"Excluido\" = false");
+        builder.HasIndex(f => new { f.LojaId, f.Competencia });
         builder.HasIndex(f => new { f.Status, f.Vencimento });
     }
 }

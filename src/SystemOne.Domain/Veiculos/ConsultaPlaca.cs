@@ -20,6 +20,9 @@ public class ConsultaPlaca : EntidadeDaLoja
     public decimal? Preco { get; set; }
     public bool Gratis { get; set; }
 
+    /// <summary>Empresa (CNPJ) que fez a consulta: é na fatura dela que a consulta é cobrada.</summary>
+    public Guid? EmpresaId { get; set; }
+
     /// <summary>Id da consulta no fornecedor (para conferir com o extrato deles).</summary>
     public string? IdFornecedor { get; set; }
 

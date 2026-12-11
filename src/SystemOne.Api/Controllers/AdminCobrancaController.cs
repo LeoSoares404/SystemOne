@@ -5,12 +5,14 @@ using Microsoft.EntityFrameworkCore;
 using SystemOne.Api.Auth;
 using SystemOne.Api.Comum;
 using SystemOne.Domain.Assinaturas;
+using SystemOne.Domain.Lojas;
 using SystemOne.Infrastructure.Data;
 
 namespace SystemOne.Api.Controllers;
 
 /// <summary>
-/// Cobrança das lojas (admin da plataforma): faturas mensais = mensalidade + consultas de placa − desconto.
+/// Cobrança (admin da plataforma): uma fatura por empresa (CNPJ) e mês =
+/// mensalidade + consumo (consultas de placa, comandos de voz da IA) − desconto.
 /// O pagamento é marcado à mão (Pix, boleto, transferência); ainda não há integração com banco.
 /// </summary>
 [ApiController]
@@ -21,18 +23,23 @@ public class AdminCobrancaController(SystemOneDbContext db) : ControllerBase
 {
     private ObjectResult Erro(string mensagem) => BadRequest(new { mensagem });
 
-    public record FaturaResumo(Guid Id, Guid LojaId, string Loja, DateOnly Competencia, DateOnly Vencimento,
-        decimal Mensalidade, int ConsultasPlaca, decimal PrecoConsultaPlaca, decimal ValorConsultas, decimal Desconto, decimal Total,
-        string Situacao, int DiasAtraso, DateOnly? PagaEm, string? FormaPagamento, string? Observacao);
+    public record FaturaResumo(Guid Id, Guid LojaId, string Cliente, Guid EmpresaId, string Empresa, string? Cnpj,
+        DateOnly Competencia, DateOnly Vencimento, decimal Mensalidade,
+        int ConsultasPlaca, decimal PrecoConsultaPlaca, decimal ValorConsultas,
+        int ComandosVoz, decimal PrecoComandoVoz, decimal ValorComandosVoz,
+        decimal Desconto, decimal Total, string Situacao, int DiasAtraso, DateOnly? PagaEm, string? FormaPagamento, string? Observacao);
 
     /// <summary>Situação para a tela: Aberta, Atrasada, Paga ou Cancelada.</summary>
-    internal static FaturaResumo Resumo(FaturaLoja f, string loja, DateOnly hoje) => new(
-        f.Id, f.LojaId, loja, f.Competencia, f.Vencimento, f.Mensalidade, f.ConsultasPlaca, f.PrecoConsultaPlaca,
-        f.ValorConsultas, f.Desconto, f.Total,
-        f.Vencida(hoje) ? "Atrasada" : f.Status.ToString(), f.DiasAtraso(hoje), f.PagaEm, f.FormaPagamento, f.Observacao);
+    internal static FaturaResumo Resumo(FaturaLoja f, string cliente, Empresa? empresa, DateOnly hoje) => new(
+        f.Id, f.LojaId, cliente, f.EmpresaId, empresa?.Nome ?? "—", empresa?.Cnpj,
+        f.Competencia, f.Vencimento, f.Mensalidade,
+        f.ConsultasPlaca, f.PrecoConsultaPlaca, f.ValorConsultas,
+        f.ComandosVoz, f.PrecoComandoVoz, f.ValorComandosVoz,
+        f.Desconto, f.Total, f.Vencida(hoje) ? "Atrasada" : f.Status.ToString(), f.DiasAtraso(hoje),
+        f.PagaEm, f.FormaPagamento, f.Observacao);
 
     public record ListaFaturas(DateOnly Competencia, List<FaturaResumo> Itens, decimal Total, decimal Recebido,
-        decimal EmAberto, decimal Atrasado, List<FaturaResumo> AtrasadasOutrosMeses, int LojasSemFatura);
+        decimal EmAberto, decimal Atrasado, List<FaturaResumo> AtrasadasOutrosMeses, int CnpjsSemFatura);
 
     /// <summary>Faturas de um mês (padrão: o atual) + as atrasadas de meses anteriores.</summary>
     [HttpGet]
@@ -40,21 +47,23 @@ public class AdminCobrancaController(SystemOneDbContext db) : ControllerBase
     {
         var hoje = Relogio.Hoje();
         var mes = Mes(competencia) ?? Cobranca.Competencia(hoje);
-        var nomes = await db.Lojas.AsNoTracking().ToDictionaryAsync(l => l.Id, l => l.NomeFantasia);
-        string Nome(Guid id) => nomes.GetValueOrDefault(id, "—");
+        var lojas = await db.Lojas.AsNoTracking().ToDictionaryAsync(l => l.Id);
+        var empresas = await db.Empresas.IgnoreQueryFilters().AsNoTracking().Where(e => !e.Excluido).ToDictionaryAsync(e => e.Id);
+        FaturaResumo R(FaturaLoja f) => Resumo(f, lojas.TryGetValue(f.LojaId, out var l) ? l.NomeFantasia : "—",
+            empresas.GetValueOrDefault(f.EmpresaId), hoje);
 
-        // Fatura aberta do mês: mostra as consultas feitas até agora
-        await AtualizarConsultasAbertas(mes);
+        var consumo = await ConsumoDasEmpresas.DoMesAsync(db, mes);
+        await AtualizarAbertas(mes, consumo);
 
         var doMes = await db.FaturasLojas.AsNoTracking().Where(f => f.Competencia == mes).ToListAsync();
-        var itens = doMes.Select(f => Resumo(f, Nome(f.LojaId), hoje)).OrderBy(f => f.Loja).ToList();
+        var itens = doMes.Select(R).OrderBy(f => f.Cliente).ThenBy(f => f.Empresa).ToList();
         var antigas = (await db.FaturasLojas.AsNoTracking()
                 .Where(f => f.Competencia < mes && f.Status == StatusFatura.Aberta && f.Vencimento < hoje).ToListAsync())
-            .Select(f => Resumo(f, Nome(f.LojaId), hoje)).OrderBy(f => f.Vencimento).ToList();
+            .Select(R).OrderBy(f => f.Vencimento).ToList();
 
-        var lojas = await db.Lojas.AsNoTracking().ToListAsync();
-        var consultas = await ConsultasDoMes(mes);
-        var semFatura = lojas.Count(l => Cobranca.Cobra(l, mes, consultas.GetValueOrDefault(l.Id)) && doMes.All(f => f.LojaId != l.Id));
+        var semFatura = empresas.Values.Count(e =>
+            Cobranca.Cobra(e, lojas.TryGetValue(e.LojaId, out var l) && l.Ativa, mes, consumo.GetValueOrDefault(e.Id, ConsumoMes.Zero))
+            && doMes.All(f => f.EmpresaId != e.Id));
 
         var validas = itens.Where(f => f.Situacao != "Cancelada").ToList();
         return new ListaFaturas(mes, itens,
@@ -66,27 +75,28 @@ public class AdminCobrancaController(SystemOneDbContext db) : ControllerBase
 
     public record GerarForm(string? Competencia);
 
-    /// <summary>Cria a fatura do mês para cada loja ativa que tem algo a cobrar e ainda não tem fatura no mês.</summary>
+    /// <summary>Cria a fatura do mês para cada empresa (CNPJ) com cobrança que ainda não tem fatura no mês.</summary>
     [HttpPost("gerar")]
     public async Task<IActionResult> Gerar(GerarForm form)
     {
         var mes = Mes(form.Competencia) ?? Cobranca.Competencia(Relogio.Hoje());
-        var lojas = await db.Lojas.ToListAsync();
-        var jaTem = await db.FaturasLojas.Where(f => f.Competencia == mes).Select(f => f.LojaId).ToListAsync();
-        var consultas = await ConsultasDoMes(mes);
+        var lojasAtivas = await db.Lojas.Where(l => l.Ativa).Select(l => l.Id).ToListAsync();
+        var empresas = await db.Empresas.IgnoreQueryFilters().Where(e => !e.Excluido).ToListAsync();
+        var jaTem = await db.FaturasLojas.Where(f => f.Competencia == mes).Select(f => f.EmpresaId).ToListAsync();
+        var consumo = await ConsumoDasEmpresas.DoMesAsync(db, mes);
         var criadas = 0;
-        foreach (var loja in lojas.Where(l => !jaTem.Contains(l.Id)))
+        foreach (var e in empresas.Where(e => !jaTem.Contains(e.Id)))
         {
-            var n = consultas.GetValueOrDefault(loja.Id);
-            if (!Cobranca.Cobra(loja, mes, n)) continue;
-            db.FaturasLojas.Add(Cobranca.Gerar(loja, mes, n));
+            var c = consumo.GetValueOrDefault(e.Id, ConsumoMes.Zero);
+            if (!Cobranca.Cobra(e, lojasAtivas.Contains(e.LojaId), mes, c)) continue;
+            db.FaturasLojas.Add(Cobranca.Gerar(e, mes, c));
             criadas++;
         }
         await db.SaveChangesAsync();
         return Ok(new
         {
             criadas,
-            mensagem = criadas == 0 ? "Nenhuma fatura nova: todas as lojas com cobrança já têm fatura neste mês."
+            mensagem = criadas == 0 ? "Nenhuma fatura nova: todos os CNPJs com cobrança já têm fatura neste mês."
                 : $"{criadas} {(criadas == 1 ? "fatura criada" : "faturas criadas")}."
         });
     }
@@ -125,9 +135,9 @@ public class AdminCobrancaController(SystemOneDbContext db) : ControllerBase
         var f = await db.FaturasLojas.FirstOrDefaultAsync(x => x.Id == id);
         if (f is null) return NotFound();
         if (f.Status == StatusFatura.Cancelada) return Erro("Fatura cancelada não pode ser paga.");
-        // As consultas ficam fechadas no valor do momento do pagamento
+        // O consumo fecha no valor do momento do pagamento
         if (f.Status == StatusFatura.Aberta)
-            Cobranca.AtualizarConsultas(f, await ConsultasDaLoja(f.LojaId, f.Competencia));
+            Cobranca.AtualizarConsumo(f, (await ConsumoDasEmpresas.DoMesAsync(db, f.Competencia)).GetValueOrDefault(f.EmpresaId, ConsumoMes.Zero));
         f.Pagar(form.Data ?? Relogio.Hoje(), form.Forma);
         await db.SaveChangesAsync();
         return NoContent();
@@ -154,31 +164,15 @@ public class AdminCobrancaController(SystemOneDbContext db) : ControllerBase
         return NoContent();
     }
 
-    // ---------- apoio ----------
-
     private static DateOnly? Mes(string? texto) =>
         DateOnly.TryParseExact($"{texto}-01", "yyyy-MM-dd", out var d) ? d : null;
 
-    /// <summary>Consultas de placa feitas (não reaproveitadas) por loja no mês.</summary>
-    private async Task<Dictionary<Guid, int>> ConsultasDoMes(DateOnly mes)
-    {
-        var de = Relogio.InicioDoDiaUtc(mes);
-        var ate = Relogio.InicioDoDiaUtc(mes.AddMonths(1));
-        return await db.ConsultasPlaca.IgnoreQueryFilters()
-            .Where(c => !c.Excluido && c.ConsultadaEm >= de && c.ConsultadaEm < ate)
-            .GroupBy(c => c.LojaId).Select(g => new { g.Key, N = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.N);
-    }
-
-    private async Task<int> ConsultasDaLoja(Guid lojaId, DateOnly mes) =>
-        (await ConsultasDoMes(mes)).GetValueOrDefault(lojaId);
-
-    private async Task AtualizarConsultasAbertas(DateOnly mes)
+    /// <summary>Faturas em aberto do mês mostram o consumo feito até agora.</summary>
+    private async Task AtualizarAbertas(DateOnly mes, Dictionary<Guid, ConsumoMes> consumo)
     {
         var abertas = await db.FaturasLojas.Where(f => f.Competencia == mes && f.Status == StatusFatura.Aberta).ToListAsync();
         if (abertas.Count == 0) return;
-        var consultas = await ConsultasDoMes(mes);
-        foreach (var f in abertas) Cobranca.AtualizarConsultas(f, consultas.GetValueOrDefault(f.LojaId));
+        foreach (var f in abertas) Cobranca.AtualizarConsumo(f, consumo.GetValueOrDefault(f.EmpresaId, ConsumoMes.Zero));
         await db.SaveChangesAsync();
     }
 }

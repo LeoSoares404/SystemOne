@@ -22,7 +22,7 @@ public class AdminController(SystemOneDbContext db, CriacaoDeLoja criacao) : Con
 {
     public record LojaResumo(
         Guid Id, string NomeFantasia, string? RazaoSocial, string? Cnpj, string? Cidade, string? Uf,
-        bool Ativa, DateTime CriadoEm, string? DonoNome, string? DonoEmail, int Usuarios, int Veiculos, DateTime? UltimoAcesso);
+        bool Ativa, DateTime CriadoEm, string? DonoNome, string? DonoEmail, int Usuarios, int Cnpjs, decimal Mensalidades, DateTime? UltimoAcesso);
 
     public class NovaLojaForm
     {
@@ -52,11 +52,12 @@ public class AdminController(SystemOneDbContext db, CriacaoDeLoja criacao) : Con
             .Select(v => new { v.LojaId, v.Dono, v.Usuario.Nome, v.Usuario.Email, v.Usuario.UltimoAcesso })
             .ToListAsync();
 
-        var veiculos = await db.Veiculos.IgnoreQueryFilters()
-            .Where(v => !v.Excluido)
-            .GroupBy(v => v.LojaId)
-            .Select(g => new { g.Key, Total = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Total);
+        // Empresas (CNPJs) de cada cliente e quanto somam de mensalidade
+        var empresas = await db.Empresas.IgnoreQueryFilters()
+            .Where(e => !e.Excluido && e.Ativa)
+            .GroupBy(e => e.LojaId)
+            .Select(g => new { g.Key, Total = g.Count(), Mensalidades = g.Sum(e => e.Mensalidade) })
+            .ToDictionaryAsync(x => x.Key);
 
         return lojas.Select(l =>
         {
@@ -64,7 +65,8 @@ public class AdminController(SystemOneDbContext db, CriacaoDeLoja criacao) : Con
             var dono = daLoja.FirstOrDefault(v => v.Dono);
             return new LojaResumo(
                 l.Id, l.NomeFantasia, l.RazaoSocial, l.Cnpj, l.Endereco.Cidade, l.Endereco.Uf, l.Ativa, l.CriadoEm,
-                dono?.Nome, dono?.Email, daLoja.Count, veiculos.GetValueOrDefault(l.Id),
+                dono?.Nome, dono?.Email, daLoja.Count,
+                empresas.TryGetValue(l.Id, out var e) ? e.Total : 0, empresas.TryGetValue(l.Id, out var e2) ? e2.Mensalidades : 0,
                 daLoja.Max(v => v.UltimoAcesso));
         }).ToList();
     }
